@@ -1,0 +1,702 @@
+[
+  {
+    "rank": 1,
+    "multiple": 182,
+    "phrase": "provide a valuable insight",
+    "example": "The study aims to provide a valuable insight into consumer behavior.",
+    "tier": 1
+  },
+  {
+    "rank": 2,
+    "multiple": 111,
+    "phrase": "left an indelible mark",
+    "example": "The artist's work left an indelible mark on the cultural landscape of the city.",
+    "tier": 1
+  },
+  {
+    "rank": 3,
+    "multiple": 88,
+    "phrase": "a stark reminder",
+    "example": "The abandoned house stood as a stark reminder of the neighborhood's former glory.",
+    "tier": 1
+  },
+  {
+    "rank": 4,
+    "multiple": 77,
+    "phrase": "a nuanced understanding",
+    "example": "Her experience in the field gave her a nuanced understanding of the complexities involved in the project.",
+    "tier": 1
+  },
+  {
+    "rank": 5,
+    "multiple": 70,
+    "phrase": "significant role in shaping",
+    "example": "Parents play a significant role in shaping their children's values and beliefs.",
+    "tier": 1
+  },
+  {
+    "rank": 6,
+    "multiple": 69,
+    "phrase": "the complex interplay",
+    "example": "Scientists study the complex interplay between genes and environmental factors in determining behavior.",
+    "tier": 1
+  },
+  {
+    "rank": 7,
+    "multiple": 64,
+    "phrase": "broad implication",
+    "example": "The study's findings have a broad implication for understanding climate change and its effects on ecosystems.",
+    "tier": 1
+  },
+  {
+    "rank": 8,
+    "multiple": 59,
+    "phrase": "an unwavering commitment",
+    "example": "Her success is a result of an unwavering commitment to her goals.",
+    "tier": 1
+  },
+  {
+    "rank": 9,
+    "multiple": 58,
+    "phrase": "endure a legacy",
+    "example": "Artists often endure a legacy that influences generations to come.",
+    "tier": 1
+  },
+  {
+    "rank": 10,
+    "multiple": 53,
+    "phrase": "underscore the importance",
+    "example": "Recent studies underscore the importance of early childhood education in developing cognitive skills.",
+    "tier": 1
+  },
+  {
+    "rank": 11,
+    "multiple": 49,
+    "phrase": "play a pivotal role",
+    "example": "In the success of any project, teamwork can play a pivotal role.",
+    "tier": 1
+  },
+  {
+    "rank": 12,
+    "multiple": 44,
+    "phrase": "a pivotal moment",
+    "example": "The decision to move to a new city was a pivotal moment in her life.",
+    "tier": 1
+  },
+  {
+    "rank": 13,
+    "multiple": 44,
+    "phrase": "navigate the complex",
+    "example": "To succeed in today’s job market, you need to navigate the complex landscape of skills and qualifications.",
+    "tier": 1
+  },
+  {
+    "rank": 14,
+    "multiple": 44,
+    "phrase": "mark a turning point",
+    "example": "The new policy aims to mark a turning point in how we address climate change.",
+    "tier": 1
+  },
+  {
+    "rank": 15,
+    "multiple": 44,
+    "phrase": "continue to inspire",
+    "example": "Her stories continue to inspire countless writers around the world.",
+    "tier": 1
+  },
+  {
+    "rank": 16,
+    "multiple": 43,
+    "phrase": "gain a deeper understanding",
+    "example": "Reading diverse literature can help you gain a deeper understanding of different cultures.",
+    "tier": 1
+  },
+  {
+    "rank": 17,
+    "multiple": 43,
+    "phrase": "the transformative power",
+    "example": "The documentary highlighted the transformative power of art in communities.",
+    "tier": 1
+  },
+  {
+    "rank": 18,
+    "multiple": 43,
+    "phrase": "hold a significant",
+    "example": "These artifacts hold a significant place in our cultural history.",
+    "tier": 1
+  },
+  {
+    "rank": 19,
+    "multiple": 42,
+    "phrase": "play a crucial role",
+    "example": "Community volunteers play a crucial role in supporting local charities.",
+    "tier": 1
+  },
+  {
+    "rank": 20,
+    "multiple": 42,
+    "phrase": "particularly a concern",
+    "example": "The rising temperatures are particularly a concern for farmers relying on stable weather patterns.",
+    "tier": 1
+  },
+  {
+    "rank": 21,
+    "multiple": 41,
+    "phrase": "the relentless pursuit",
+    "example": "Many successful entrepreneurs are driven by the relentless pursuit of their dreams.",
+    "tier": 2
+  },
+  {
+    "rank": 22,
+    "multiple": 40,
+    "phrase": "emphasize the need",
+    "example": "The recent study aims to emphasize the need for mental health awareness in schools.",
+    "tier": 2
+  },
+  {
+    "rank": 23,
+    "multiple": 39,
+    "phrase": "target an intervention",
+    "example": "Researchers aim to target an intervention that will reduce bullying in schools.",
+    "tier": 2
+  },
+  {
+    "rank": 24,
+    "multiple": 39,
+    "phrase": "a multi-faceted approach",
+    "example": "The team adopted a multi-faceted approach to solve the complex problem effectively.",
+    "tier": 2
+  },
+  {
+    "rank": 25,
+    "multiple": 39,
+    "phrase": "serves as a reminder",
+    "example": "The note on the fridge serves as a reminder to pick up groceries after work.",
+    "tier": 2
+  },
+  {
+    "rank": 26,
+    "multiple": 38,
+    "phrase": "highlight the potential",
+    "example": "The recent study aimed to highlight the potential of renewable energy sources in combating climate change.",
+    "tier": 2
+  },
+  {
+    "rank": 27,
+    "multiple": 37,
+    "phrase": "a significant milestone",
+    "example": "Completing the project ahead of schedule was a significant milestone for the entire team.",
+    "tier": 2
+  },
+  {
+    "rank": 28,
+    "multiple": 36,
+    "phrase": "implication to understand",
+    "example": "The study has significant implication to understand the relationship between diet and mental health.",
+    "tier": 2
+  },
+  {
+    "rank": 29,
+    "multiple": 36,
+    "phrase": "potential risk associated",
+    "example": "Investors should assess the potential risk associated with new market ventures.",
+    "tier": 2
+  },
+  {
+    "rank": 30,
+    "multiple": 35,
+    "phrase": "leave a lasting",
+    "example": "The charity's efforts to improve literacy will leave a lasting impact on the community.",
+    "tier": 2
+  },
+  {
+    "rank": 31,
+    "multiple": 35,
+    "phrase": "add a layer",
+    "example": "The artist decided to add a layer of color to enhance the depth of her painting.",
+    "tier": 2
+  },
+  {
+    "rank": 32,
+    "multiple": 35,
+    "phrase": "offer a valuable",
+    "example": "The workshop will offer a valuable opportunity for networking and skill development.",
+    "tier": 2
+  },
+  {
+    "rank": 33,
+    "multiple": 35,
+    "phrase": "a profound implication",
+    "example": "The discovery of a new planet has a profound implication for our understanding of the universe.",
+    "tier": 2
+  },
+  {
+    "rank": 34,
+    "multiple": 34,
+    "phrase": "case highlights the importance",
+    "example": "The recent case highlights the importance of adhering to safety protocols in the workplace.",
+    "tier": 2
+  },
+  {
+    "rank": 35,
+    "multiple": 33,
+    "phrase": "finding a highlight of the importance",
+    "example": "The presentation focused on finding a highlight of the importance of sustainable practices in our daily lives.",
+    "tier": 2
+  },
+  {
+    "rank": 36,
+    "multiple": 32,
+    "phrase": "pave the way for the future",
+    "example": "The groundbreaking technology in renewable energy will pave the way for the future.",
+    "tier": 2
+  },
+  {
+    "rank": 37,
+    "multiple": 32,
+    "phrase": "a significant step forward",
+    "example": "The new policy is a significant step forward in addressing climate change.",
+    "tier": 2
+  },
+  {
+    "rank": 38,
+    "multiple": 32,
+    "phrase": "face a significant",
+    "example": "Many companies face a significant challenge in adapting to new technologies.",
+    "tier": 2
+  },
+  {
+    "rank": 39,
+    "multiple": 31,
+    "phrase": "finding an important implication",
+    "example": "The research team is focused on finding an important implication of their study on climate change.",
+    "tier": 2
+  },
+  {
+    "rank": 40,
+    "multiple": 30,
+    "phrase": "emphasize the importance",
+    "example": "The speaker aimed to emphasize the importance of mental health in the workplace.",
+    "tier": 2
+  },
+  {
+    "rank": 41,
+    "multiple": 30,
+    "phrase": "a significant implication",
+    "example": "The study revealed a significant implication for environmental policy.",
+    "tier": 2
+  },
+  {
+    "rank": 42,
+    "multiple": 30,
+    "phrase": "delve deeper into",
+    "example": "Researchers aim to delve deeper into the effects of climate change on local ecosystems.",
+    "tier": 2
+  },
+  {
+    "rank": 43,
+    "multiple": 30,
+    "phrase": "reply in tone",
+    "example": "It's important to reply in tone when communicating with clients to maintain a professional image.",
+    "tier": 2
+  },
+  {
+    "rank": 44,
+    "multiple": 30,
+    "phrase": "raise an important question",
+    "example": "The unexpected results of the experiment raise an important question about our assumptions.",
+    "tier": 2
+  },
+  {
+    "rank": 45,
+    "multiple": 29,
+    "phrase": "make an informed decision in regard to",
+    "example": "To ensure you choose the best option, it's essential to make an informed decision in regard to your investment strategy.",
+    "tier": 2
+  },
+  {
+    "rank": 46,
+    "multiple": 29,
+    "phrase": "far-reaching implications",
+    "example": "The new policy has far-reaching implications for the economy and social welfare.",
+    "tier": 2
+  },
+  {
+    "rank": 47,
+    "multiple": 29,
+    "phrase": "a comprehensive framework",
+    "example": "The new policy was designed to establish a comprehensive framework for sustainable development.",
+    "tier": 2
+  },
+  {
+    "rank": 48,
+    "multiple": 29,
+    "phrase": "importance to consider",
+    "example": "When planning a budget, it is of utmost importance to consider all potential expenses.",
+    "tier": 2
+  },
+  {
+    "rank": 49,
+    "multiple": 29,
+    "phrase": "a unique blend",
+    "example": "The smoothie was made from a unique blend of tropical fruits and superfoods.",
+    "tier": 2
+  },
+  {
+    "rank": 50,
+    "multiple": 28,
+    "phrase": "couldn’t help but wonder",
+    "example": "As she gazed at the stars, she couldn’t help but wonder what lies beyond our galaxy.",
+    "tier": 2
+  },
+  {
+    "rank": 51,
+    "multiple": 28,
+    "phrase": "underscore the need",
+    "example": "The recent events underscore the need for more stringent safety regulations.",
+    "tier": 3
+  },
+  {
+    "rank": 52,
+    "multiple": 28,
+    "phrase": "framework for understanding",
+    "example": "The study offers a comprehensive framework for understanding the complexities of human behavior.",
+    "tier": 3
+  },
+  {
+    "rank": 53,
+    "multiple": 28,
+    "phrase": "highlight the need",
+    "example": "The recent studies highlight the need for improved mental health resources in schools.",
+    "tier": 3
+  },
+  {
+    "rank": 54,
+    "multiple": 28,
+    "phrase": "a comprehensive understanding",
+    "example": "Studying different cultures gives us a comprehensive understanding of the world we live in.",
+    "tier": 3
+  },
+  {
+    "rank": 55,
+    "multiple": 27,
+    "phrase": "the journey begins",
+    "example": "With excitement in the air, the journey begins as they set off on their cross-country adventure.",
+    "tier": 3
+  },
+  {
+    "rank": 56,
+    "multiple": 27,
+    "phrase": "understanding the fundamental",
+    "example": "To succeed in science, students must focus on understanding the fundamental principles of the subject.",
+    "tier": 3
+  },
+  {
+    "rank": 57,
+    "multiple": 26,
+    "phrase": "despite the face",
+    "example": "She smiled brightly despite the face of overwhelming challenges ahead.",
+    "tier": 3
+  },
+  {
+    "rank": 58,
+    "multiple": 26,
+    "phrase": "a delicate balance",
+    "example": "Maintaining a delicate balance between work and personal life is essential for overall well-being.",
+    "tier": 3
+  },
+  {
+    "rank": 59,
+    "multiple": 26,
+    "phrase": "the path ahead",
+    "example": "The team discussed strategies to navigate the challenges and clarify the path ahead.",
+    "tier": 3
+  },
+  {
+    "rank": 60,
+    "multiple": 26,
+    "phrase": "gain an insight",
+    "example": "Through her research, she was able to gain an insight into the behavior of consumers.",
+    "tier": 3
+  },
+  {
+    "rank": 61,
+    "multiple": 26,
+    "phrase": "laid the groundwork",
+    "example": "The early explorers laid the groundwork for future scientific discoveries in the region.",
+    "tier": 3
+  },
+  {
+    "rank": 62,
+    "multiple": 26,
+    "phrase": "understand the behavior",
+    "example": "To improve our marketing strategy, we need to understand the behavior of our target audience.",
+    "tier": 3
+  },
+  {
+    "rank": 63,
+    "multiple": 26,
+    "phrase": "renew a sense",
+    "example": "The workshop aimed to renew a sense of community among the participants.",
+    "tier": 3
+  },
+  {
+    "rank": 64,
+    "multiple": 26,
+    "phrase": "aim to explore",
+    "example": "The seminar will aim to explore innovative solutions for sustainable living.",
+    "tier": 3
+  },
+  {
+    "rank": 65,
+    "multiple": 26,
+    "phrase": "present a unique challenge",
+    "example": "The complex weather patterns of the region present a unique challenge for farmers planning their planting schedules.",
+    "tier": 3
+  },
+  {
+    "rank": 66,
+    "multiple": 25,
+    "phrase": "provide a comprehensive",
+    "example": "The course aims to provide a comprehensive overview of modern web development.",
+    "tier": 3
+  },
+  {
+    "rank": 67,
+    "multiple": 25,
+    "phrase": "particularly with regard to",
+    "example": "The study explores the effects of climate change, particularly with regard to its impact on biodiversity.",
+    "tier": 3
+  },
+  {
+    "rank": 68,
+    "multiple": 25,
+    "phrase": "address the root cause",
+    "example": "To create lasting change, we must address the root cause of the issue rather than just its symptoms.",
+    "tier": 3
+  },
+  {
+    "rank": 69,
+    "multiple": 25,
+    "phrase": "loom large in",
+    "example": "The consequences of climate change loom large in discussions about future policy decisions.",
+    "tier": 3
+  },
+  {
+    "rank": 70,
+    "multiple": 25,
+    "phrase": "the implication of the finding",
+    "example": "The researchers discussed the implication of the finding in their presentation.",
+    "tier": 3
+  },
+  {
+    "rank": 71,
+    "multiple": 25,
+    "phrase": "approach ensures a",
+    "example": "The team's collaborative approach ensures a successful project outcome.",
+    "tier": 3
+  },
+  {
+    "rank": 72,
+    "multiple": 25,
+    "phrase": "an ongoing dialogue",
+    "example": "The community leaders emphasized the importance of maintaining an ongoing dialogue with residents to address their concerns.",
+    "tier": 3
+  },
+  {
+    "rank": 73,
+    "multiple": 25,
+    "phrase": "carry a weight",
+    "example": "The backpack was heavy and seemed to carry a weight far more than its size suggested.",
+    "tier": 3
+  },
+  {
+    "rank": 74,
+    "multiple": 25,
+    "phrase": "ability to navigate",
+    "example": "Her ability to navigate through complex challenges sets her apart as a leader.",
+    "tier": 3
+  },
+  {
+    "rank": 75,
+    "multiple": 24,
+    "phrase": "present a significant",
+    "example": "The new study will present a significant breakthrough in renewable energy technology.",
+    "tier": 3
+  },
+  {
+    "rank": 76,
+    "multiple": 24,
+    "phrase": "study shed light on",
+    "example": "The recent study shed light on the effects of climate change on local ecosystems.",
+    "tier": 3
+  },
+  {
+    "rank": 77,
+    "multiple": 24,
+    "phrase": "a diverse perspective",
+    "example": "Her background in different cultures offers a diverse perspective on global issues.",
+    "tier": 3
+  },
+  {
+    "rank": 78,
+    "multiple": 24,
+    "phrase": "face an adversity",
+    "example": "Many successful people face an adversity that shapes their character and determination.",
+    "tier": 3
+  },
+  {
+    "rank": 79,
+    "multiple": 24,
+    "phrase": "a comprehensive overview",
+    "example": "The presentation gave a comprehensive overview of the project's objectives and outcomes.",
+    "tier": 3
+  },
+  {
+    "rank": 80,
+    "multiple": 24,
+    "phrase": "potentially lead to",
+    "example": "The new policy changes could potentially lead to improved employee satisfaction.",
+    "tier": 3
+  },
+  {
+    "rank": 81,
+    "multiple": 24,
+    "phrase": "a broad understanding",
+    "example": "Gaining a broad understanding of different cultures can enhance global communication.",
+    "tier": 3
+  },
+  {
+    "rank": 82,
+    "multiple": 24,
+    "phrase": "contribute to the understanding",
+    "example": "The study aims to contribute to the understanding of climate change effects on biodiversity.",
+    "tier": 3
+  },
+  {
+    "rank": 83,
+    "multiple": 24,
+    "phrase": "shape the public",
+    "example": "The media can significantly shape the public perception of important social issues.",
+    "tier": 3
+  },
+  {
+    "rank": 84,
+    "multiple": 24,
+    "phrase": "particularly noteworthy",
+    "example": "The artist's latest exhibition featured pieces that were particularly noteworthy for their innovative use of color.",
+    "tier": 3
+  },
+  {
+    "rank": 85,
+    "multiple": 23,
+    "phrase": "the evidence base for decision making",
+    "example": "Research studies strengthen the evidence base for decision making in public health policies.",
+    "tier": 3
+  },
+  {
+    "rank": 86,
+    "multiple": 23,
+    "phrase": "identify an area of improvement",
+    "example": "To enhance team performance, we must identify an area of improvement in our current communication practices.",
+    "tier": 3
+  },
+  {
+    "rank": 87,
+    "multiple": 23,
+    "phrase": "analysis of the data to analyze and use",
+    "example": "The team conducted an analysis of the data to analyze and use in their upcoming presentation.",
+    "tier": 3
+  },
+  {
+    "rank": 88,
+    "multiple": 23,
+    "phrase": "undergone a significant",
+    "example": "The project has undergone a significant transformation over the past year.",
+    "tier": 3
+  },
+  {
+    "rank": 89,
+    "multiple": 23,
+    "phrase": "need a robust",
+    "example": "In order to meet our project's demands, we need a robust solution that can handle multiple tasks efficiently.",
+    "tier": 3
+  },
+  {
+    "rank": 90,
+    "multiple": 23,
+    "phrase": "voice will fill",
+    "example": "Her voice will fill the room with warmth and comfort during the gathering.",
+    "tier": 3
+  },
+  {
+    "rank": 91,
+    "multiple": 22,
+    "phrase": "concern a potential",
+    "example": "The committee met to discuss concern a potential safety hazard in the building.",
+    "tier": 3
+  },
+  {
+    "rank": 92,
+    "multiple": 22,
+    "phrase": "initiative aims to",
+    "example": "The new sustainability initiative aims to reduce plastic waste in the community.",
+    "tier": 3
+  },
+  {
+    "rank": 93,
+    "multiple": 22,
+    "phrase": "offering a unique",
+    "example": "The gallery is offering a unique opportunity to view original works by emerging artists.",
+    "tier": 3
+  },
+  {
+    "rank": 94,
+    "multiple": 22,
+    "phrase": "a new avenue",
+    "example": "The discovery of the ancient ruins opened up a new avenue for archaeological research.",
+    "tier": 3
+  },
+  {
+    "rank": 95,
+    "multiple": 22,
+    "phrase": "despite the challenge",
+    "example": "She completed the project on time, despite the challenge of working with a tight deadline.",
+    "tier": 3
+  },
+  {
+    "rank": 96,
+    "multiple": 22,
+    "phrase": "ready to embrace",
+    "example": "The team is ready to embrace the changes necessary for improvement.",
+    "tier": 3
+  },
+  {
+    "rank": 97,
+    "multiple": 22,
+    "phrase": "the societal expectation",
+    "example": "Many young adults feel pressured by the societal expectation to pursue a traditional career path.",
+    "tier": 3
+  },
+  {
+    "rank": 98,
+    "multiple": 22,
+    "phrase": "make accessible",
+    "example": "The library aims to make accessible a wide range of digital resources for all community members.",
+    "tier": 3
+  },
+  {
+    "rank": 99,
+    "multiple": 22,
+    "phrase": "today at a fast pace",
+    "example": "Technology is evolving today at a fast pace, transforming how we live and work.",
+    "tier": 3
+  },
+  {
+    "rank": 100,
+    "multiple": 22,
+    "phrase": "stand in stark contrast",
+    "example": "The vibrant colors of the painting stand in stark contrast to the muted tones of the room.",
+    "tier": 3
+  }
+]

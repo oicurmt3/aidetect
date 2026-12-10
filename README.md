@@ -1,0 +1,187 @@
+# AI Writing Detector
+
+A plain-PHP web app that checks text against the signs of AI writing in
+Wikipedia’s **Signs of AI writing** field guide and several supplied
+frequency lists. Paste an article, draft, talk comment or edit summary; it
+highlights matches, groups them by category and gives a weighted 0–100
+signal score.
+
+It also has a **Remove adjectives & simplify verbs** button and a
+**Humanise** control with a 0–100 strength slider, both using DeepSeek. The
+API key stays on the server.
+
+It is deliberately honest about what it is: a reading aid, not a polygraph.
+
+## Run it
+
+Double-click `run.cmd`, or:
+
+```powershell
+php -S 127.0.0.1:8080 -t .
+```
+
+Then open <http://127.0.0.1:8080/>.
+
+No database, no composer install, no build step. PHP 8.3+ with `mbstring`,
+`pcre`, and `curl` (with a CA bundle) is all it needs.
+
+## Rewrite and humanise
+
+The rewrite and humanise buttons POST the text to this server, which calls
+`https://api.deepseek.com/chat/completions` with `deepseek-chat`. The key is
+read from, in order:
+
+1. `DEEPSEEK_API_KEY` in the environment.
+2. `DEEPSEEK_API_KEY` in `~/.dsh/.env` (local development).
+3. `deepseek.api_key` in `inc/config.local.php` (server).
+
+The key is never printed or sent to the browser.
+
+**Simplify** removes decorative adjectives and adverbs and replaces inflated
+verbs with plain ones. **Humanise** takes a 0–100 strength:
+
+- 0–20 minimal: fix the clearest AI words and filler.
+- 21–40 light: also remove transitions and triads.
+- 41–60 balanced: rewrite formulaic openings and conclusions.
+- 61–80 strong: restructure most sentences and simplify vocabulary.
+- 81–100 maximum: rewrite substantially in plain prose.
+
+Both prompts preserve names, numbers, quotations, citations and markup, and
+are told not to invent facts. The humanised card also shows the detector’s
+score before and after.
+
+A CA bundle ships in `inc/cacert.pem`; PHP on Windows usually has none. On
+the host, the system CA store also works.
+
+**Cost and abuse:** every rewrite or humanise spends tokens on your DeepSeek
+account. If this is deployed publicly, add rate limiting or put the actions
+behind an admin check. The local app has neither.
+
+## What it checks
+
+- **68 automatic rules** across content, language, style, meta/comments,
+  markup and citations, edit summaries, historical tells and human-writing
+  signals — including all **100 phrases** from the frequency study of
+  3.3 million texts, the **15 individual high-frequency words**, the
+  **32 filler/transition/buzzword phrases**, a curated **AI lexicon** from
+  the large supplied list, and the **120 patterns** from Simon Hoiberg’s AI
+  Slop list (MIT), grouped into nine weighted checks.
+- **14 context-only checks** that need a person: dead links, DOI resolution,
+  a sudden style change, permissions gaming and so on.
+- **Ineffective indicators** the guide warns against, listed on the rulebook
+  page so they are not used as evidence.
+
+See <http://127.0.0.1:8080/rules.php> for every rule, its weight, examples and
+which input modes it runs in.
+
+## How the score works
+
+Each rule has a weight from 1 to 10. One match earns part of the weight;
+repeated or clustered matches earn more. Weighted evidence is mapped to
+0–100 with a curve. Human-writing signals subtract a little.
+
+- A refusal, a knowledge-cutoff disclaimer or an exposed chatbot citation
+  token sets the score to at least 88 — those are almost conclusive.
+- A URL containing `utm_source=chatgpt.com` (or similar vendor parameter)
+  sets it to at least 80. It proves chatbot involvement in finding the link,
+  not that the prose was generated.
+- Several stacked canned-compliance formulas in a comment or edit summary
+  set a floor of 65.
+- Two phrases from the 100-phrase research list set a floor of 45 (55 with
+  a top-20 phrase); three set 55 (65 with a top-20 phrase).
+- Two of the 15 high-frequency words set a floor of 40, three 50, four 60,
+  and five or more 70.
+- Two filler or buzzword phrases set a floor of 45; three set 55. Four
+  formal transitions set a floor of 40.
+- Three lexicon words or two lexicon phrases set a floor of 45; five words
+  or three phrases set 55.
+- Four or more LinkedIn/social-media slop hooks set a floor of 60.
+- The score is **not a probability**. A careful human can score high; a
+  cleaned-up AI draft can score zero.
+
+## Files
+
+```
+index.php              form, POST handling, result page
+rules.php              the complete rulebook
+about.php              method, privacy, limitations
+inc/bootstrap.php      e(), config, header/footer
+inc/config.php         app name, limits, timezone
+inc/detector.php       the analyser, scoring and structural checks
+inc/deepseek.php       server-side DeepSeek rewrite client
+inc/cacert.pem         Mozilla CA bundle for HTTPS on Windows
+inc/data.php           loads the phrase and slop JSON, builds regexes
+inc/data/ai_phrases.json  phrase, multiplier, example, tier
+inc/data/ai_words.php     15 words, multipliers, replacements
+inc/data/ai_fillers.php   32 filler/transition/buzzword phrases
+inc/data/ai_lexicon.php   curated words, phrases, specifics, style notes
+inc/data/ai_slop.json     120 patterns with descriptions/examples
+inc/render.php         result rendering helpers
+inc/samples.php        built-in example texts
+inc/rules.php          loads the rule groups, context checks, caveats
+inc/rules/*.php        rule definitions by category
+assets/style.css       all styling (light/dark, responsive)
+assets/app.js          character counter, mode hint, copy summary
+assets/favicon.svg     favicon
+tests/smoke.php        sample and rule assertions
+tools/build_phrases.py rebuilds the phrase JSON from the source list
+tools/build_slop.py    rebuilds the 120-pattern JSON from raw wikitext
+screenshots/           preview images used in the handover
+run.cmd                local PHP server
+.htaccess              no directory listing; blocks local config files
+inc/.htaccess          denies direct access to includes
+```
+
+## Privacy
+
+The pasted text is checked in memory and discarded when the request ends.
+Nothing is written to disk or a database.
+
+If you press a rewrite or humanise button, that text is sent to DeepSeek for
+that one request. It is not stored here. There are no cookies, analytics or
+other third-party calls.
+
+## Deploying to cPanel
+
+Copy the project into the account’s web root (for example
+`/home/perthrel/sandgroper.net/aidetect/`). The `inc/.htaccess` and root
+`.htaccess` already deny direct access to includes and hide local config
+files. No MySQL database is required.
+
+Set the DeepSeek key in `inc/config.local.php`:
+
+```php
+<?php
+return ['deepseek' => ['api_key' => 'sk-…']];
+```
+
+That file is git-ignored. If the rewrite is public, add rate limiting; the
+button spends real tokens.
+
+## Tests
+
+The built-in samples are the quickest check:
+
+```powershell
+php tests\smoke.php
+```
+
+Expected: the AI-style article and Markdown paste score high, the
+human-written article scores 0, and the canned comment/edit summary score in
+the “Strong” band.
+
+Lint every PHP file:
+
+```powershell
+Get-ChildItem -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }
+```
+
+## Credits
+
+Rulebook based on [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing)
+by Wikipedia contributors (CC BY-SA 4.0), the 100-phrase frequency list
+supplied for this project, Simon Hoiberg’s
+[AI Slop Detector](https://github.com/FeedHive/ai-slop-detector) (MIT) as
+reproduced in [User:Guy Macon/AI Slop Detection](https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection),
+and the related essay. Descriptions are paraphrased. Not affiliated with
+Wikipedia or the Wikimedia Foundation.

@@ -1,0 +1,164 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/inc/bootstrap.php';
+require __DIR__ . '/inc/detector.php';
+require __DIR__ . '/inc/render.php';
+
+$book = rulebook();
+$autoCount = count(array_filter($book['rules'], static fn (array $r): bool => empty($r['manual'])));
+
+render_head('About', 'about');
+?>
+<section class="hero compact">
+    <p class="kicker">About this tool</p>
+    <h1>A second pair of eyes, not a judge</h1>
+    <p class="lede">
+        AI Writing Detector turns Wikipedia’s <em>Signs of AI writing</em>
+        field guide, a 100-phrase frequency study, a 15-word frequency list, a
+        32-phrase filler/transition/buzzword list, a curated AI lexicon and the
+        120-pattern <em>AI Slop</em> list into a checklist you can run on a piece
+        of text. It is a reading aid: a way to notice patterns you might skip,
+        not a lie detector.
+    </p>
+</section>
+
+<div class="about-grid">
+    <section class="card">
+        <h2>What it does</h2>
+        <p>
+            You paste text. The PHP server examines it for up to <?= $autoCount ?>
+            patterns: the guide’s vocabulary lists, puffery, vague attribution,
+            negative parallelisms, Markdown leakage, placeholders, citation
+            errors, the 100-phrase frequency study, the 15-word frequency list,
+            the 32-phrase filler and buzzword list, the curated AI lexicon,
+            the 120-pattern AI Slop list and more. It highlights each match,
+            groups the results by category and gives a weighted score.
+        </p>
+        <p>
+            It also looks for signs of <em>human</em> writing — contractions,
+            plain verbs, varied sentence lengths — and lets those pull the score
+            down. And it lists the signs that need a human: dead links,
+            unverifiable book pages, a sudden change in an editor’s style.
+        </p>
+        <p>
+            There is also a rewrite button: it asks DeepSeek to remove decorative
+            adjectives and adverbs, and to replace inflated verbs with plain
+            ones, while preserving facts and citations.
+        </p>
+    </section>
+
+    <section class="card">
+        <h2>What it cannot do</h2>
+        <p>
+            It cannot tell you who wrote something. It cannot prove AI use. It
+            cannot check whether a URL resolves, whether a DOI points at the
+            right paper, or whether a cited page says what the sentence claims.
+        </p>
+        <p>
+            It also cannot see context: when the text was written, what the
+            author’s other writing looks like, or whether a human simply likes
+            em dashes. Those are exactly the things the guide says matter most.
+        </p>
+    </section>
+
+    <section class="card">
+        <h2>How the score works</h2>
+        <p>
+            Each rule has a weight from 1 to 10, reflecting how strong a sign it
+            is on its own. A single match earns part of the weight; repeated or
+            clustered matches earn more. The weighted evidence becomes a 0–100
+            score on a curve. Human signals subtract a small amount.
+        </p>
+        <p>
+            Three checks are treated as nearly conclusive: a knowledge-cutoff
+            disclaimer, a chatbot refusal, and an exposed citation token. A
+            vendor tracking parameter in a URL (<code>utm_source=chatgpt.com</code>)
+            proves a chatbot was involved in finding the link, so it sets a high
+            floor of 80 — but it does not prove the prose was generated.
+            Several stacked canned-compliance formulas in a comment or edit
+            summary set a floor of 65. Two research phrases set 45 (or 55 with
+            a top-20 phrase); three set 55 (or 65 with a top-20 phrase). Two
+            high-frequency words set 40, three 50, four 60, five or more 70.
+            Two filler or buzzword phrases set 45; three set 55. Three lexicon
+            words or two lexicon phrases set 45.
+        </p>
+        <p>
+            The score is <strong>not a probability</strong>. “80” does not mean
+            “80% likely AI”. It means “this text carries a lot of the guide’s
+            signs”. A careful human can score high; a cleaned-up AI text can
+            score zero.
+        </p>
+    </section>
+
+    <section class="card">
+        <h2>Privacy</h2>
+        <p>
+            There is no database. Checks run in memory on this server. The text
+            you paste is not logged or stored.
+        </p>
+        <p>
+            If you use the <strong>rewrite</strong> or <strong>humanise</strong>
+            button, that text is sent to DeepSeek for that one request. It is not
+            stored here. No account, no cookies, no analytics, and no tracking.
+        </p>
+    </section>
+
+    <section class="card">
+        <h2>Rewrite and humanise</h2>
+        <p>
+            Both tools are DeepSeek calls made by this server, using the key in
+            <code>DEEPSEEK_API_KEY</code> or <code>inc/config.local.php</code>.
+            The key is never sent to the browser.
+        </p>
+        <p>
+            <strong>Simplify</strong> removes decorative adjectives and adverbs
+            and replaces inflated verbs with plain ones. <strong>Humanise</strong>
+            adds a 0–100 strength slider: low values fix the obvious patterns,
+            high values restructure sentences, vocabulary and rhythm. Both prompts
+            preserve names, numbers, quotations, citations and markup, and neither
+            is allowed to invent facts.
+        </p>
+        <p>
+            A model can still change meaning. Read the result against the original
+            before using it.
+        </p>
+    </section>
+
+    <section class="card">
+        <h2>How to use it responsibly</h2>
+        <ul class="tight-list">
+            <li>Use it to start a conversation, not to win one.</li>
+            <li>Read the highlighted passages in context before drawing a conclusion.</li>
+            <li>Check sources. A fabricated citation is stronger evidence than any style marker.</li>
+            <li>Do not name or punish someone on the strength of a score.</li>
+            <li>Remember that non-native speakers and formal writers trip these checks regularly.</li>
+            <li>If you use the humaniser, disclose AI assistance where it is required.</li>
+        </ul>
+    </section>
+
+    <section class="card">
+        <h2>Credits</h2>
+        <p>
+            The rulebook is based on
+            <a href="<?= e((string) cfg('guide_url')) ?>" rel="noopener"><?= e((string) cfg('guide_title')) ?></a>
+            by Wikipedia contributors, licensed
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>,
+            the 100-phrase frequency list supplied for this project, the
+            15-word frequency list supplied for this project, the 32-phrase
+            filler/transition/buzzword list supplied for this project, the large
+            supplied lexicon, and
+            Simon Hoiberg’s
+            <a href="https://github.com/FeedHive/ai-slop-detector" rel="noopener">AI Slop Detector</a>
+            (MIT), as reproduced in
+            <a href="https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection" rel="noopener">User:Guy Macon’s essay</a>.
+            Summaries and examples are paraphrased. This tool is not affiliated
+            with Wikipedia or the Wikimedia Foundation.
+        </p>
+        <p class="small muted">
+            Built as a plain PHP app: one form, one analyser, no build step and
+            no third-party libraries.
+        </p>
+    </section>
+</div>
+<?php render_foot(); ?>

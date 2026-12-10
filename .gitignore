@@ -1,0 +1,7 @@
+.tmp/
+inc/config.local.php
+*.sqlite
+*.log
+
+*.pdf
+

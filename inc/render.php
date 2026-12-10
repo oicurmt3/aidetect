@@ -1,0 +1,238 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Presentation helpers. All output goes through e().
+ */
+
+/** Category colour class, e.g. cat-ochre. */
+function cat_class(string $category): string
+{
+    $book = rulebook();
+    $colour = $book['categories'][$category]['colour'] ?? 'grey';
+    return 'cat-' . $colour;
+}
+
+/** A score ring. The inline custom property drives the conic gradient. */
+function render_gauge(array $result): string
+{
+    $score = max(0, min(100, (int) $result['score']));
+    $label = 'AI-signal score ' . $score . ' out of 100';
+    return '<div class="gauge" style="--score:' . $score . '" role="img" aria-label="' . e($label) . '">'
+        . '<div class="gauge-inner">'
+        . '<span class="gauge-num">' . $score . '</span>'
+        . '<span class="gauge-of">/ 100</span>'
+        . '</div></div>';
+}
+
+/** The categories that fired, as small bars. */
+function render_category_bars(array $result): string
+{
+    $cats = [];
+    foreach ($result['categories'] as $cat) {
+        if ($cat['id'] === 'human') {
+            continue;
+        }
+        if ($cat['points'] > 0) {
+            $cats[] = $cat;
+        }
+    }
+    usort($cats, static fn (array $a, array $b): int => $b['points'] <=> $a['points']);
+    $maxPoints = 0.0;
+    foreach ($cats as $cat) {
+        $maxPoints = max($maxPoints, (float) $cat['points']);
+    }
+
+    $html = '<div class="cat-bars">';
+    if ($cats === []) {
+        $html .= '<p class="muted small">No category fired. That is a good sign — not a guarantee.</p>';
+    } else {
+        foreach ($cats as $cat) {
+            $width = $maxPoints > 0 ? (int) round((float) $cat['points'] / $maxPoints * 100) : 0;
+            $html .= '<div class="cat-row">'
+                . '<span class="dot ' . e(cat_class($cat['id'])) . '" aria-hidden="true"></span>'
+                . '<span class="cat-name">' . e($cat['label']) . '</span>'
+                . '<span class="cat-track" aria-hidden="true"><span class="cat-fill ' . e(cat_class($cat['id'])) . '" style="width:' . $width . '%"></span></span>'
+                . '<span class="cat-score">' . e((string) round((float) $cat['points'], 1)) . '</span>'
+                . '</div>';
+        }
+    }
+    if ((float) $result['human_points'] > 0) {
+        $html .= '<p class="human-line"><span class="dot cat-teal" aria-hidden="true"></span>'
+            . 'Human-writing signals: <strong>' . e((string) round((float) $result['human_points'], 1)) . '</strong> '
+            . '(lowers the score)</p>';
+    }
+    $html .= '<p class="bars-note">Bar length is the weight of the rules that fired, not a probability.</p>';
+    $html .= '</div>';
+    return $html;
+}
+
+/** The original text with matched spans wrapped in <mark>. */
+function render_marked_text(string $text, array $highlights): string
+{
+    if ($highlights === []) {
+        return '<div class="marked-text">' . e($text) . '</div>';
+    }
+
+    usort($highlights, static fn (array $a, array $b): int => ((int) $a['start']) <=> ((int) $b['start']));
+
+    $html = '<div class="marked-text">';
+    $cursor = 0;
+    $length = strlen($text);
+    foreach ($highlights as $hit) {
+        $start = max(0, min($length, (int) $hit['start']));
+        $end = max($start, min($length, (int) $hit['end']));
+        if ($start < $cursor) {
+            continue;
+        }
+        $html .= e(substr($text, $cursor, $start - $cursor));
+        $fragment = substr($text, $start, $end - $start);
+        $title = trim((string) ($hit['rule_title'] ?? ''));
+        $html .= '<mark class="hl ' . e(cat_class((string) ($hit['category'] ?? 'context'))) . '"'
+            . ($title !== '' ? ' title="' . e($title) . '"' : '')
+            . '>' . e($fragment) . '</mark>';
+        $cursor = $end;
+    }
+    $html .= e(substr($text, $cursor));
+    $html .= '</div>';
+    return $html;
+}
+
+/** One card in the findings list. */
+function render_finding(array $finding, bool $open = false): string
+{
+    $count = (int) $finding['count'];
+    $weight = max(0, min(10, (int) $finding['weight']));
+    $html = '<details class="finding ' . e(cat_class($finding['category'])) . '"' . ($open ? ' open' : '') . '>';
+    $html .= '<summary>';
+    $html .= '<span class="dot ' . e(cat_class($finding['category'])) . '" aria-hidden="true"></span>';
+    $html .= '<span class="finding-title">' . e($finding['title']) . '</span>';
+    $html .= $count > 0 ? '<span class="pill">' . $count . '×</span>' : '';
+    $html .= '<span class="weight" aria-label="Signal weight ' . $weight . ' of 10">';
+    for ($i = 1; $i <= 10; $i++) {
+        $html .= '<span class="weight-bar' . ($i <= $weight ? ' on' : '') . '"></span>';
+    }
+    $html .= '</span>';
+    $html .= '</summary>';
+    $html .= '<div class="finding-body">';
+    $html .= '<p>' . e($finding['summary']) . '</p>';
+
+    if ($finding['note'] !== '') {
+        $html .= '<p class="finding-note">' . e($finding['note']) . '</p>';
+    }
+
+    if ($finding['hits'] !== []) {
+        $html .= '<ul class="chips" aria-label="Matches">';
+        foreach ($finding['hits'] as $hit) {
+            $snippet = trim((string) preg_replace('~\s+~u', ' ', (string) $hit['text']));
+            $snippet = mb_strimwidth($snippet, 0, 90, '…', 'UTF-8');
+            if ($snippet === '') {
+                continue;
+            }
+            $multiplier = (string) ($hit['label'] ?? '');
+            $replacement = (string) ($hit['replacement'] ?? '');
+            $html .= '<li><code>' . e($snippet) . '</code>';
+            if ($multiplier !== '') {
+                $html .= ' <span class="mult" title="' . e($multiplier . ' more frequent in AI than in human writing') . '">' . e($multiplier) . '</span>';
+            }
+            if ($replacement !== '') {
+                $html .= ' <span class="repl">→ ' . e($replacement) . '</span>';
+            }
+            $html .= '</li>';
+        }
+        $html .= '</ul>';
+    }
+
+    $html .= '<p class="advice"><span class="advice-label">What to do</span> ' . e($finding['advice']) . '</p>';
+    if (($finding['source'] ?? '') !== '') {
+        $html .= '<p class="source">Guide: ' . e($finding['source']) . '</p>';
+    }
+    $html .= '</div></details>';
+    return $html;
+}
+
+/** All findings, strongest first. */
+function render_findings(array $result): string
+{
+    $positive = array_values(array_filter($result['findings'], static fn (array $f): bool => !$f['is_human']));
+    $html = '';
+    if ($positive === []) {
+        $html .= '<div class="empty-state"><p><strong>No automated rule fired.</strong></p>'
+            . '<p>That is consistent with ordinary human writing, but it is not a guarantee. AI text can be edited to remove every one of these signs.</p></div>';
+    } else {
+        foreach ($positive as $index => $finding) {
+            $html .= render_finding($finding, $index < 3);
+        }
+    }
+
+    if (!empty($result['human_note'])) {
+        $human = $result['human_note'];
+        $html .= '<div class="human-card">'
+            . '<div class="human-card-head"><span class="dot cat-teal" aria-hidden="true"></span>'
+            . '<strong>Counts in your favour</strong></div>'
+            . '<p><strong>' . e($human['title']) . '.</strong> ' . e($human['note'] ?: $human['summary']) . '</p>'
+            . '<p class="muted small">' . e($human['advice']) . '</p>'
+            . '</div>';
+    }
+
+    return $html;
+}
+
+/** Every automatic rule that ran, grouped by category, with its status. */
+function render_checked(array $result, string $mode): string
+{
+    $book = rulebook();
+    $fired = [];
+    foreach ($result['findings'] as $finding) {
+        $fired[$finding['id']] = true;
+    }
+
+    $html = '<details class="checked-box">';
+    $html .= '<summary><span class="checked-count">' . (int) $result['fired'] . '</span> checks fired against the text · ' . (int) $result['checked'] . ' ran</summary>';
+    $html .= '<div class="checked-body">';
+    foreach ($book['categories'] as $catId => $catMeta) {
+        $rules = array_values(array_filter($book['rules'], static function (array $rule) use ($catId, $mode): bool {
+            return $rule['category'] === $catId && in_array($mode, $rule['modes'] ?? ['article'], true) && empty($rule['manual']);
+        }));
+        if ($rules === []) {
+            continue;
+        }
+        $html .= '<div class="checked-group">';
+        $html .= '<h3><span class="dot ' . e(cat_class($catId)) . '" aria-hidden="true"></span>' . e($catMeta['label']) . '</h3>';
+        $html .= '<ul>';
+        foreach ($rules as $rule) {
+            $isFired = isset($fired[$rule['id']]);
+            $isHuman = ((int) $rule['weight']) < 0;
+            $classes = ($isFired ? 'is-fired' : 'is-clear') . ($isHuman ? ' is-human' : '');
+            $html .= '<li class="' . $classes . '">'
+                . '<span class="status" aria-hidden="true">' . ($isFired ? '●' : '○') . '</span>'
+                . '<span>' . e($rule['title']) . ($isHuman ? ' — in your favour' : '') . '</span>'
+                . '<span class="sr-only"> — ' . ($isFired ? 'markers found' : 'no markers') . '</span>'
+                . '</li>';
+        }
+        $html .= '</ul></div>';
+    }
+    $manualCount = count($book['manual']);
+    $html .= '<p class="checked-more">This tool cannot judge ' . $manualCount . ' context-only signs, such as a sudden change of style or a dead citation. '
+        . '<a href="rules.php#context">Read the context checks</a>.</p>';
+    $html .= '</div></details>';
+    return $html;
+}
+
+/** Plain-text summary for the clipboard. */
+function report_summary(array $result): string
+{
+    $lines = [];
+    $lines[] = 'AI-signal score: ' . $result['score'] . '/100 — ' . $result['band']['label'];
+    $lines[] = $result['band']['summary'];
+    $lines[] = $result['fired'] . ' of ' . $result['checked'] . ' automated checks fired (' . $result['words'] . ' words).';
+    $top = array_slice(array_filter($result['findings'], static fn (array $f): bool => !$f['is_human']), 0, 5);
+    if ($top !== []) {
+        $lines[] = 'Top signals:';
+        foreach ($top as $finding) {
+            $lines[] = '- ' . $finding['title'] . ' (' . $finding['count'] . ')';
+        }
+    }
+    $lines[] = 'Signals, not proof. Style checks have high error rates.';
+    return implode("\n", $lines);
+}

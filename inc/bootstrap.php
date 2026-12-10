@@ -1,0 +1,136 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Shared helpers. Every page includes this file first.
+ */
+
+date_default_timezone_set('Australia/Perth');
+
+$GLOBALS['app_config'] = require __DIR__ . '/config.php';
+
+/** Read a configuration value. */
+function cfg(string $key, mixed $default = null): mixed
+{
+    return $GLOBALS['app_config'][$key] ?? $default;
+}
+
+/**
+ * Escape a value for HTML. Use this for every printed value.
+ * ENT_SUBSTITUTE keeps invalid UTF-8 from blanking the page.
+ */
+function e(?string $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/** Escape for a JavaScript string literal (used in inline data only). */
+function js(string $value): string
+{
+    return json_encode($value, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?: '""';
+}
+
+/** Number of visible characters in UTF-8. */
+function chars(string $text): int
+{
+    return mb_strlen($text, 'UTF-8');
+}
+
+/** Read a string from POST without trusting it. */
+function post_string(string $key, int $max = 0): string
+{
+    $value = $_POST[$key] ?? '';
+    if (!is_string($value)) {
+        return '';
+    }
+    if ($max > 0) {
+        $value = mb_substr($value, 0, $max, 'UTF-8');
+    }
+    return $value;
+}
+
+/** A GET value from a small whitelist, or a fallback. */
+function get_one_of(string $key, array $allowed, string $fallback): string
+{
+    $value = $_GET[$key] ?? '';
+    return is_string($value) && in_array($value, $allowed, true) ? $value : $fallback;
+}
+
+/** Human-friendly word count. */
+function word_count(string $text): int
+{
+    $trimmed = trim($text);
+    if ($trimmed === '') {
+        return 0;
+    }
+    return count(preg_split('/\s+/u', $trimmed, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+}
+
+/** A cache-busting URL for a file in assets/. */
+function asset(string $path): string
+{
+    $file = dirname(__DIR__) . '/assets/' . $path;
+    $version = is_file($file) ? (string) filemtime($file) : '1';
+    return 'assets/' . $path . '?v=' . $version;
+}
+
+/** The shared header. Pages pass a title and a current nav key. */
+function render_head(string $title, string $current = ''): void
+{
+    $appName = (string) cfg('app_name', 'AI Writing Detector');
+    ?>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title><?= e($title) ?> · <?= e($appName) ?></title>
+<meta name="description" content="Paste text and see which signs of AI writing from Wikipedia’s field guide appear in it. Plain PHP, nothing stored.">
+<link rel="icon" href="<?= e(asset('favicon.svg')) ?>" type="image/svg+xml">
+<link rel="stylesheet" href="<?= e(asset('style.css')) ?>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+    <div class="wrap head-inner">
+        <a class="brand" href="./">
+            <span class="brand-mark" aria-hidden="true">¶</span>
+            <span class="brand-text"><?= e($appName) ?></span>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+            <a href="./"<?= $current === 'detector' ? ' aria-current="page"' : '' ?>>Detector</a>
+            <a href="rules.php"<?= $current === 'rules' ? ' aria-current="page"' : '' ?>>All the rules</a>
+            <a href="about.php"<?= $current === 'about' ? ' aria-current="page"' : '' ?>>About</a>
+        </nav>
+    </div>
+</header>
+<main id="main" class="wrap">
+<?php
+}
+
+/** The shared footer, with the attribution the licence requires. */
+function render_foot(): void
+{
+    ?>
+</main>
+<footer class="site-foot">
+    <div class="wrap foot-inner">
+        <p>
+            Based on
+            <a href="<?= e((string) cfg('guide_url')) ?>" rel="noopener"><?= e((string) cfg('guide_title')) ?></a>
+            by Wikipedia contributors (CC BY-SA 4.0), a 100-phrase frequency
+            study, a 15-word frequency list, a 32-phrase filler/buzzword list,
+            a curated AI lexicon, and Simon Hoiberg’s AI Slop list (MIT).
+            Related:
+            <a href="https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection" rel="noopener">AI slop detection</a>.
+            This tool is not affiliated with Wikipedia.
+        </p>
+        <p class="foot-small">Nothing you paste is stored. No account, no database, no tracking.</p>
+    </div>
+</footer>
+<script src="<?= e(asset('app.js')) ?>" defer></script>
+</body>
+</html>
+<?php
+}

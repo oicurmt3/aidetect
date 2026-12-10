@@ -1,0 +1,451 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/inc/bootstrap.php';
+require __DIR__ . '/inc/detector.php';
+require __DIR__ . '/inc/render.php';
+require __DIR__ . '/inc/samples.php';
+require __DIR__ . '/inc/deepseek.php';
+
+$book = rulebook();
+$modes = [
+    'article' => 'Article or draft',
+    'comment' => 'Talk comment',
+    'summary' => 'Edit summary',
+];
+$modeHints = [
+    'article' => 'Prose, a draft, a user page — the full rulebook.',
+    'comment' => 'Adds customer-service tone and comment conventions.',
+    'summary' => 'Adds the canned formulas AI uses to describe edits.',
+];
+
+$modeCounts = [];
+foreach ($modes as $key => $label) {
+    $count = 0;
+    foreach ($book['rules'] as $rule) {
+        if (in_array($key, $rule['modes'] ?? ['article'], true)) {
+            $count++;
+        }
+    }
+    $modeCounts[$key] = $count;
+}
+$autoCount = count(array_filter($book['rules'], static fn (array $r): bool => empty($r['manual'])));
+
+$text = '';
+$mode = 'article';
+$strength = 50;
+$error = '';
+$result = null;
+$simplified = null;
+$simplifyError = '';
+$humanised = null;
+$humaniseError = '';
+$humanisedResult = null;
+$simplifyAvailable = deepseek_available();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = post_string('action', 20);
+    $mode = post_string('mode');
+    if (!isset($modes[$mode])) {
+        $mode = 'article';
+    }
+    $strength = (int) post_string('strength');
+    $strength = max(0, min(100, $strength));
+    if (!isset($_POST['strength'])) {
+        $strength = 50;
+    }
+    $text = post_string('text');
+    $trimmed = trim($text);
+    $isSimplify = $action === 'simplify';
+    $isHumanise = $action === 'humanise';
+
+    if ($trimmed === '') {
+        $error = 'Paste some text first — there is nothing to check yet.';
+    } elseif (chars($text) > (int) cfg('max_chars', 60000)) {
+        $error = 'That is longer than this tool handles. Trim it to about ' . number_format((int) cfg('max_chars', 60000)) . ' characters and try again.';
+    } elseif (word_count($text) > (int) cfg('max_words', 12000)) {
+        $error = 'That is longer than this tool handles. Trim it to about ' . number_format((int) cfg('max_words', 12000)) . ' words and try again.';
+    } else {
+        $result = analyse_text($text, $mode);
+
+        if ($isSimplify) {
+            if (!$simplifyAvailable) {
+                $simplifyError = 'The DeepSeek key is not configured on this server. Add DEEPSEEK_API_KEY or inc/config.local.php.';
+            } else {
+                $rewrite = deepseek_simplify($text);
+                if ($rewrite['ok']) {
+                    $simplified = $rewrite;
+                } else {
+                    $simplifyError = $rewrite['error'];
+                }
+            }
+        }
+
+        if ($isHumanise) {
+            if (!$simplifyAvailable) {
+                $humaniseError = 'The DeepSeek key is not configured on this server. Add DEEPSEEK_API_KEY or inc/config.local.php.';
+            } else {
+                $rewrite = deepseek_humanise($text, $strength);
+                if ($rewrite['ok']) {
+                    $humanised = $rewrite;
+                    $humanisedResult = analyse_text($humanised['text'], $mode);
+                } else {
+                    $humaniseError = $rewrite['error'];
+                }
+            }
+        }
+    }
+} else {
+    $sample = get_one_of('sample', array_keys(sample_choices()), '');
+    if ($sample !== '') {
+        $choices = sample_choices();
+        $text = sample_text($sample);
+        $mode = $choices[$sample]['mode'];
+    }
+}
+
+$modeLabel = $modes[$mode];
+$charCount = chars($text);
+$wordCount = word_count($text);
+
+render_head('Detector', 'detector');
+?>
+<section class="hero">
+    <p class="kicker">A field guide, made checkable</p>
+    <h1>Does this text sound like AI?</h1>
+    <p class="lede">
+        Paste an article, draft, talk comment or edit summary. This tool runs
+        every sign of AI writing that can be checked automatically from
+        Wikipedia’s <em>Signs of AI writing</em> guide, a 100-phrase frequency
+        study, a 15-word frequency list, a 32-phrase filler/buzzword list, a
+        curated AI lexicon and the 120-pattern <em>AI Slop</em> list, highlights
+        each match, and tells you which rule fired.
+    </p>
+    <div class="hero-note">
+        <strong>Signals, not proof.</strong>
+        Style checks are wrong often enough that they should never be used as
+        the only reason to accuse someone. The guide itself says so; this tool
+        repeats it on every result.
+    </div>
+</section>
+
+<section class="panel checker" id="check" aria-labelledby="check-heading">
+    <h2 id="check-heading" class="sr-only">Check some text</h2>
+    <form method="post" action="./#results">
+        <fieldset class="mode-field">
+            <legend>What are you checking?</legend>
+            <div class="segmented">
+                <?php foreach ($modes as $key => $label): ?>
+                    <input
+                        type="radio"
+                        name="mode"
+                        id="mode-<?= e($key) ?>"
+                        value="<?= e($key) ?>"
+                        <?= $mode === $key ? 'checked' : '' ?>
+                    >
+                    <label for="mode-<?= e($key) ?>">
+                        <span class="seg-label"><?= e($label) ?></span>
+                        <span class="seg-count"><?= (int) $modeCounts[$key] ?> checks</span>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+            <p class="mode-hint" data-mode-hint><?= e($modeHints[$mode]) ?></p>
+        </fieldset>
+
+        <div class="field-head">
+            <label for="text">Text to check</label>
+            <span class="counter" data-counter aria-live="polite">
+                <?= number_format($wordCount) ?> words · <?= number_format($charCount) ?> characters
+            </span>
+        </div>
+        <textarea
+            id="text"
+            name="text"
+            rows="12"
+            maxlength="<?= (int) cfg('max_chars', 60000) ?>"
+            placeholder="Paste the text here. Paragraphs, headings, Markdown, wikitext and reference markup are all fine — the more context, the better."
+            aria-describedby="text-help"
+            spellcheck="false"
+        ><?= e($text) ?></textarea>
+        <p id="text-help" class="field-help">
+            Up to <?= number_format((int) cfg('max_chars', 60000)) ?> characters.
+            Checks run on this server. The rewrite and humanise buttons send the
+            text to DeepSeek; nothing is stored either way.
+        </p>
+
+        <div class="form-actions">
+            <button class="btn primary" type="submit">Check the text</button>
+            <button
+                class="btn ghost"
+                type="submit"
+                name="action"
+                value="simplify"
+                formaction="./#simplify"
+                <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
+            >Remove adjectives &amp; simplify verbs</button>
+            <div class="samples">
+                <span class="samples-label">Try an example:</span>
+                <?php foreach (sample_choices() as $key => $choice): ?>
+                    <a class="sample-link" href="?sample=<?= e($key) ?>#check"><?= e($choice['label']) ?></a>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <div class="humanise-panel">
+            <div class="humanise-head">
+                <label for="strength">Humaniser strength</label>
+                <output id="strength-out" for="strength" data-strength-out><?= (int) $strength ?>/100 · <?= e(humanise_label((int) $strength)) ?></output>
+            </div>
+            <input
+                type="range"
+                id="strength"
+                name="strength"
+                min="0"
+                max="100"
+                step="5"
+                value="<?= (int) $strength ?>"
+                data-strength
+                aria-describedby="humanise-help"
+            >
+            <div class="humanise-scale" aria-hidden="true">
+                <span>0 · subtle</span>
+                <span>100 · aggressive</span>
+            </div>
+            <div class="humanise-actions">
+                <button
+                    class="btn primary"
+                    type="submit"
+                    name="action"
+                    value="humanise"
+                    formaction="./#humanise"
+                    <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
+                >Humanise</button>
+                <p id="humanise-help" class="humanise-help">Higher values rewrite more: vocabulary, rhythm, transitions and structure. Facts and citations are meant to survive; always check them.</p>
+            </div>
+        </div>
+        <?php if ($simplifyAvailable): ?>
+            <p class="rewrite-hint">Both rewrite buttons use DeepSeek (and spend API tokens) and may change meaning — check facts before using the result.</p>
+        <?php else: ?>
+            <p class="rewrite-hint">Rewrites are unavailable: no DeepSeek key is configured on this server.</p>
+        <?php endif; ?>
+    </form>
+
+    <?php if ($error !== ''): ?>
+        <p class="alert" role="alert"><?= e($error) ?></p>
+    <?php endif; ?>
+</section>
+
+<?php if ($result !== null): ?>
+<section class="results" id="results" aria-labelledby="results-title">
+    <div class="results-heading">
+        <p class="kicker">Your result</p>
+        <h2 id="results-title" tabindex="-1">AI-signal report</h2>
+        <p class="results-sub">
+            Checked as <strong><?= e($modeLabel) ?></strong>
+            · <?= number_format((int) $result['words']) ?> words
+            · <?= (int) $result['checked'] ?> automatic checks
+            · <?= (int) $result['duration_ms'] ?> ms
+        </p>
+    </div>
+
+    <div class="score-panel band-<?= e($result['band']['key']) ?>">
+        <?= render_gauge($result) ?>
+        <div class="score-copy">
+            <p class="eyebrow">AI-signal score</p>
+            <h2 class="band-title"><?= e($result['band']['label']) ?></h2>
+            <p class="band-summary"><?= e($result['band']['summary']) ?></p>
+            <p class="score-detail">
+                <?= (int) $result['fired'] ?> rule<?= $result['fired'] === 1 ? '' : 's' ?> fired
+                <?php if ($result['top_category'] !== ''): ?>
+                    · strongest area: <strong><?= e($result['top_category']) ?></strong>
+                <?php endif; ?>
+                · confidence: <strong><?= e($result['confidence']) ?></strong>
+            </p>
+            <p class="confidence-note"><?= e($result['confidence_note']) ?></p>
+            <div class="score-actions">
+                <button class="btn ghost small" type="button" data-copy-summary>Copy summary</button>
+                <a class="btn ghost small" href="rules.php">See all the rules</a>
+                <form method="post" action="./#simplify" class="inline-action">
+                    <input type="hidden" name="action" value="simplify">
+                    <input type="hidden" name="mode" value="<?= e($mode) ?>">
+                    <textarea name="text" hidden><?= e($text) ?></textarea>
+                    <button class="btn primary small" type="submit" <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>>Remove adjectives &amp; simplify verbs</button>
+                </form>
+            </div>
+            <form method="post" action="./#humanise" class="humanise-inline">
+                <input type="hidden" name="action" value="humanise">
+                <input type="hidden" name="mode" value="<?= e($mode) ?>">
+                <textarea name="text" hidden><?= e($text) ?></textarea>
+                <label for="result-strength">Humanise</label>
+                <input
+                    type="range"
+                    id="result-strength"
+                    name="strength"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value="<?= (int) $strength ?>"
+                    data-strength
+                    aria-describedby="result-strength-help"
+                >
+                <output for="result-strength" data-strength-out><?= (int) $strength ?>/100</output>
+                <button class="btn primary small" type="submit" <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>>Humanise</button>
+                <span id="result-strength-help" class="sr-only">Higher values rewrite more of the text to reduce AI-style patterns.</span>
+            </form>
+            <p id="summary-for-copy" class="sr-only"><?= e(report_summary($result)) ?></p>
+        </div>
+    </div>
+
+    <?php if ($humaniseError !== ''): ?>
+        <p class="alert" id="humanise" role="alert"><?= e($humaniseError) ?></p>
+    <?php endif; ?>
+
+    <?php if ($humanised !== null && $humanisedResult !== null): ?>
+        <?php
+        $humanisedWords = word_count($humanised['text']);
+        $humanisedChange = $result['words'] > 0 ? (int) round((1 - $humanisedWords / $result['words']) * 100) : 0;
+        ?>
+        <section class="card rewrite-card humanise-card" id="humanise" aria-labelledby="humanise-title">
+            <div class="section-head">
+                <h3 id="humanise-title">Humanised version</h3>
+                <p class="section-note">DeepSeek humaniser · strength <?= (int) $strength ?>/100 (<?= e(humanise_label((int) $strength)) ?>)</p>
+            </div>
+            <p class="rewrite-stats">
+                <?= number_format((int) $result['words']) ?> words → <strong><?= number_format($humanisedWords) ?></strong> words
+                <?php if ($humanisedChange > 0): ?>(<?= $humanisedChange ?>% shorter)<?php elseif ($humanisedChange < 0): ?>(<?= abs($humanisedChange) ?>% longer)<?php endif; ?>
+                · AI signal <strong><?= (int) $result['score'] ?></strong> → <strong><?= (int) $humanisedResult['score'] ?></strong>
+            </p>
+            <div class="rewrite-text" id="humanised-text"><?= e($humanised['text']) ?></div>
+            <div class="rewrite-actions">
+                <form method="post" action="./#results" class="inline-action">
+                    <input type="hidden" name="action" value="analyse">
+                    <input type="hidden" name="mode" value="<?= e($mode) ?>">
+                    <textarea name="text" hidden><?= e($humanised['text']) ?></textarea>
+                    <button class="btn primary small" type="submit">Check this version</button>
+                </form>
+                <button class="btn ghost small" type="button" data-copy-target="humanised-text">Copy rewrite</button>
+            </div>
+            <p class="rewrite-note">
+                The score shown is this page’s checks run on the rewrite, not proof of authorship.
+                The model was told not to invent facts; verify every name, number and citation.
+                A humanised draft is still machine-assisted — disclose it where required.
+            </p>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($simplifyError !== ''): ?>
+        <p class="alert" id="simplify" role="alert"><?= e($simplifyError) ?></p>
+    <?php endif; ?>
+
+    <?php if ($simplified !== null): ?>
+        <?php
+        $originalWords = word_count($text);
+        $newWords = word_count($simplified['text']);
+        $change = $originalWords > 0 ? (int) round((1 - $newWords / $originalWords) * 100) : 0;
+        ?>
+        <section class="card rewrite-card" id="simplify" aria-labelledby="rewrite-title">
+            <div class="section-head">
+                <h3 id="rewrite-title">Simplified version</h3>
+                <p class="section-note">DeepSeek rewrite · adjectives and adverbs removed, verbs simplified</p>
+            </div>
+            <p class="rewrite-stats">
+                <?= number_format($originalWords) ?> words → <strong><?= number_format($newWords) ?></strong> words
+                <?php if ($change > 0): ?>(<?= $change ?>% shorter)<?php elseif ($change < 0): ?>(<?= abs($change) ?>% longer)<?php endif; ?>
+            </p>
+            <div class="rewrite-text" id="simplified-text"><?= e($simplified['text']) ?></div>
+            <div class="rewrite-actions">
+                <form method="post" action="./#results" class="inline-action">
+                    <input type="hidden" name="action" value="analyse">
+                    <input type="hidden" name="mode" value="<?= e($mode) ?>">
+                    <textarea name="text" hidden><?= e($simplified['text']) ?></textarea>
+                    <button class="btn primary small" type="submit">Check this version</button>
+                </form>
+                <button class="btn ghost small" type="button" data-copy-target="simplified-text">Copy rewrite</button>
+            </div>
+            <p class="rewrite-note">
+                This is a machine rewrite and can change meaning. Check names, numbers,
+                quotations and citations against the original before using it.
+            </p>
+        </section>
+    <?php endif; ?>
+
+    <div class="report-cols">
+        <section class="card" aria-labelledby="cats-title">
+            <h3 id="cats-title">Where the signals are</h3>
+            <?= render_category_bars($result) ?>
+        </section>
+        <section class="card" aria-labelledby="meaning-title">
+            <h3 id="meaning-title">What this means</h3>
+            <p>
+                The score adds up the guide’s signs, weighted by how reliable each
+                one is on its own. Human-writing signals pull it down. It is
+                <em>not</em> a probability that AI wrote the text.
+            </p>
+            <p>
+                False positives are common in formal, technical and non-native
+                English. False negatives are common too: a careful edit can remove
+                every sign on this page.
+            </p>
+            <p class="small muted">
+                Treat a high score as a prompt to read closely and check sources —
+                never as evidence on its own.
+            </p>
+        </section>
+    </div>
+
+    <section class="card findings-panel" aria-labelledby="findings-title">
+        <div class="section-head">
+            <h3 id="findings-title">Signals found</h3>
+            <p class="section-note">Strongest first. Open a card to see the matches and what to do.</p>
+        </div>
+        <?= render_findings($result) ?>
+    </section>
+
+    <section class="card text-panel" aria-labelledby="text-title">
+        <div class="section-head">
+            <h3 id="text-title">Highlighted text</h3>
+            <p class="section-note">Hover or tap a highlight to see which rule it matched.</p>
+        </div>
+        <div class="legend" aria-hidden="true">
+            <?php foreach ($result['categories'] as $cat): ?>
+                <?php if ($cat['id'] === 'context' || $cat['id'] === 'human' || $cat['points'] <= 0) { continue; } ?>
+                <span class="legend-item"><span class="swatch <?= e(cat_class($cat['id'])) ?>"></span><?= e($cat['label']) ?></span>
+            <?php endforeach; ?>
+        </div>
+        <details class="text-box" open>
+            <summary>Show the marked-up text</summary>
+            <?= render_marked_text($text, $result['highlights']) ?>
+        </details>
+    </section>
+
+    <?= render_checked($result, $mode) ?>
+
+    <p class="disclaimer">
+        <strong>Please remember:</strong> the guide’s own authors warn that AI
+        detectors have non-trivial error rates and that people are bad at this
+        too. A high score is not evidence of misconduct. A low score is not proof
+        of human authorship.
+    </p>
+</section>
+<?php endif; ?>
+
+<section class="how-strip" aria-label="What the checker covers">
+    <div class="how-item">
+        <strong><?= (int) $autoCount ?></strong>
+        <span>automatic checks</span>
+    </div>
+    <div class="how-item">
+        <strong><?= count($book['manual']) ?></strong>
+        <span>context-only signs</span>
+    </div>
+    <div class="how-item">
+        <strong>0</strong>
+        <span>things stored</span>
+    </div>
+    <p class="how-text">
+        Based on Wikipedia’s <em>Signs of AI writing</em>, a 100-phrase
+        frequency study, a 15-word frequency list, a 32-phrase filler/buzzword
+        list, a curated AI lexicon and the 120-pattern <em>AI Slop</em> list.
+        <a href="rules.php">Read the full rulebook</a>.
+    </p>
+</section>
+<?php render_foot(); ?>

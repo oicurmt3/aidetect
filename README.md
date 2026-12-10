@@ -82,10 +82,14 @@ The admin area can:
 - disable built-in rules and change their weights;
 - add literal words/phrases as a custom rule;
 - add custom PCRE rules;
-- draft a rule from a plain-English description with DeepSeek, then review and save it.
+- run an **AI rule coach** on any built-in or custom rule: DeepSeek proposes clearer guidance, extra patterns, a weight, positive examples and likely false positives; you review and apply it, and can remove it later;
+- draft a brand-new rule from a plain-English description with DeepSeek, then review and save it.
 
 Admin state lives in `data/settings.json`, denied by `data/.htaccess` and
-git-ignored. No submitted text is stored there.
+git-ignored. No submitted text is stored there. AI improvements are kept
+under `ai_rules` in the same file; an explicit admin weight still overrides
+the AI's suggested weight. The human-signal rule is kept out of AI
+improvement because it is negative evidence and must stay inverted.
 
 ## Interactive highlights
 

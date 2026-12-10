@@ -44,7 +44,8 @@ render_head('About', 'about');
         <p>
             Highlights are editable: hover for the rule and advice, click to
             replace that phrase, or ask DeepSeek to rewrite just that fragment.
-            An admin area can tune sensitivity, weights and custom rules.
+            An admin area can tune sensitivity, weights and custom rules, and
+            AI can review a rule’s patterns and propose improvements.
         </p>
         <p>
             There is also a rewrite button: it asks DeepSeek to remove decorative

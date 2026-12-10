@@ -31,6 +31,17 @@ $baseBook = require __DIR__ . '/inc/rules.php';
 $baseRules = $baseBook['rules'];
 $categories = $baseBook['categories'];
 $customRules = is_array($settings['custom_rules'] ?? null) ? $settings['custom_rules'] : [];
+$aiRuleId = $_SERVER['REQUEST_METHOD'] === 'POST' ? post_string('rule_id') : '';
+if ($aiRuleId === '') {
+    $aiRuleId = trim((string) ($_GET['rule'] ?? ''));
+}
+$aiRule = $aiRuleId !== '' ? admin_rule_by_id($aiRuleId) : null;
+if ($aiRuleId !== '' && $aiRule === null) {
+    $aiError = 'That rule was not found.';
+}
+$aiDraft = ($aiRuleId !== '' && isset($_SESSION['ai_drafts'][$aiRuleId]) && is_array($_SESSION['ai_drafts'][$aiRuleId]))
+    ? $_SESSION['ai_drafts'][$aiRuleId]
+    : null;
 
 if (($_GET['logout'] ?? '') === '1') {
     $_SESSION = [];
@@ -146,6 +157,101 @@ if ($isAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && $action !== 'login') {
                 exit;
             }
             $error = 'Could not delete the rule.';
+        } elseif ($action === 'ai_improve_rule') {
+            $rule = admin_rule_by_id(post_string('rule_id'));
+            if ($rule === null) {
+                $aiError = 'That rule was not found.';
+            } elseif (($rule['category'] ?? '') === 'human') {
+                $aiError = 'Human-signal rules are negative evidence; AI improvement is disabled for them.';
+            } else {
+                $payload = [
+                    'title' => $rule['title'],
+                    'category' => $rule['category'],
+                    'summary' => $rule['summary'],
+                    'advice' => $rule['advice'],
+                    'weight' => (int) $rule['weight'],
+                    'patterns' => array_values((array) ($rule['patterns'] ?? [])),
+                    'examples' => array_values((array) ($rule['examples'] ?? [])),
+                ];
+                $system = <<<'PROMPT'
+You improve detection rules for an AI-writing detector. Return ONLY valid JSON with this shape:
+{"summary":"one sentence","advice":"what the writer should do","patterns":["~\\bnew phrase variant\\b~iu"],"weight":1-10,"examples":["a short positive example"],"false_positives":["a case this might wrongly match"]}
+
+Improve the rule you are given:
+- Keep the rule's original intent; do not broaden it into generic moral or style commentary.
+- Add up to 6 NEW PCRE patterns that catch variants the existing patterns miss.
+- Prefer specific multi-word phrases or strong contextual combinations.
+- Do not add patterns that would match ordinary human prose on their own.
+- Patterns must be valid PHP PCRE with ~ delimiters and flags.
+- Suggest a weight from 1 to 10 based on how strongly the pattern signals AI writing.
+- No explanation outside the JSON and no markdown fences.
+PROMPT;
+                $reply = deepseek_request($system, json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) ?: '{}', 1600, 0.2);
+                if (!$reply['ok']) {
+                    $aiError = $reply['error'];
+                } else {
+                    $json = trim($reply['text']);
+                    $first = strpos($json, '{');
+                    $last = strrpos($json, '}');
+                    $decoded = ($first !== false && $last !== false) ? json_decode(substr($json, $first, $last - $first + 1), true) : null;
+                    if (!is_array($decoded)) {
+                        $aiError = 'DeepSeek returned something that was not valid JSON. Try again.';
+                    } else {
+                        $candidatePatterns = array_values(array_unique(array_filter(
+                            (array) ($decoded['patterns'] ?? []),
+                            static fn ($p): bool => is_string($p) && trim($p) !== '' && @preg_match($p, '') !== false
+                        )));
+                        if ($candidatePatterns === []) {
+                            $aiError = 'DeepSeek did not return any valid new patterns. Try again with a more specific rule.';
+                        } else {
+                            $_SESSION['ai_drafts'][$rule['id']] = [
+                                'summary' => mb_substr(trim((string) ($decoded['summary'] ?? $rule['summary'])), 0, 400, 'UTF-8'),
+                                'advice' => mb_substr(trim((string) ($decoded['advice'] ?? $rule['advice'])), 0, 400, 'UTF-8'),
+                                'patterns' => $candidatePatterns,
+                                'weight' => max(1, min(10, (int) ($decoded['weight'] ?? $rule['weight']))),
+                                'examples' => array_slice(array_values(array_filter((array) ($decoded['examples'] ?? []), 'is_string')), 0, 5),
+                                'false_positives' => array_slice(array_values(array_filter((array) ($decoded['false_positives'] ?? []), 'is_string')), 0, 5),
+                            ];
+                            header('Location: admin.php?tab=ai&rule=' . rawurlencode((string) $rule['id']) . '&draft=1');
+                            exit;
+                        }
+                    }
+                }
+            }
+        } elseif ($action === 'apply_ai_rule') {
+            $rule = admin_rule_by_id(post_string('rule_id'));
+            if ($rule === null) {
+                $aiError = 'That rule was not found.';
+            } elseif (($rule['category'] ?? '') === 'human') {
+                $aiError = 'Human-signal rules are negative evidence; AI improvement is disabled for them.';
+            } else {
+                $patterns = admin_patterns(post_string('patterns'));
+                if ($patterns === []) {
+                    $aiError = 'Keep at least one pattern before saving.';
+                } else {
+                    $settings['ai_rules'][$rule['id']] = [
+                        'summary' => mb_substr(trim(post_string('summary')), 0, 400, 'UTF-8'),
+                        'advice' => mb_substr(trim(post_string('advice')), 0, 400, 'UTF-8'),
+                        'patterns' => $patterns,
+                        'weight' => max(1, min(10, (int) post_string('weight'))),
+                        'updated_at' => gmdate('c'),
+                    ];
+                    unset($_SESSION['ai_drafts'][$rule['id']]);
+                    if (save_settings($settings)) {
+                        header('Location: admin.php?tab=ai&rule=' . rawurlencode((string) $rule['id']) . '&saved=1');
+                        exit;
+                    }
+                    $aiError = 'Could not write the AI rule improvement.';
+                }
+            }
+        } elseif ($action === 'remove_ai_rule') {
+            $id = post_string('rule_id');
+            unset($settings['ai_rules'][$id]);
+            if (save_settings($settings)) {
+                header('Location: admin.php?tab=ai&rule=' . rawurlencode($id) . '&saved=1');
+                exit;
+            }
+            $aiError = 'Could not remove the AI improvement.';
         } elseif ($action === 'ai_draft') {
             $description = trim(post_string('description'));
             if ($description === '') {
@@ -209,6 +315,24 @@ function admin_slug(string $value): string
 {
     $slug = strtolower(trim(preg_replace('~[^a-z0-9]+~i', '-', $value) ?? 'rule'));
     return trim($slug, '-') ?: 'rule';
+}
+
+/** Find a built-in or custom rule by id. */
+function admin_rule_by_id(string $id): ?array
+{
+    global $baseRules, $customRules;
+    foreach ($baseRules as $rule) {
+        if ((string) $rule['id'] === $id) {
+            return $rule;
+        }
+    }
+    foreach ($customRules as $rule) {
+        if ((string) ($rule['id'] ?? '') === $id) {
+            $rule['custom'] = true;
+            return $rule;
+        }
+    }
+    return null;
 }
 
 /** Turn one pattern per line into valid regexes; plain lines become literals. */
@@ -277,7 +401,7 @@ render_head('Admin', 'admin');
 <section class="hero compact admin-hero">
     <p class="kicker">Admin</p>
     <h1>Detection settings</h1>
-    <p class="lede">Adjust sensitivity, switch rules on or off, change weights, add your own words and phrases, and draft rules with DeepSeek.</p>
+    <p class="lede">Adjust sensitivity, switch rules on or off, change weights, add your own words and phrases, and improve or draft rules with DeepSeek.</p>
 </section>
 
 <?php if (!$adminConfigured): ?>
@@ -303,7 +427,7 @@ render_head('Admin', 'admin');
 <?php else: ?>
     <div class="admin-toolbar">
         <nav class="tabs" aria-label="Admin sections">
-            <?php foreach (['settings' => 'Settings', 'rules' => 'Rules & weights', 'custom' => 'Custom words & rules', 'ai' => 'AI rule builder'] as $key => $label): ?>
+            <?php foreach (['settings' => 'Settings', 'rules' => 'Rules & weights', 'custom' => 'Custom words & rules', 'ai' => 'AI rule coach'] as $key => $label): ?>
                 <a href="admin.php?tab=<?= e($key) ?>"<?= $tab === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
             <?php endforeach; ?>
         </nav>
@@ -330,6 +454,7 @@ render_head('Admin', 'admin');
                 <div><strong><?= count($baseRules) ?></strong><span>base rules</span></div>
                 <div><strong><?= count($settings['rules'] ?? []) ?></strong><span>overrides</span></div>
                 <div><strong><?= count($customRules) ?></strong><span>custom rules</span></div>
+                <div><strong><?= count($settings['ai_rules'] ?? []) ?></strong><span>AI improvements</span></div>
             </div>
         </section>
     <?php elseif ($tab === 'rules'): ?>
@@ -365,9 +490,14 @@ render_head('Admin', 'admin');
                                 <div class="admin-rule">
                                     <label>
                                         <input type="checkbox" name="enabled[<?= e($rule['id']) ?>]" value="1"<?= $enabled ? ' checked' : '' ?>>
-                                        <span><?= e($rule['title']) ?></span>
+                                        <span><?= e($rule['title']) ?><?php if (isset($settings['ai_rules'][$rule['id']])): ?> <span class="badge-ai">AI</span><?php endif; ?></span>
                                     </label>
                                     <input type="number" name="weight[<?= e($rule['id']) ?>]" value="<?= $weight ?>" min="-10" max="10" step="1" aria-label="Weight for <?= e($rule['title']) ?>">
+                                    <?php if (($rule['category'] ?? '') !== 'human'): ?>
+                                        <a class="ai-rule-link" href="admin.php?tab=ai&amp;rule=<?= e(rawurlencode((string) $rule['id'])) ?>">AI improve</a>
+                                    <?php else: ?>
+                                        <span class="ai-rule-link muted">—</span>
+                                    <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -386,15 +516,18 @@ render_head('Admin', 'admin');
                     <?php foreach ($customRules as $rule): ?>
                         <div class="admin-custom">
                             <div>
-                                <strong><?= e((string) $rule['title']) ?></strong>
+                                <strong><?= e((string) $rule['title']) ?><?php if (isset($settings['ai_rules'][$rule['id']])): ?> <span class="badge-ai">AI</span><?php endif; ?></strong>
                                 <span><?= e((string) ($categories[$rule['category']]['label'] ?? $rule['category'])) ?> · weight <?= (int) $rule['weight'] ?> · <?= count((array) $rule['patterns']) ?> pattern(s)</span>
                             </div>
-                            <form method="post" onsubmit="return confirm('Delete this custom rule?');">
-                                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                                <input type="hidden" name="action" value="delete_custom">
-                                <input type="hidden" name="id" value="<?= e((string) $rule['id']) ?>">
-                                <button class="btn ghost small" type="submit">Delete</button>
-                            </form>
+                            <div class="admin-custom-actions">
+                                <a class="ai-rule-link" href="admin.php?tab=ai&amp;rule=<?= e(rawurlencode((string) $rule['id'])) ?>">AI improve</a>
+                                <form method="post" onsubmit="return confirm('Delete this custom rule?');">
+                                    <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="action" value="delete_custom">
+                                    <input type="hidden" name="id" value="<?= e((string) $rule['id']) ?>">
+                                    <button class="btn ghost small" type="submit">Delete</button>
+                                </form>
+                            </div>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -457,8 +590,109 @@ render_head('Admin', 'admin');
         </section>
     <?php else: ?>
         <section class="panel">
+            <h2>AI rule coach</h2>
+            <p>Pick any built-in or custom rule. DeepSeek reviews its existing patterns and drafts clearer guidance, extra patterns, an example and known false positives. Nothing changes until you save.</p>
+            <form method="get" action="admin.php" class="admin-form ai-rule-picker">
+                <input type="hidden" name="tab" value="ai">
+                <label for="ai-rule">Rule</label>
+                <select id="ai-rule" name="rule">
+                    <option value="">Choose a rule…</option>
+                    <optgroup label="Built-in">
+                        <?php foreach ($baseRules as $rule): ?>
+                            <?php if (($rule['category'] ?? '') === 'human') { continue; } ?>
+                            <option value="<?= e((string) $rule['id']) ?>"<?= $aiRuleId === (string) $rule['id'] ? ' selected' : '' ?>><?= e((string) $rule['title']) ?></option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                    <?php if ($customRules !== []): ?>
+                        <optgroup label="Custom">
+                            <?php foreach ($customRules as $rule): ?>
+                                <option value="<?= e((string) $rule['id']) ?>"<?= $aiRuleId === (string) $rule['id'] ? ' selected' : '' ?>><?= e((string) $rule['title']) ?></option>
+                            <?php endforeach; ?>
+                        </optgroup>
+                    <?php endif; ?>
+                </select>
+                <button class="btn ghost" type="submit">Open rule coach</button>
+            </form>
+
+            <?php if ($aiError !== ''): ?><p class="alert" role="alert"><?= e($aiError) ?></p><?php endif; ?>
+
+            <?php if ($aiRule !== null): ?>
+                <?php
+                $aiExisting = $settings['ai_rules'][$aiRule['id']] ?? null;
+                $patternList = array_values((array) ($aiRule['patterns'] ?? []));
+                ?>
+                <div class="ai-rule-card">
+                    <div class="ai-rule-head">
+                        <div>
+                            <h3><?= e((string) $aiRule['title']) ?></h3>
+                            <p class="muted"><?= e((string) ($categories[$aiRule['category']]['label'] ?? $aiRule['category'])) ?> · weight <?= (int) $aiRule['weight'] ?> · <?= count($patternList) ?> current pattern(s)<?= isset($aiRule['custom']) ? ' · custom' : '' ?></p>
+                        </div>
+                        <?php if ($aiExisting !== null): ?><span class="badge-ai large">AI improved</span><?php endif; ?>
+                    </div>
+                    <p><?= e((string) $aiRule['summary']) ?></p>
+                    <p class="muted"><?= e((string) $aiRule['advice']) ?></p>
+                    <details class="ai-patterns">
+                        <summary>Current patterns (<?= count($patternList) ?>)</summary>
+                        <pre><?= e(implode("\n", $patternList)) ?></pre>
+                    </details>
+                    <form method="post" class="inline-action">
+                        <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="action" value="ai_improve_rule">
+                        <input type="hidden" name="rule_id" value="<?= e((string) $aiRule['id']) ?>">
+                        <button class="btn primary" type="submit">Ask DeepSeek to improve this rule</button>
+                    </form>
+                </div>
+
+                <?php if ($aiExisting !== null): ?>
+                    <div class="ai-applied">
+                        <p><strong>Applied AI improvement</strong><?php if (!empty($aiExisting['updated_at'])): ?> <span class="muted">· <?= e((string) $aiExisting['updated_at']) ?></span><?php endif; ?></p>
+                        <p class="muted">Weight <?= (int) $aiExisting['weight'] ?> · <?= count((array) $aiExisting['patterns']) ?> extra pattern(s). The original admin weight still wins if you set one.</p>
+                        <p><?= e((string) $aiExisting['summary']) ?></p>
+                        <details class="ai-patterns">
+                            <summary>Applied extra patterns</summary>
+                            <pre><?= e(implode("\n", (array) $aiExisting['patterns'])) ?></pre>
+                        </details>
+                        <form method="post" onsubmit="return confirm('Remove this AI improvement? The original rule text and patterns return.');">
+                            <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                            <input type="hidden" name="action" value="remove_ai_rule">
+                            <input type="hidden" name="rule_id" value="<?= e((string) $aiRule['id']) ?>">
+                            <button class="btn ghost small" type="submit">Remove AI improvement</button>
+                        </form>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($aiDraft !== null): ?>
+                    <div class="ai-draft-panel">
+                        <h3>Review AI suggestions</h3>
+                        <p class="muted">Edit anything before saving. The patterns are tested for syntax here; test them on real text after saving.</p>
+                        <form method="post" class="admin-form">
+                            <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                            <input type="hidden" name="action" value="apply_ai_rule">
+                            <input type="hidden" name="rule_id" value="<?= e((string) $aiRule['id']) ?>">
+                            <label for="ai-summary">Summary</label>
+                            <input id="ai-summary" name="summary" value="<?= e((string) $aiDraft['summary']) ?>" maxlength="400">
+                            <label for="ai-advice">What to do</label>
+                            <input id="ai-advice" name="advice" value="<?= e((string) $aiDraft['advice']) ?>" maxlength="400">
+                            <label for="ai-patterns">Extra patterns, one per line</label>
+                            <textarea id="ai-patterns" name="patterns" rows="6" required><?= e(implode("\n", (array) $aiDraft['patterns'])) ?></textarea>
+                            <label for="ai-weight">Suggested weight (1–10)</label>
+                            <input id="ai-weight" type="number" name="weight" min="1" max="10" value="<?= (int) $aiDraft['weight'] ?>">
+                            <?php if (($aiDraft['examples'] ?? []) !== []): ?>
+                                <div class="ai-note"><strong>Examples the AI thinks should match</strong><ul class="tight-list"><?php foreach ((array) $aiDraft['examples'] as $example): ?><li><?= e((string) $example) ?></li><?php endforeach; ?></ul></div>
+                            <?php endif; ?>
+                            <?php if (($aiDraft['false_positives'] ?? []) !== []): ?>
+                                <div class="ai-note"><strong>Possible false positives</strong><ul class="tight-list"><?php foreach ((array) $aiDraft['false_positives'] as $fp): ?><li><?= e((string) $fp) ?></li><?php endforeach; ?></ul></div>
+                            <?php endif; ?>
+                            <button class="btn primary" type="submit">Save AI improvement</button>
+                        </form>
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
+        </section>
+
+        <section class="panel">
             <h2>AI rule builder</h2>
-            <p>Describe the pattern in plain English. DeepSeek drafts a title, summary and PCRE patterns; you review and save it.</p>
+            <p>Describe a brand-new pattern in plain English. DeepSeek drafts a title, summary and PCRE patterns; you review and save it on the custom-rules tab.</p>
             <form method="post" class="admin-form">
                 <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="ai_draft">
@@ -466,7 +700,6 @@ render_head('Admin', 'admin');
                 <textarea id="description" name="description" rows="5" placeholder="Catch sentences that call a product a game changer alongside a vague promise, e.g. 'This game changer will transform your workflow.'" required></textarea>
                 <button class="btn primary" type="submit">Draft with DeepSeek</button>
             </form>
-            <?php if ($aiError !== ''): ?><p class="alert" role="alert"><?= e($aiError) ?></p><?php endif; ?>
         </section>
     <?php endif; ?>
 <?php endif; ?>

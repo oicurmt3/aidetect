@@ -19,6 +19,7 @@ function settings_defaults(): array
         'sensitivity' => 50,
         'rules' => [],
         'custom_rules' => [],
+        'ai_rules' => [],
     ];
 }
 
@@ -49,6 +50,9 @@ function load_settings(): array
     }
     if (!is_array($settings['custom_rules'])) {
         $settings['custom_rules'] = [];
+    }
+    if (!is_array($settings['ai_rules'])) {
+        $settings['ai_rules'] = [];
     }
     $GLOBALS['__settings_cache'] = $settings;
     return $settings;
@@ -119,6 +123,37 @@ function apply_rulebook_settings(array $book): array
         if ($rule !== null) {
             $book['rules'][] = $rule;
         }
+    }
+
+    // AI improvements are merged last, so they can improve built-ins and
+    // custom rules with extra patterns or clearer guidance.
+    $aiRules = is_array($settings['ai_rules'] ?? null) ? $settings['ai_rules'] : [];
+    foreach ($book['rules'] as $index => $rule) {
+        $ai = $aiRules[$rule['id']] ?? null;
+        if (!is_array($ai)) {
+            continue;
+        }
+        if (!empty($ai['summary'])) {
+            $book['rules'][$index]['summary'] = (string) $ai['summary'];
+        }
+        if (!empty($ai['advice'])) {
+            $book['rules'][$index]['advice'] = (string) $ai['advice'];
+        }
+        $patterns = array_values(array_filter(
+            (array) ($ai['patterns'] ?? []),
+            static fn ($p): bool => is_string($p) && trim($p) !== '' && @preg_match($p, '') !== false
+        ));
+        if ($patterns !== []) {
+            $book['rules'][$index]['patterns'] = array_values(array_unique(array_merge(
+                (array) ($book['rules'][$index]['patterns'] ?? []),
+                $patterns
+            )));
+        }
+        $adminWeight = $overrides[$rule['id']]['weight'] ?? null;
+        if ($adminWeight === null && isset($ai['weight'])) {
+            $book['rules'][$index]['weight'] = max(-10, min(10, (int) $ai['weight']));
+        }
+        $book['rules'][$index]['ai_improved'] = true;
     }
 
     return $book;

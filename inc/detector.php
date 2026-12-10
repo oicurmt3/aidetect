@@ -84,6 +84,16 @@ function analyse_text(string $text, string $mode): array
             $result = run_patterns($text, $rule);
         }
 
+        // AI-added patterns are run for every rule, not only rules whose
+        // native detector reads the patterns array.
+        if (!empty($rule['ai_patterns'])) {
+            $aiResult = run_patterns($text, ['patterns' => $rule['ai_patterns'], 'min' => 1]);
+            if (($aiResult['hits'] ?? []) !== []) {
+                $result['hits'] = merge_hits(array_merge((array) ($result['hits'] ?? []), $aiResult['hits']), $text);
+                $result['strength'] = max((float) ($result['strength'] ?? 0), (float) ($aiResult['strength'] ?? 0.45));
+            }
+        }
+
         $strength = (float) ($result['strength'] ?? 0);
         if ($strength <= 0.001) {
             continue;

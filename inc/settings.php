@@ -144,10 +144,9 @@ function apply_rulebook_settings(array $book): array
             static fn ($p): bool => is_string($p) && trim($p) !== '' && @preg_match($p, '') !== false
         ));
         if ($patterns !== []) {
-            $book['rules'][$index]['patterns'] = array_values(array_unique(array_merge(
-                (array) ($book['rules'][$index]['patterns'] ?? []),
-                $patterns
-            )));
+            // Kept separately: the engine runs these for every rule, including
+            // rules whose native detector does not use the patterns array.
+            $book['rules'][$index]['ai_patterns'] = array_values(array_unique($patterns));
         }
         $adminWeight = $overrides[$rule['id']]['weight'] ?? null;
         if ($adminWeight === null && isset($ai['weight'])) {

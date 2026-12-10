@@ -12,6 +12,11 @@ API key stays on the server.
 
 It is deliberately honest about what it is: a reading aid, not a polygraph.
 
+## Live
+
+- App: <https://sandgroper.net/aidetect/>
+- Source: <https://github.com/oicurmt3/aidetect>
+
 ## Run it
 
 Double-click `run.cmd`, or:

@@ -47,6 +47,178 @@
         });
     });
 
+    // Editable highlights: hover for details, click to replace a phrase.
+    (function () {
+        var popover = document.getElementById('segment-popover');
+        var dialog = document.getElementById('segment-dialog');
+        var marks = document.querySelectorAll('mark.editable-hit[data-start]');
+        if (!popover || !dialog || marks.length === 0) { return; }
+
+        var titleEl = popover.querySelector('[data-segment-title]');
+        var adviceEl = popover.querySelector('[data-segment-advice]');
+        var quickEl = popover.querySelector('[data-segment-quick]');
+        var contextEl = dialog.querySelector('[data-segment-context]');
+        var input = document.getElementById('segment-input');
+        var statusEl = dialog.querySelector('[data-segment-status]');
+        var mainText = document.getElementById('text');
+        var form = document.getElementById('check-form');
+        var active = null;
+        var hideTimer = null;
+        var stale = false;
+
+        if (mainText) {
+            mainText.addEventListener('input', function () {
+                stale = true;
+                popover.hidden = true;
+            });
+        }
+
+        function place(mark) {
+            var r = mark.getBoundingClientRect();
+            popover.style.visibility = 'hidden';
+            popover.hidden = false;
+            var size = popover.getBoundingClientRect();
+            var left = Math.min(Math.max(8, r.left), window.innerWidth - size.width - 8);
+            var top = r.bottom + 8;
+            if (top + size.height > window.innerHeight - 8) {
+                top = Math.max(8, r.top - size.height - 8);
+            }
+            popover.style.left = left + 'px';
+            popover.style.top = top + 'px';
+            popover.style.visibility = 'visible';
+        }
+
+        function show(mark) {
+            window.clearTimeout(hideTimer);
+            active = mark;
+            if (titleEl) { titleEl.textContent = mark.getAttribute('data-title') || 'Matched phrase'; }
+            if (adviceEl) { adviceEl.textContent = mark.getAttribute('data-advice') || ''; }
+            if (quickEl) {
+                quickEl.innerHTML = '';
+                var replacement = (mark.getAttribute('data-replacement') || '').trim();
+                if (replacement !== '') {
+                    replacement.split(/\s*,\s*/).forEach(function (word) {
+                        if (!word) { return; }
+                        var b = document.createElement('button');
+                        b.type = 'button';
+                        b.textContent = word;
+                        b.addEventListener('click', function (event) {
+                            event.stopPropagation();
+                            openDialog(mark, word);
+                        });
+                        quickEl.appendChild(b);
+                    });
+                    quickEl.hidden = false;
+                } else {
+                    quickEl.hidden = true;
+                }
+            }
+            place(mark);
+        }
+
+        function hideSoon() {
+            hideTimer = window.setTimeout(function () {
+                if (!popover.matches(':hover')) { popover.hidden = true; }
+            }, 180);
+        }
+
+        function openDialog(mark, suggestion) {
+            if (!mainText || !input || !contextEl) { return; }
+            if (stale) {
+                window.alert('The text has changed since this analysis. Re-check the text before editing a highlight.');
+                return;
+            }
+            active = mark;
+            contextEl.textContent = mark.textContent || '';
+            input.value = suggestion || mark.textContent || '';
+            if (statusEl) { statusEl.textContent = ''; }
+            popover.hidden = true;
+            if (typeof dialog.showModal === 'function') { dialog.showModal(); } else { dialog.setAttribute('open', 'open'); }
+            input.focus();
+            input.select();
+        }
+
+        function closeDialog() {
+            if (typeof dialog.close === 'function') { dialog.close(); } else { dialog.removeAttribute('open'); }
+        }
+
+        marks.forEach(function (mark) {
+            mark.addEventListener('mouseenter', function () { show(mark); });
+            mark.addEventListener('focus', function () { show(mark); });
+            mark.addEventListener('click', function () { openDialog(mark, mark.textContent); });
+            mark.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openDialog(mark, mark.textContent);
+                }
+            });
+        });
+
+        popover.addEventListener('mouseenter', function () { window.clearTimeout(hideTimer); });
+        popover.addEventListener('mouseleave', hideSoon);
+        document.addEventListener('scroll', function () {
+            if (active && !popover.hidden) { place(active); }
+        }, true);
+
+        var editButton = popover.querySelector('[data-segment-edit]');
+        if (editButton) {
+            editButton.addEventListener('click', function () {
+                if (active) { openDialog(active, active.textContent); }
+            });
+        }
+
+        var aiButton = popover.querySelector('[data-segment-ai]');
+        if (aiButton) {
+            aiButton.addEventListener('click', function () {
+                if (!active || !mainText) { return; }
+                openDialog(active, active.textContent);
+                if (statusEl) { statusEl.textContent = 'Asking DeepSeek for a plain rewrite…'; }
+                aiButton.disabled = true;
+                var body = new URLSearchParams({
+                    text: mainText.value,
+                    start: active.getAttribute('data-start') || '0',
+                    end: active.getAttribute('data-end') || '0',
+                    rule: active.getAttribute('data-title') || '',
+                    mode: popover.getAttribute('data-mode') || 'article'
+                });
+                fetch('fix.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: body.toString()
+                }).then(function (res) { return res.json(); }).then(function (data) {
+                    if (data && data.ok && typeof data.suggestion === 'string') {
+                        input.value = data.suggestion;
+                        if (statusEl) { statusEl.textContent = 'AI suggestion — edit it before applying.'; }
+                    } else if (statusEl) {
+                        statusEl.textContent = (data && data.error) ? data.error : 'No suggestion returned.';
+                    }
+                }).catch(function () {
+                    if (statusEl) { statusEl.textContent = 'Could not reach the AI fix service.'; }
+                }).finally(function () { aiButton.disabled = false; });
+            });
+        }
+
+        var cancelButton = dialog.querySelector('[data-segment-cancel]');
+        if (cancelButton) { cancelButton.addEventListener('click', closeDialog); }
+
+        var applyButton = dialog.querySelector('[data-segment-apply]');
+        if (applyButton) {
+            applyButton.addEventListener('click', function () {
+                if (!active || !mainText) { return; }
+                var start = Number(active.getAttribute('data-start'));
+                var end = Number(active.getAttribute('data-end'));
+                var chars = Array.from(mainText.value);
+                if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end < start || end > chars.length) {
+                    if (statusEl) { statusEl.textContent = 'The text changed; re-check the page before editing.'; }
+                    return;
+                }
+                mainText.value = chars.slice(0, start).join('') + input.value + chars.slice(end).join('');
+                closeDialog();
+                if (form && typeof form.requestSubmit === 'function') { form.requestSubmit(); }
+            });
+        }
+    })();
+
     var copyButton = document.querySelector('[data-copy-summary]');
     if (copyButton) {
         copyButton.addEventListener('click', function () {

@@ -102,6 +102,7 @@ function render_head(string $title, string $current = ''): void
             <a href="./"<?= $current === 'detector' ? ' aria-current="page"' : '' ?>>Detector</a>
             <a href="rules.php"<?= $current === 'rules' ? ' aria-current="page"' : '' ?>>All the rules</a>
             <a href="about.php"<?= $current === 'about' ? ' aria-current="page"' : '' ?>>About</a>
+            <a href="admin.php"<?= $current === 'admin' ? ' aria-current="page"' : '' ?>>Admin</a>
         </nav>
     </div>
 </header>

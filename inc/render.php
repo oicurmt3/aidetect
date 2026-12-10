@@ -87,9 +87,21 @@ function render_marked_text(string $text, array $highlights): string
         }
         $html .= e(substr($text, $cursor, $start - $cursor));
         $fragment = substr($text, $start, $end - $start);
+        $charStart = mb_strlen(substr($text, 0, $start), 'UTF-8');
+        $charEnd = $charStart + mb_strlen($fragment, 'UTF-8');
         $title = trim((string) ($hit['rule_title'] ?? ''));
-        $html .= '<mark class="hl ' . e(cat_class((string) ($hit['category'] ?? 'context'))) . '"'
-            . ($title !== '' ? ' title="' . e($title) . '"' : '')
+        $advice = trim((string) ($hit['rule_advice'] ?? ''));
+        $replacement = trim((string) ($hit['replacement'] ?? ''));
+        $ruleId = (string) ($hit['rule_id'] ?? '');
+        $html .= '<mark class="hl ' . e(cat_class((string) ($hit['category'] ?? 'context'))) . ' editable-hit"'
+            . ' tabindex="0" role="button"'
+            . ' data-start="' . $charStart . '" data-end="' . $charEnd . '"'
+            . ' data-rule="' . e($ruleId) . '"'
+            . ' data-title="' . e($title) . '"'
+            . ' data-advice="' . e($advice) . '"'
+            . ' data-replacement="' . e($replacement) . '"'
+            . ' aria-label="' . e(($title !== '' ? $title . '. ' : '') . 'Activate to edit this phrase.') . '"'
+            . ' title="' . e($title . ($replacement !== '' ? ' — ' . $replacement : '')) . '"'
             . '>' . e($fragment) . '</mark>';
         $cursor = $end;
     }

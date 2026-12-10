@@ -9,22 +9,19 @@ declare(strict_types=1);
  * limits that stop someone pasting an entire book into the form.
  */
 
-$deepseekKey = trim((string) (getenv('DEEPSEEK_API_KEY') ?: ''));
-
-// Locally the key lives in ~/.dsh/.env. On the host, use an environment
-// variable or inc/config.local.php instead.
-if ($deepseekKey === '') {
-    $home = getenv('USERPROFILE') ?: getenv('HOME');
-    $envFile = $home ? $home . '/.dsh/.env' : '';
-    if ($envFile !== '' && is_readable($envFile)) {
-        foreach (file($envFile, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
-            if (preg_match('~^\s*(?:export\s+)?DEEPSEEK_API_KEY\s*=\s*(.+?)\s*$~', $line, $m)) {
-                $deepseekKey = trim($m[1], " \t\"'");
-                break;
-            }
+$envValues = [];
+$home = getenv('USERPROFILE') ?: getenv('HOME');
+$envFile = $home ? $home . '/.dsh/.env' : '';
+if ($envFile !== '' && is_readable($envFile)) {
+    foreach (file($envFile, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+        if (preg_match('~^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+?)\s*$~', $line, $m)) {
+            $envValues[$m[1]] = trim($m[2], " \t\"'");
         }
     }
 }
+
+$deepseekKey = trim((string) (getenv('DEEPSEEK_API_KEY') ?: ($envValues['DEEPSEEK_API_KEY'] ?? '')));
+$adminPassword = trim((string) (getenv('ADMIN_PASSWORD') ?: ($envValues['ADMIN_PASSWORD'] ?? '')));
 
 $config = [
     'app_name'    => 'AI Writing Detector',
@@ -44,6 +41,11 @@ $config = [
         'max_chars' => 6000,
         // Portable Mozilla CA bundle; PHP on Windows often has none.
         'ca_bundle' => __DIR__ . '/cacert.pem',
+    ],
+
+    // Admin login. Empty disables the admin area.
+    'admin'      => [
+        'password' => $adminPassword,
     ],
 
     // Where the guide lives. Used for attribution links.

@@ -55,6 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $strength = 50;
     }
     $text = post_string('text');
+    $text = str_replace(["\r\n", "\r"], "\n", $text);
     $trimmed = trim($text);
     $isSimplify = $action === 'simplify';
     $isHumanise = $action === 'humanise';
@@ -131,7 +132,7 @@ render_head('Detector', 'detector');
 
 <section class="panel checker" id="check" aria-labelledby="check-heading">
     <h2 id="check-heading" class="sr-only">Check some text</h2>
-    <form method="post" action="./#results">
+    <form method="post" action="./#results" id="check-form">
         <fieldset class="mode-field">
             <legend>What are you checking?</legend>
             <div class="segmented">
@@ -169,8 +170,8 @@ render_head('Detector', 'detector');
         ><?= e($text) ?></textarea>
         <p id="text-help" class="field-help">
             Up to <?= number_format((int) cfg('max_chars', 60000)) ?> characters.
-            Checks run on this server. The rewrite and humanise buttons send the
-            text to DeepSeek; nothing is stored either way.
+            Checks run on this server. The rewrite, humanise and AI-fix actions
+            send the text to DeepSeek; nothing is stored either way.
         </p>
 
         <div class="form-actions">
@@ -328,8 +329,7 @@ render_head('Detector', 'detector');
                 The score shown is this page’s checks run on the rewrite, not proof of authorship.
                 The model was told not to invent facts; verify every name, number and citation.
                 A humanised draft is still machine-assisted — disclose it where required.
-            </p>
-        </section>
+            </p>        </section>
     <?php endif; ?>
 
     <?php if ($simplifyError !== ''): ?>
@@ -403,7 +403,7 @@ render_head('Detector', 'detector');
     <section class="card text-panel" aria-labelledby="text-title">
         <div class="section-head">
             <h3 id="text-title">Highlighted text</h3>
-            <p class="section-note">Hover or tap a highlight to see which rule it matched.</p>
+            <p class="section-note">Hover a highlight for details; click or tap to edit it. AI fix is available for a single phrase.</p>
         </div>
         <div class="legend" aria-hidden="true">
             <?php foreach ($result['categories'] as $cat): ?>
@@ -415,6 +415,30 @@ render_head('Detector', 'detector');
             <summary>Show the marked-up text</summary>
             <?= render_marked_text($text, $result['highlights']) ?>
         </details>
+
+        <div id="segment-popover" class="segment-popover" hidden data-mode="<?= e($mode) ?>">
+            <p class="segment-title" data-segment-title></p>
+            <p class="segment-advice" data-segment-advice></p>
+            <div class="segment-quick" data-segment-quick hidden></div>
+            <div class="segment-actions">
+                <button class="btn ghost small" type="button" data-segment-edit>Edit this part</button>
+                <?php if ($simplifyAvailable): ?>
+                    <button class="btn primary small" type="button" data-segment-ai>AI fix</button>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <dialog id="segment-dialog" class="segment-dialog" aria-labelledby="segment-dialog-title">
+            <h3 id="segment-dialog-title">Edit highlighted phrase</h3>
+            <p class="segment-context" data-segment-context></p>
+            <label for="segment-input">Replacement text</label>
+            <textarea id="segment-input" rows="4"></textarea>
+            <p class="segment-status" data-segment-status aria-live="polite"></p>
+            <div class="segment-dialog-actions">
+                <button class="btn ghost small" type="button" data-segment-cancel>Cancel</button>
+                <button class="btn primary small" type="button" data-segment-apply>Apply &amp; re-check</button>
+            </div>
+        </dialog>
     </section>
 
     <?= render_checked($result, $mode) ?>

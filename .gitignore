@@ -5,3 +5,5 @@ inc/config.local.php
 
 *.pdf
 
+data/settings.json
+data/settings.json.tmp

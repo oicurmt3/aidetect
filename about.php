@@ -42,6 +42,11 @@ render_head('About', 'about');
             unverifiable book pages, a sudden change in an editor’s style.
         </p>
         <p>
+            Highlights are editable: hover for the rule and advice, click to
+            replace that phrase, or ask DeepSeek to rewrite just that fragment.
+            An admin area can tune sensitivity, weights and custom rules.
+        </p>
+        <p>
             There is also a rewrite button: it asks DeepSeek to remove decorative
             adjectives and adverbs, and to replace inflated verbs with plain
             ones, while preserving facts and citations.
@@ -98,9 +103,15 @@ render_head('About', 'about');
             you paste is not logged or stored.
         </p>
         <p>
-            If you use the <strong>rewrite</strong> or <strong>humanise</strong>
-            button, that text is sent to DeepSeek for that one request. It is not
-            stored here. No account, no cookies, no analytics, and no tracking.
+            If you use the <strong>rewrite</strong>, <strong>humanise</strong> or
+            <strong>AI fix</strong> button, that text is sent to DeepSeek for that
+            one request. It is not stored here. No account, no cookies, no
+            analytics, and no tracking on the public checker.
+        </p>
+        <p>
+            The admin area is different: it uses a session cookie for login and
+            stores rule overrides and custom rules in <code>data/settings.json</code>.
+            It never stores submitted text.
         </p>
     </section>
 

@@ -10,6 +10,11 @@ It also has a **Remove adjectives & simplify verbs** button and a
 **Humanise** control with a 0–100 strength slider, both using DeepSeek. The
 API key stays on the server.
 
+An **admin area** at `/admin.php` controls detection sensitivity, rule
+toggles and weights, custom words/phrases, regex rules and an AI rule
+builder. Analysed text is interactive: hover a highlight for details, click
+to replace that phrase, or ask DeepSeek to fix just that fragment.
+
 It is deliberately honest about what it is: a reading aid, not a polygraph.
 
 ## Live
@@ -62,6 +67,40 @@ the host, the system CA store also works.
 account. If this is deployed publicly, add rate limiting or put the actions
 behind an admin check. The local app has neither.
 
+## Admin
+
+Open `/admin.php` and sign in with the admin password.
+
+Set the password in one of these places:
+
+1. `ADMIN_PASSWORD` in the environment or `~/.dsh/.env`.
+2. `'admin' => ['password' => '…']` in `inc/config.local.php`.
+
+The admin area can:
+
+- change **detection sensitivity** (the score curve), default 50;
+- disable built-in rules and change their weights;
+- add literal words/phrases as a custom rule;
+- add custom PCRE rules;
+- draft a rule from a plain-English description with DeepSeek, then review and save it.
+
+Admin state lives in `data/settings.json`, denied by `data/.htaccess` and
+git-ignored. No submitted text is stored there.
+
+## Interactive highlights
+
+On a result page, hover a highlight to see the rule, its advice and any
+suggested replacement. Click or press Enter to open an editor for that exact
+phrase. **Apply & re-check** replaces the slice in the text and runs the
+analysis again. **AI fix** asks DeepSeek to rewrite only that fragment in
+context, returning a suggestion you can edit first.
+
+## AI fix endpoint
+
+`fix.php` accepts POST fields `text`, `start`, `end`, `rule`, `mode` and
+returns JSON `{ok, suggestion}` or `{ok:false, error}`. It only accepts text
+up to 6,000 characters and a fragment up to 500 characters.
+
 ## What it checks
 
 - **68 automatic rules** across content, language, style, meta/comments,
@@ -108,12 +147,15 @@ repeated or clustered matches earn more. Weighted evidence is mapped to
 
 ```
 index.php              form, POST handling, result page
+admin.php              settings, rule weights, custom rules, AI rule builder
+fix.php                JSON endpoint: AI rewrite of one selected fragment
 rules.php              the complete rulebook
 about.php              method, privacy, limitations
 inc/bootstrap.php      e(), config, header/footer
 inc/config.php         app name, limits, timezone
 inc/detector.php       the analyser, scoring and structural checks
-inc/deepseek.php       server-side DeepSeek rewrite client
+inc/settings.php       JSON store for admin settings and custom rules
+inc/deepseek.php       server-side DeepSeek rewrite/fix client
 inc/cacert.pem         Mozilla CA bundle for HTTPS on Windows
 inc/data.php           loads the phrase and slop JSON, builds regexes
 inc/data/ai_phrases.json  phrase, multiplier, example, tier
@@ -125,6 +167,8 @@ inc/render.php         result rendering helpers
 inc/samples.php        built-in example texts
 inc/rules.php          loads the rule groups, context checks, caveats
 inc/rules/*.php        rule definitions by category
+data/.htaccess         denies direct access to admin state
+data/settings.json     admin state (created at runtime, git-ignored)
 assets/style.css       all styling (light/dark, responsive)
 assets/app.js          character counter, mode hint, copy summary
 assets/favicon.svg     favicon
@@ -142,9 +186,16 @@ inc/.htaccess          denies direct access to includes
 The pasted text is checked in memory and discarded when the request ends.
 Nothing is written to disk or a database.
 
-If you press a rewrite or humanise button, that text is sent to DeepSeek for
-that one request. It is not stored here. There are no cookies, analytics or
-other third-party calls.
+Admin settings store only rule overrides and custom rule definitions in
+`data/settings.json`, never submitted text. Admin login uses a session cookie;
+the public checker does not.
+
+If you press a rewrite, humanise or AI-fix button, that text is sent to
+DeepSeek for that one request. It is not stored here. There are no analytics
+or other third-party calls.
+
+The admin area stores rule overrides and custom rules in
+`data/settings.json` (no submitted text). Admin login uses one session cookie.
 
 ## Deploying to cPanel
 

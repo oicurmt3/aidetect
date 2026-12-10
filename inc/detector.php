@@ -12,12 +12,14 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/data.php';
 
-/** Load the rulebook once. */
+/** Load the rulebook once, with admin overrides and custom rules applied. */
 function rulebook(): array
 {
     static $book = null;
     if ($book === null) {
-        $book = require __DIR__ . '/rules.php';
+        $base = require __DIR__ . '/rules.php';
+        require_once __DIR__ . '/settings.php';
+        $book = apply_rulebook_settings($base);
     }
     return $book;
 }
@@ -163,6 +165,8 @@ function analyse_text(string $text, string $mode): array
             foreach ($hits as $hit) {
                 $hit['rule_id'] = $rule['id'];
                 $hit['rule_title'] = $rule['title'];
+                $hit['rule_advice'] = $rule['advice'];
+                $hit['rule_summary'] = $rule['summary'];
                 $hit['category'] = $rule['category'];
                 $hit['points'] = $weighted;
                 $allHits[] = $hit;
@@ -176,7 +180,10 @@ function analyse_text(string $text, string $mode): array
         $damp = max(0.6, 1.0 - min(0.4, $humanPoints / 30.0));
     }
     $effective = max(0.0, $points * $damp);
-    $score = $effective > 0 ? (int) round(100 * (1 - exp(-$effective / 20.0))) : 0;
+    $sensitivity = function_exists('setting_sensitivity') ? setting_sensitivity() : 50;
+    $divisor = 32.0 - ($sensitivity / 100.0) * 24.0;
+    $divisor = max(6.0, min(36.0, $divisor));
+    $score = $effective > 0 ? (int) round(100 * (1 - exp(-$effective / $divisor))) : 0;
 
     // A handful of rules are near-conclusive on their own: a refusal, a
     // knowledge-cutoff note, or an exposed chatbot citation token. Vendor

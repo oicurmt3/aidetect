@@ -1225,9 +1225,7 @@ textarea:focus {
 .about-grid .card h2 { font-size: 1.35rem; margin-bottom: .6rem; }
 .about-grid .card p, .about-grid .card li { font-size: .9rem; color: var(--muted); }
 
-/* Full-width reading column on the About page. */
-.page-about main.wrap,
-.page-about .site-foot .wrap { max-width: none; }
+/* Full-width within the normal site container on the About page. */
 .page-about .hero { max-width: none; }
 .page-about .hero h1,
 .page-about .lede { max-width: none; }

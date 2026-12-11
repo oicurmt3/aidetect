@@ -398,6 +398,54 @@ render_head('Detector', 'detector');
         </section>
     <?php endif; ?>
 
+    <?php
+    $sentenceSeries = $result['sentence_series'] ?? [];
+    if (count($sentenceSeries) >= 2):
+        $rhythmCategories = [];
+        foreach ($sentenceSeries as $sentencePoint) {
+            $rhythmCategories[$sentencePoint['category']] = $sentencePoint['category_label'];
+        }
+        ?>
+        <section class="card rhythm-card" aria-labelledby="rhythm-title">
+            <div class="section-head">
+                <h3 id="rhythm-title">Sentence rhythm</h3>
+                <p class="section-note">Each bubble is a sentence. Height is its word count; bubble size is the weighted signal in that sentence.</p>
+            </div>
+            <div class="chart-legend" aria-hidden="true">
+                <?php foreach ($rhythmCategories as $catKey => $catLabel): ?>
+                    <span class="legend-item"><span class="swatch <?= e(cat_class((string) $catKey)) ?>"></span><?= e((string) $catLabel) ?></span>
+                <?php endforeach; ?>
+                <span class="legend-item"><span class="swatch chart-band-swatch"></span>8–20 word band</span>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="sentence-chart" role="img" aria-label="Sentence lengths across the text. Each bubble is one sentence; higher bubbles are longer sentences and larger bubbles carry more weighted signal."></canvas>
+            </div>
+            <p class="chart-note">The shaded band is the 8–20 word range. Dots in the band with little spread are the uniformity signal; larger bubbles mark sentences with more findings. Hover or tap a bubble for the sentence and rules.</p>
+            <details class="chart-table">
+                <summary>Sentence data (table)</summary>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th scope="col">#</th><th scope="col">Words</th><th scope="col">Hits</th><th scope="col">Weighted</th><th scope="col">Main category</th><th scope="col">Sentence</th></tr></thead>
+                        <tbody>
+                            <?php foreach ($sentenceSeries as $sentencePoint): ?>
+                                <tr>
+                                    <td><?= (int) $sentencePoint['index'] ?></td>
+                                    <td><?= (int) $sentencePoint['length'] ?></td>
+                                    <td><?= (int) $sentencePoint['hits'] ?></td>
+                                    <td><?= e((string) $sentencePoint['points']) ?></td>
+                                    <td><?= e((string) $sentencePoint['category_label']) ?></td>
+                                    <td><?= e((string) $sentencePoint['sentence']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+            <script type="application/json" id="sentence-series-data"><?= json_encode($sentenceSeries, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+        </section>
+        <script src="<?= e(asset('vendor/chart.umd.min.js')) ?>" defer></script>
+    <?php endif; ?>
+
     <div class="report-cols">
         <section class="card" aria-labelledby="cats-title">
             <h3 id="cats-title">Where the signals are</h3>

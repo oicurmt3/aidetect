@@ -339,4 +339,157 @@
             }, 0);
         });
     }
+
+    // Sentence rhythm bubble chart, only on result pages.
+    (function () {
+        var canvas = document.getElementById('sentence-chart');
+        var source = document.getElementById('sentence-series-data');
+        if (!canvas || !source || typeof window.Chart === 'undefined') { return; }
+
+        var series;
+        try { series = JSON.parse(source.textContent || '[]'); } catch (e) { return; }
+        if (!Array.isArray(series) || series.length < 2) { return; }
+
+        var root = getComputedStyle(document.documentElement);
+        function cssVar(name, fallback) {
+            return (root.getPropertyValue(name) || fallback).trim() || fallback;
+        }
+        function rgba(colour, alpha) {
+            var hex = colour.replace('#', '');
+            if (hex.length === 3) {
+                hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+            }
+            if (hex.length !== 6) { return colour; }
+            var r = parseInt(hex.slice(0, 2), 16);
+            var g = parseInt(hex.slice(2, 4), 16);
+            var b = parseInt(hex.slice(4, 6), 16);
+            return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+        }
+
+        var palette = {
+            content: cssVar('--cat-ochre', '#b07a3a'),
+            language: cssVar('--cat-blue', '#3f6f9e'),
+            phrases: cssVar('--cat-rose', '#a55765'),
+            words: cssVar('--cat-amber', '#b0802f'),
+            fillers: cssVar('--cat-ochre', '#b07a3a'),
+            lexicon: cssVar('--cat-slate', '#64748b'),
+            slop: cssVar('--cat-slop', '#7c6853'),
+            style: cssVar('--cat-violet', '#7a5b9e'),
+            communication: cssVar('--cat-green', '#557a5b'),
+            markup: cssVar('--cat-red', '#a44a43'),
+            summary: cssVar('--cat-amber', '#b0802f'),
+            historical: cssVar('--cat-slate', '#64748b'),
+            human: cssVar('--cat-teal', '#477d77'),
+            none: cssVar('--faint', '#8b8175')
+        };
+        var points = series.map(function (sentence) {
+            var colour = palette[sentence.category] || palette.none;
+            return {
+                x: sentence.index,
+                y: sentence.length,
+                r: 3 + Math.min(11, Math.sqrt(Math.max(0, sentence.points)) * 2.4),
+                sentence: sentence.sentence,
+                hits: sentence.hits,
+                points: sentence.points,
+                category: sentence.category_label,
+                rules: sentence.rules,
+                fill: rgba(colour, 0.6),
+                stroke: colour
+            };
+        });
+        var mean = series.reduce(function (sum, sentence) { return sum + sentence.length; }, 0) / series.length;
+
+        var bandPlugin = {
+            id: 'wordBand',
+            beforeDatasetsDraw: function (chart) {
+                var y = chart.scales.y;
+                var area = chart.chartArea;
+                if (!y || !area) { return; }
+                var top = y.getPixelForValue(20);
+                var bottom = y.getPixelForValue(8);
+                var ctx = chart.ctx;
+                ctx.save();
+                ctx.fillStyle = rgba(cssVar('--accent', '#b05d2b'), 0.08);
+                ctx.fillRect(area.left, Math.min(top, bottom), area.right - area.left, Math.abs(bottom - top));
+                ctx.restore();
+            }
+        };
+        var meanPlugin = {
+            id: 'meanLine',
+            afterDatasetsDraw: function (chart) {
+                var y = chart.scales.y;
+                var area = chart.chartArea;
+                if (!y || !area) { return; }
+                var py = y.getPixelForValue(mean);
+                var ctx = chart.ctx;
+                ctx.save();
+                ctx.strokeStyle = rgba(cssVar('--muted', '#786d60'), 0.65);
+                ctx.setLineDash([4, 4]);
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(area.left, py);
+                ctx.lineTo(area.right, py);
+                ctx.stroke();
+                ctx.restore();
+            }
+        };
+
+        Chart.defaults.font.family = cssVar('--sans', 'system-ui, sans-serif');
+        Chart.defaults.color = cssVar('--muted', '#786d60');
+
+        new Chart(canvas.getContext('2d'), {
+            type: 'bubble',
+            data: {
+                datasets: [{
+                    label: 'Sentences',
+                    data: points,
+                    backgroundColor: points.map(function (p) { return p.fill; }),
+                    borderColor: points.map(function (p) { return p.stroke; }),
+                    borderWidth: 1.4,
+                    hoverBorderWidth: 2,
+                    hoverBackgroundColor: points.map(function (p) { return rgba(p.stroke, 0.85); })
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 350 },
+                layout: { padding: { top: 6, right: 12, bottom: 2, left: 2 } },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        displayColors: false,
+                        callbacks: {
+                            title: function (items) {
+                                return 'Sentence ' + items[0].raw.x;
+                            },
+                            label: function (item) {
+                                var raw = item.raw;
+                                var out = [raw.y + ' words · ' + raw.hits + ' hit' + (raw.hits === 1 ? '' : 's') + ' · ' + raw.points + ' weighted'];
+                                out.push(raw.category);
+                                out.push('“' + raw.sentence + '”');
+                                if (raw.rules && raw.rules.length) { out.push(raw.rules.join(' · ')); }
+                                return out;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Sentence position' },
+                        ticks: { precision: 0, maxRotation: 0 },
+                        grid: { color: rgba(cssVar('--line', '#ddd5c8'), 0.7) }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Words per sentence' },
+                        suggestedMax: Math.max(24, Math.ceil(Math.max.apply(null, series.map(function (s) { return s.length; })) / 5) * 5 + 2),
+                        grid: { color: rgba(cssVar('--line', '#ddd5c8'), 0.7) }
+                    }
+                }
+            },
+            plugins: [bandPlugin, meanPlugin]
+        });
+    })();
+
 })();

@@ -142,6 +142,8 @@ up to 6,000 characters and a fragment up to 500 characters.
   the supplied list, repeated-phrase detection, a low-weight business/data
   jargon check, and the **120 patterns** from Simon Hoiberg’s AI Slop list
   (MIT), grouped into nine weighted checks.
+- A **sentence rhythm chart** showing sentence position, length, weighted
+  signal and dominant category, with a table fallback.
 - **14 context-only checks** that need a person: dead links, DOI resolution,
   a sudden style change, permissions gaming and so on.
 - **Ineffective indicators** the guide warns against, listed on the rulebook
@@ -207,6 +209,8 @@ data/settings.json     admin state (created at runtime, git-ignored)
 assets/style.css       all styling (light/dark, responsive)
 assets/app.js          character counter, mode hint, copy summary
 assets/favicon.svg     favicon
+assets/vendor/chart.umd.min.js  Chart.js 4.4.9 (MIT), self-hosted
+assets/vendor/CHARTJS-LICENSE.md Chart.js licence
 tools/build_phrases.py rebuilds the phrase JSON from the source list
 tools/build_slop.py    rebuilds the 120-pattern JSON from raw wikitext
 screenshots/           preview images used in the handover
@@ -276,4 +280,5 @@ supplied for this project, Simon Hoiberg’s
 reproduced in [User:Guy Macon/AI Slop Detection](https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection),
 and the related essay. Business/data jargon coverage adapted from
 [halans/ai-pattern-detection](https://github.com/halans/ai-pattern-detection) (MIT).
+The sentence chart uses [Chart.js](https://www.chartjs.org/) 4.4.9 (MIT), self-hosted.
 Descriptions are paraphrased. Not affiliated with Wikipedia or the Wikimedia Foundation.

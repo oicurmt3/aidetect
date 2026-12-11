@@ -665,6 +665,20 @@ textarea:focus {
     margin-bottom: 1rem;
 }
 
+.rhythm-card { margin-bottom: 1rem; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin: .1rem 0 .7rem; font-size: .76rem; color: var(--muted); }
+.chart-band-swatch { background: var(--accent-soft); border: 1px solid var(--line-strong); opacity: 1; }
+.chart-wrap { position: relative; height: 320px; min-height: 240px; }
+.chart-wrap canvas { width: 100% !important; height: 100% !important; }
+.chart-note { margin: .65rem 0 0; color: var(--faint); font-size: .8rem; }
+.chart-table { margin-top: .7rem; border-top: 1px dashed var(--line); }
+.chart-table > summary { cursor: pointer; padding: .6rem 0; font-size: .8rem; color: var(--muted); }
+.table-scroll { overflow-x: auto; }
+.chart-table table { width: 100%; border-collapse: collapse; font-size: .76rem; }
+.chart-table th, .chart-table td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.chart-table th { color: var(--faint); font-weight: 600; white-space: nowrap; }
+.chart-table td:last-child { color: var(--muted); min-width: 16rem; }
+
 .card {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -1276,6 +1290,7 @@ textarea:focus {
 .cat-amber { --cat: var(--cat-amber); --cat-soft: var(--cat-amber-soft); }
 .cat-slate { --cat: var(--cat-slate); --cat-soft: var(--cat-slate-soft); }
 .cat-teal { --cat: var(--cat-teal); --cat-soft: var(--cat-teal-soft); }
+.cat-none { --cat: var(--faint); --cat-soft: var(--surface-2); }
 .cat-grey { --cat: var(--cat-grey); --cat-soft: var(--cat-grey-soft); }
 
 /* ---------- admin ---------- */

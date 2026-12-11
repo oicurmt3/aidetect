@@ -315,6 +315,11 @@ function analyse_text(string $text, string $mode): array
     unset($cat);
 
     $highlights = merge_hits($allHits, $text);
+    $sentenceSeries = build_sentence_series($text, $allHits, $findings, $book['categories']);
+    $sentenceMean = 0.0;
+    if ($sentenceSeries !== []) {
+        $sentenceMean = round(array_sum(array_column($sentenceSeries, 'length')) / count($sentenceSeries), 1);
+    }
 
     $topCategory = '';
     $topPoints = 0.0;
@@ -352,6 +357,8 @@ function analyse_text(string $text, string $mode): array
         'fired' => $fired,
         'top_category' => $topCategory,
         'highlights' => $highlights,
+        'sentence_series' => $sentenceSeries,
+        'sentence_mean' => $sentenceMean,
         'stats' => $stats,
         'duration_ms' => (int) round((microtime(true) - $started) * 1000),
     ];
@@ -411,6 +418,115 @@ function text_stats(string $text): array
         'lines' => $trimmed === '' ? 0 : substr_count($trimmed, "\n") + 1,
         'sentence_lengths' => array_map('word_count', $sentences),
     ];
+}
+
+/** Sentence ranges with byte offsets, for the rhythm chart. */
+function sentence_ranges(string $text): array
+{
+    $parts = preg_split('~(?<=[.!?])\s+(?=[“"\'(\[]?[A-Z0-9])~u', $text, -1, PREG_SPLIT_OFFSET_CAPTURE) ?: [];
+    $out = [];
+    foreach ($parts as $part) {
+        $raw = (string) ($part[0] ?? '');
+        $offset = (int) ($part[1] ?? 0);
+        $trimmed = trim($raw);
+        if ($trimmed === '' || word_count($trimmed) < 2) {
+            continue;
+        }
+        $leading = strlen($raw) - strlen(ltrim($raw));
+        $start = $offset + $leading;
+        $end = $start + strlen($trimmed);
+        $out[] = ['start' => $start, 'end' => $end, 'text' => $trimmed, 'length' => word_count($trimmed)];
+    }
+    return $out;
+}
+
+/** Sentence-level points, hits and dominant category for the bubble chart. */
+function build_sentence_series(string $text, array $allHits, array $findings, array $categories): array
+{
+    $ranges = sentence_ranges($text);
+    if ($ranges === []) {
+        return [];
+    }
+
+    $pointsByRule = [];
+    $hitsByRule = [];
+    $rulesByRule = [];
+    foreach ($findings as $finding) {
+        if (!empty($finding['is_human'])) {
+            continue;
+        }
+        $id = (string) $finding['id'];
+        $pointsByRule[$id] = (float) $finding['points'];
+        $rulesByRule[$id] = (string) $finding['title'];
+    }
+    foreach ($allHits as $hit) {
+        $id = (string) ($hit['rule_id'] ?? '');
+        if ($id !== '') {
+            $hitsByRule[$id] = ($hitsByRule[$id] ?? 0) + 1;
+        }
+    }
+
+    $series = [];
+    $bySentence = [];
+    foreach ($ranges as $index => $range) {
+        $bySentence[$index] = [
+            'points' => 0.0,
+            'hits' => 0,
+            'categories' => [],
+            'rules' => [],
+        ];
+    }
+
+    foreach ($allHits as $hit) {
+        $start = (int) ($hit['start'] ?? 0);
+        $ruleId = (string) ($hit['rule_id'] ?? '');
+        if ($ruleId === '' || !isset($pointsByRule[$ruleId])) {
+            continue;
+        }
+        $sentenceIndex = null;
+        foreach ($ranges as $index => $range) {
+            if ($start >= $range['start'] && $start < $range['end']) {
+                $sentenceIndex = $index;
+                break;
+            }
+        }
+        if ($sentenceIndex === null) {
+            continue;
+        }
+        $share = $pointsByRule[$ruleId] / max(1, (int) ($hitsByRule[$ruleId] ?? 1));
+        $bySentence[$sentenceIndex]['points'] += $share;
+        $bySentence[$sentenceIndex]['hits']++;
+        $category = (string) ($hit['category'] ?? 'none');
+        $bySentence[$sentenceIndex]['categories'][$category] = ($bySentence[$sentenceIndex]['categories'][$category] ?? 0) + $share;
+        $bySentence[$sentenceIndex]['rules'][$rulesByRule[$ruleId] ?? $ruleId] = true;
+    }
+
+    foreach ($ranges as $index => $range) {
+        $data = $bySentence[$index];
+        arsort($data['categories']);
+        $category = (string) array_key_first($data['categories']);
+        if ($category === '') {
+            $category = 'none';
+        }
+        $excerpt = $range['text'];
+        if (mb_strlen($excerpt, 'UTF-8') > 220) {
+            $excerpt = mb_substr($excerpt, 0, 217, 'UTF-8') . '…';
+        }
+        $series[] = [
+            'index' => $index + 1,
+            'start' => $range['start'],
+            'end' => $range['end'],
+            'length' => $range['length'],
+            'points' => round($data['points'], 2),
+            'hits' => $data['hits'],
+            'category' => $category,
+            'category_label' => (string) ($categories[$category]['label'] ?? 'No category'),
+            'sentence' => $excerpt,
+            'rules' => array_slice(array_keys($data['rules']), 0, 4),
+        ];
+    }
+
+    return $series;
 }
 
 /** Split sentences without choking on common abbreviations. */

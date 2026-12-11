@@ -90,7 +90,7 @@ function render_head(string $title, string $current = ''): void
 <link rel="icon" href="<?= e(asset('favicon.svg')) ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= e(asset('style.css')) ?>">
 </head>
-<body>
+<body class="page-<?= e($current !== '' ? $current : 'home') ?>">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
     <div class="wrap head-inner">

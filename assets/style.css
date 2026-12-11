@@ -1225,6 +1225,17 @@ textarea:focus {
 .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 1rem; padding-bottom: 2.5rem; align-items: start; }
 .about-grid .card h2 { font-size: 1.35rem; margin-bottom: .6rem; }
 .about-grid .card p, .about-grid .card li { font-size: .9rem; color: var(--muted); }
+
+/* Full-width reading column on the About page. */
+.page-about main.wrap,
+.page-about .site-foot .wrap { max-width: none; }
+.page-about .hero { max-width: none; }
+.page-about .hero h1,
+.page-about .lede { max-width: none; }
+.page-about .about-grid { grid-template-columns: 1fr; }
+.page-about .site-foot .foot-inner { display: block; }
+.page-about .site-foot p { max-width: none; }
+.page-about .site-foot .foot-small { white-space: normal; margin-top: .4rem; }
 .tight-list { margin: .4rem 0 0; padding-left: 1.1rem; display: grid; gap: .3rem; }
 
 .muted { color: var(--muted); }

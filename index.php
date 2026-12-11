@@ -795,11 +795,5 @@ render_head('Detector', 'detector');
         <strong>0</strong>
         <span>things stored</span>
     </div>
-    <p class="how-text">
-        Based on Wikipedia’s <em>Signs of AI writing</em>, a 100-phrase
-        frequency study, a 15-word frequency list, a 32-phrase filler/buzzword
-        list, a curated AI lexicon and the 120-pattern <em>AI Slop</em> list.
-        <a href="rules.php">Read the full rulebook</a>.
-    </p>
 </section>
 <?php render_foot(); ?>

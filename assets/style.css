@@ -1026,8 +1026,6 @@ textarea:focus {
 .how-item { display: flex; flex-direction: column; }
 .how-item strong { font-family: var(--serif); font-size: 1.5rem; line-height: 1; }
 .how-item span { font-size: .76rem; color: var(--faint); margin-top: .2rem; }
-.how-text { margin: 0; font-size: .82rem; color: var(--faint); text-align: right; }
-
 /* ---------- footer ---------- */
 
 .site-foot {
@@ -1537,7 +1535,6 @@ textarea:focus {
     .gauge { --size: 142px; }
     .gauge-num { font-size: 2.6rem; }
     .how-strip { grid-template-columns: repeat(3, auto); }
-    .how-text { grid-column: 1 / -1; text-align: left; }
     .cols-2 { grid-template-columns: 1fr; }
 }
 

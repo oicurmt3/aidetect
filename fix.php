@@ -59,7 +59,7 @@ function fix_is_likely_adjective(string $word): bool
 }
 
 /** Evaluate candidates against the detector; keep only score improvements. */
-function fix_evaluate_options(array $options, string $text, int $start, int $end, string $mode, array $originalResult, string $original): array
+function fix_evaluate_options(array $options, string $text, int $start, int $end, string $mode, array $originalResult, string $original, bool $allowEqual = false): array
 {
     $accepted = [];
     $scores = [];
@@ -77,7 +77,7 @@ function fix_evaluate_options(array $options, string $text, int $start, int $end
         if ($score > (int) $originalResult['score']) {
             continue;
         }
-        if ($score === (int) $originalResult['score'] && $fired >= (int) $originalResult['fired']) {
+        if (!$allowEqual && $score === (int) $originalResult['score'] && $fired >= (int) $originalResult['fired']) {
             continue;
         }
         $accepted[] = ['text' => $candidate, 'score' => $score, 'fired' => $fired];
@@ -100,6 +100,7 @@ $end = (int) post_string('end');
 $ruleTitle = trim(post_string('rule'));
 $ruleAdvice = trim(post_string('advice'));
 $replacementHint = trim(post_string('replacement'));
+$selectionMode = post_string('selection') === '1';
 $mode = post_string('mode');
 if (!in_array($mode, ['article', 'comment', 'summary'], true)) {
     $mode = 'article';
@@ -122,7 +123,7 @@ if (!deepseek_available()) {
 }
 
 $originalResult = analyse_text($text, $mode);
-if ((int) $originalResult['score'] === 0) {
+if (!$selectionMode && (int) $originalResult['score'] === 0) {
     fix_error('This text already scores 0; there is no flagged signal to fix here.', 422);
 }
 
@@ -149,13 +150,14 @@ $flagBlock = $flagged === [] ? '' : "\nCurrent findings:\n" . implode("\n", $fla
 $commonContext = "Full text:\n" . $text
     . "\n\nSelected fragment:\n" . $fragment
     . "\n\nCurrent detector score: " . (int) $originalResult['score'] . "/100.\n"
+    . ($selectionMode ? "\nThe user selected this phrase manually; it may not be a detector hit. Rewrite it plainly while keeping the sentence natural.\n" : '')
     . $flagBlock
     . "\nRule the editor flagged:\n" . ($ruleTitle !== '' ? $ruleTitle : 'AI-style phrasing')
     . ($ruleAdvice !== '' ? "\nRule advice:\n" . $ruleAdvice : '')
     . ($replacementHint !== '' ? "\nPlain-language hints already in the rulebook:\n" . $replacementHint : '');
 
 $system = <<<'PROMPT'
-You are a careful human editor, not a thesaurus. An AI-writing detector has flagged the selected fragment. Your job is to make the whole text score lower while sounding like a person wrote it.
+You are a careful human editor, not a thesaurus. A phrase has been selected by the user or an AI-writing detector. Replace it with plain, idiomatic human wording that fits the sentence and does not look AI-generated.
 
 Return ONLY valid JSON with this shape:
 {"replacement":"a drop-in replacement for the selected fragment","alternatives":["another plain option","a third option"],"reason":"one short sentence"}
@@ -184,7 +186,7 @@ if (!$reply['ok']) {
 
 $original = trim($fragment);
 $options = fix_parse_options(trim($reply['text']), $original);
-$evaluation = fix_evaluate_options($options, $text, $start, $end, $mode, $originalResult, $original);
+$evaluation = fix_evaluate_options($options, $text, $start, $end, $mode, $originalResult, $original, $selectionMode);
 $reason = '';
 
 // If the first pass did not produce a score improvement, retry once with the
@@ -202,7 +204,7 @@ if ($evaluation['accepted'] === []) {
     if ($retry['ok']) {
         $retryOptions = fix_parse_options(trim($retry['text']), $original);
         if ($retryOptions !== []) {
-            $retryEvaluation = fix_evaluate_options($retryOptions, $text, $start, $end, $mode, $originalResult, $original);
+            $retryEvaluation = fix_evaluate_options($retryOptions, $text, $start, $end, $mode, $originalResult, $original, $selectionMode);
             if ($retryEvaluation['accepted'] !== []) {
                 $evaluation = $retryEvaluation;
                 $reason = 'Retried with detector feedback.';

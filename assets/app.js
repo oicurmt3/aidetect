@@ -63,6 +63,7 @@
         var statusEl = dialog.querySelector('[data-segment-status]');
         var mainText = document.getElementById('text');
         var form = document.getElementById('check-form');
+        var selectionButton = document.getElementById('selection-ai');
         var active = null;
         var hideTimer = null;
         var stale = false;
@@ -70,6 +71,7 @@
         var aiAlternatives = [];
         var aiIndex = 0;
         var altButton = dialog.querySelector('[data-segment-alt]');
+        var pendingSelection = null;
 
         if (mainText) {
             mainText.addEventListener('input', function () {
@@ -186,7 +188,9 @@
             renderPreview();
             if (statusEl) { statusEl.textContent = ''; }
             popover.hidden = true;
-            if (typeof dialog.showModal === 'function') { dialog.showModal(); } else { dialog.setAttribute('open', 'open'); }
+            if (!dialog.open) {
+                if (typeof dialog.showModal === 'function') { dialog.showModal(); } else { dialog.setAttribute('open', 'open'); }
+            }
             input.focus();
             input.select();
         }
@@ -195,10 +199,98 @@
             if (typeof dialog.close === 'function') { dialog.close(); } else { dialog.removeAttribute('open'); }
         }
 
+        function hideSelectionButton() {
+            pendingSelection = null;
+            if (selectionButton) { selectionButton.hidden = true; }
+        }
+
+        function captureSelection() {
+            if (!selectionButton) { return; }
+            var selection = window.getSelection();
+            if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+                hideSelectionButton();
+                return;
+            }
+            var root = document.querySelector('.marked-text');
+            if (!root) {
+                hideSelectionButton();
+                return;
+            }
+            var range = selection.getRangeAt(0);
+            if (!root.contains(range.commonAncestorContainer)) {
+                hideSelectionButton();
+                return;
+            }
+
+            var raw = selection.toString();
+            var selected = raw.trim();
+            if (Array.from(selected).length < 2 || Array.from(selected).length > 500) {
+                hideSelectionButton();
+                return;
+            }
+
+            var prefixRange = document.createRange();
+            prefixRange.selectNodeContents(root);
+            prefixRange.setEnd(range.startContainer, range.startOffset);
+            var prefix = prefixRange.toString();
+            var lead = raw.length - raw.trimStart().length;
+            var rootTextString = root.textContent || '';
+            var start = Array.from(rootTextString.slice(0, prefix.length + lead)).length;
+            var end = start + Array.from(selected).length;
+            var rootText = Array.from(rootTextString);
+            if (rootText.slice(start, end).join('') !== selected) {
+                hideSelectionButton();
+                return;
+            }
+
+            var rect = range.getBoundingClientRect();
+            if ((rect.width === 0 && rect.height === 0) && range.getClientRects().length) {
+                rect = range.getClientRects()[0];
+            }
+            pendingSelection = { start: start, end: end, text: selected };
+            selectionButton.style.left = Math.min(Math.max(8, rect.left), window.innerWidth - 230) + 'px';
+            var top = rect.bottom + 8;
+            if (top > window.innerHeight - 48) { top = Math.max(8, rect.top - 42); }
+            selectionButton.style.top = top + 'px';
+            selectionButton.hidden = false;
+        }
+
+        if (selectionButton) {
+            document.addEventListener('mouseup', function (event) {
+                if (event.target === selectionButton) { return; }
+                window.setTimeout(captureSelection, 0);
+            });
+            document.addEventListener('keyup', function (event) {
+                if (event.shiftKey || event.key === 'Shift') { window.setTimeout(captureSelection, 0); }
+            });
+            document.addEventListener('touchend', function () {
+                window.setTimeout(captureSelection, 120);
+            });
+            document.addEventListener('scroll', hideSelectionButton, true);
+            selectionButton.addEventListener('mousedown', function (event) { event.preventDefault(); });
+            selectionButton.addEventListener('click', function () {
+                if (!pendingSelection) { return; }
+                var selected = pendingSelection;
+                hideSelectionButton();
+                var fakeMark = document.createElement('mark');
+                fakeMark.textContent = selected.text;
+                fakeMark.setAttribute('data-start', String(selected.start));
+                fakeMark.setAttribute('data-end', String(selected.end));
+                fakeMark.setAttribute('data-title', 'Selected phrase');
+                fakeMark.setAttribute('data-advice', 'Rewrite this selected phrase plainly. Keep the meaning and make the surrounding sentence sound natural.');
+                fakeMark.setAttribute('data-replacement', '');
+                fakeMark.setAttribute('data-selection-mode', '1');
+                openDialog(fakeMark, selected.text);
+            });
+        }
+
         marks.forEach(function (mark) {
             mark.addEventListener('mouseenter', function () { show(mark); });
             mark.addEventListener('focus', function () { show(mark); });
-            mark.addEventListener('click', function () { openDialog(mark, mark.textContent); });
+            mark.addEventListener('click', function () {
+                if (window.getSelection().toString().trim() !== '') { return; }
+                openDialog(mark, mark.textContent);
+            });
             mark.addEventListener('keydown', function (event) {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
@@ -238,6 +330,7 @@
                     rule: active.getAttribute('data-title') || '',
                     advice: active.getAttribute('data-advice') || '',
                     replacement: active.getAttribute('data-replacement') || '',
+                    selection: active.getAttribute('data-selection-mode') || '0',
                     mode: popover.getAttribute('data-mode') || 'article'
                 });
                 fetch('fix.php', {
@@ -295,6 +388,14 @@
                     dialog.removeAttribute('aria-busy');
                     if (applyButton) { applyButton.disabled = false; }
                 });
+            });
+        }
+
+        var dialogAi = dialog.querySelector('[data-dialog-ai]');
+        if (dialogAi && aiButton) {
+            dialogAi.addEventListener('click', function () {
+                if (!active) { return; }
+                aiButton.click();
             });
         }
 

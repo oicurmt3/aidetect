@@ -693,6 +693,10 @@ render_head('Detector', 'detector');
             <?= render_marked_text($text, $result['highlights']) ?>
         </details>
 
+        <?php if ($simplifyAvailable): ?>
+            <button id="selection-ai" class="selection-ai" type="button" hidden>Rewrite selection with AI</button>
+        <?php endif; ?>
+
         <div id="segment-popover" class="segment-popover" hidden data-mode="<?= e($mode) ?>">
             <p class="segment-title" data-segment-title></p>
             <p class="segment-advice" data-segment-advice></p>
@@ -718,6 +722,9 @@ render_head('Detector', 'detector');
             <textarea id="segment-input" rows="4"></textarea>
             <p class="segment-status" data-segment-status aria-live="polite"></p>
             <div class="segment-dialog-actions">
+                <?php if ($simplifyAvailable): ?>
+                    <button class="btn ghost small" type="button" data-dialog-ai>AI fix</button>
+                <?php endif; ?>
                 <button class="btn ghost small" type="button" data-segment-alt hidden>Another suggestion</button>
                 <button class="btn ghost small" type="button" data-segment-cancel>Cancel</button>
                 <button class="btn primary small" type="button" data-segment-apply>Apply &amp; re-check</button>

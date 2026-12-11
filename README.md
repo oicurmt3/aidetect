@@ -25,6 +25,21 @@ It is deliberately honest about what it is: a reading aid, not a polygraph.
 - App: <https://sandgroper.net/aidetect/>
 - Source: <https://github.com/oicurmt3/aidetect>
 
+## Documentation
+
+The full documentation set lives in [`docs/`](docs/README.md):
+
+- [Overview](docs/overview.md) — features, technology and architecture
+- [User guide](docs/user-guide.md) — checking text, results, edits and rewrites
+- [Admin guide](docs/admin-guide.md) — settings, rules, AI coach and backups
+- [Detection and scoring](docs/detection-and-scoring.md) — rulebook, floors and bands
+- [Development guide](docs/development-guide.md) — local setup, structure and tests
+- [Deployment guide](docs/deployment-guide.md) — cPanel, configuration and rollback
+- [Security and privacy](docs/security-and-privacy.md) — data handling and threat model
+- [API reference](docs/api-reference.md) — `fix.php` and route contracts
+- [Troubleshooting](docs/troubleshooting.md) — common failures and fixes
+
+
 ## Run it
 
 Double-click `run.cmd`, or:
@@ -225,6 +240,7 @@ inc/render.php         result rendering helpers
 inc/samples.php        built-in example texts
 inc/rules.php          loads the rule groups, context checks, caveats
 inc/rules/*.php        rule definitions by category
+docs/                  full documentation set
 tests/smoke.php        sample-level regression tests
 tests/patterns.php     positive/negative tests for the new pattern rules
 data/.htaccess         denies direct access to admin state

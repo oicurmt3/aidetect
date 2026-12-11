@@ -1,0 +1,183 @@
+# User guide
+
+This guide is for anyone using the public checker. No account is needed and
+nothing you paste is stored.
+
+## 1. Open the checker
+
+Go to <https://sandgroper.net/aidetect/> (or your local URL, normally
+<http://127.0.0.1:8080/>).
+
+## 2. Choose what you are checking
+
+| Mode | Use it for | Automatic rules |
+| --- | --- | --- |
+| **Article or draft** | Prose, drafts, user pages, documentation | 64 |
+| **Talk comment** | Discussion/talk-page comments, replies | 61 |
+| **Edit summary** | Short descriptions of an edit | 34 |
+
+The mode changes which rules run. A comment check adds conversational and
+customer-service-tone checks; a summary check adds canned edit-summary
+formulas.
+
+## 3. Add text
+
+You can paste into the text box or choose a file:
+
+- `.txt`, `.md` or `.markdown`;
+- up to **512 KB**;
+- valid UTF-8;
+- a file replaces the pasted text;
+- the upload is read once and not written to disk.
+
+Pasted text is limited to **60,000 characters / 12,000 words**. A counter under
+the field shows the current size.
+
+## 4. Run the check
+
+Click **Check the text**. The page reloads to the result section.
+
+The report shows:
+
+- the **0–100 signal score** and band;
+- the number of words, automatic checks and response time;
+- a confidence note for short samples;
+- findings grouped by category, with weight bars, counts, examples and advice;
+- a sentence-rhythm chart (with a table fallback);
+- the marked-up text with every match highlighted.
+
+The text is held in memory for the request only.
+
+## 5. Read the score
+
+Bands:
+
+| Score | Band | Meaning |
+| --- | --- | --- |
+| 75–100 | Very strong AI signals | Many signs appear together; check closely |
+| 55–74 | Strong AI signals | Several distinctive patterns |
+| 35–54 | Mixed signals | Some AI-associated patterns, some human-looking material |
+| 15–34 | Few AI signals | A handful of weak markers |
+| 0–14 | Very few AI signals | Nothing fired strongly; this does not prove human authorship |
+
+The score is **not a probability**. A careful human can trigger rules; a
+cleaned-up AI draft can score zero. The guide itself warns against using
+style alone to accuse someone.
+
+Short samples have low confidence:
+
+- under 60 words: rhythm and density checks are not meaningful;
+- 60–219 words: treat density results gently;
+- 220+ words: enough text for density checks.
+
+## 6. Work with highlights
+
+Hover a highlight to see:
+
+- the rule title;
+- the advice;
+- any suggested replacement.
+
+Click the highlight, or focus it and press Enter, to open the phrase editor.
+
+### Manual edit
+
+1. Change the text in the phrase field.
+2. Review the **Before** and **After** sentence previews.
+3. Click **Apply & re-check**.
+
+The phrase is replaced in the main text and the whole text is analysed again.
+
+### AI fix
+
+Inside the editor, click **AI fix**.
+
+- DeepSeek sees the whole text, the selected fragment, the rule and the
+  current score.
+- It must return a drop-in replacement, not a whole rewritten document.
+- The server tests each alternative in the full sentence.
+- An alternative must lower the detector score, or keep the score equal with
+  fewer fired rules. Anything else is rejected.
+- If the first attempt produces nothing useful, it retries once with the
+  rejected options and their scores.
+- You see the Before/After preview and a status such as
+  `AI suggestion 1 of 3 · detector 46→35`.
+- Use **Another suggestion** to cycle through accepted alternatives.
+- Nothing changes until you click **Apply & re-check**.
+
+The AI can still produce awkward wording. Edit it before applying if needed.
+
+## 7. Simplify
+
+Click **Remove adjectives & simplify verbs**.
+
+- This is a DeepSeek rewrite, not a local word filter.
+- It removes decorative adjectives/adverbs and replaces inflated verbs.
+- Two admin sliders control how aggressive the adjective removal and verb
+  simplification are. They are global settings; you do not set them per check.
+- If descriptive words survive the first pass and adjective strictness is at
+  least 40, the server retries once with those words listed.
+- Unlike **Humanise**, the simplifier is not score-gated: a changed rewrite is
+  applied because its purpose is a plainer style, not a lower score.
+- The card reports the score and counts of adjectives/adverbs removed and verbs
+  simplified. The counts are based on the words that changed and are
+  approximate, not a part-of-speech parser.
+- A banner shows **Showing the simplified version** with the original and new
+  scores and a **Show original** button.
+
+Check names, numbers, quotations and citations before using the result.
+
+## 8. Humanise
+
+Choose a strength with the slider (0–100, step 5), then click **Humanise**.
+
+| Strength | Effect |
+| --- | --- |
+| 0–20 minimal | Fix the clearest AI words and filler |
+| 21–40 light | Also remove transitions and triads |
+| 41–60 balanced | Rewrite formulaic openings and conclusions |
+| 61–80 strong | Restructure most sentences and simplify vocabulary |
+| 81–100 maximum | Rewrite substantially in plain prose |
+
+The humaniser receives the current findings. It retries once if the first
+rewrite does not improve the score. A rewrite is **only shown if it beats the
+original** score, then fired-rule count; otherwise the original is kept and an
+error explains why.
+
+## 9. Upload and reset
+
+- A file replaces pasted text; only plain text/Markdown is accepted.
+- Use **Clear / new check** for a blank form and a new session.
+- **Show original** after a rewrite returns to the pre-rewrite result.
+- **Copy summary** copies a text report to the clipboard.
+
+## 10. Keyboard and accessibility
+
+- The form uses native labels, fieldsets and buttons.
+- Highlights are focusable and respond to Enter.
+- The phrase editor is a native `<dialog>` and can be closed with Escape.
+- The sentence chart has a table alternative.
+- Light/dark styling follows the operating system preference.
+- A skip link jumps to the main content.
+
+## 11. What the tool cannot do
+
+- It cannot prove AI authorship.
+- It cannot check whether a citation supports a claim.
+- It cannot resolve a DOI or open a dead link.
+- It cannot judge permission/consent behaviour.
+- It cannot verify that an AI rewrite preserved every fact.
+- It cannot tell you whether a human or AI wrote a particular sentence.
+
+Manual/context checks are listed on the rulebook page for a person to review;
+they do not affect the score.
+
+## 12. Privacy at the point of use
+
+- The checker runs on the server.
+- Pasted text and uploads are not stored.
+- The public checker uses no session or account.
+- Simplify, humanise and AI fix send the relevant text to DeepSeek for that
+  request. Do not use those buttons for text you cannot send to a third party.
+
+See [Security and privacy](security-and-privacy.md) for details.

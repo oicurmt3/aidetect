@@ -921,7 +921,11 @@ textarea:focus {
 }
 .segment-dialog::backdrop { background: rgb(20 15 10 / 45%); }
 .segment-dialog h3 { font-size: 1.2rem; margin-bottom: .5rem; }
-.segment-context { margin: 0 0 .7rem; padding: .55rem .7rem; border-left: 3px solid var(--accent); background: var(--surface-2); font-size: .84rem; color: var(--muted); }
+.segment-context { margin: 0 0 .7rem; padding: .55rem .7rem; border-left: 3px solid var(--accent); background: var(--surface-2); font-size: .84rem; color: var(--muted); max-height: 12rem; overflow-y: auto; }
+.segment-preview-label { margin: .15rem 0 .1rem; color: var(--faint); font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.segment-before, .segment-after { margin: 0 0 .45rem; white-space: pre-wrap; line-height: 1.5; }
+.segment-before mark { background: var(--accent-soft); color: var(--ink); padding: .04em .12em; border-radius: 2px; }
+.segment-after ins { background: var(--cat-teal-soft); color: var(--ink); text-decoration: none; padding: .04em .12em; border-radius: 2px; }
 .segment-hint { margin: 0 0 .7rem; font-size: .78rem; color: var(--faint); }
 .segment-dialog label { display: block; font-size: .8rem; font-weight: 600; margin-bottom: .3rem; }
 .segment-dialog textarea {

@@ -57,7 +57,8 @@
         var titleEl = popover.querySelector('[data-segment-title]');
         var adviceEl = popover.querySelector('[data-segment-advice]');
         var quickEl = popover.querySelector('[data-segment-quick]');
-        var contextEl = dialog.querySelector('[data-segment-context]');
+        var beforeEl = dialog.querySelector('[data-segment-before]');
+        var afterEl = dialog.querySelector('[data-segment-after]');
         var input = document.getElementById('segment-input');
         var statusEl = dialog.querySelector('[data-segment-status]');
         var mainText = document.getElementById('text');
@@ -65,6 +66,7 @@
         var active = null;
         var hideTimer = null;
         var stale = false;
+        var segmentContext = null;
 
         if (mainText) {
             mainText.addEventListener('input', function () {
@@ -122,15 +124,60 @@
             }, 180);
         }
 
+        function sentenceContext(start, end) {
+            var chars = Array.from(mainText.value);
+            start = Math.max(0, Math.min(start, chars.length));
+            end = Math.max(start, Math.min(end, chars.length));
+
+            var sentenceStart = start;
+            while (sentenceStart > 0 && !/[.!?。！？]/.test(chars[sentenceStart - 1])) { sentenceStart--; }
+            while (sentenceStart < start && /\s/.test(chars[sentenceStart])) { sentenceStart++; }
+
+            var sentenceEnd = end;
+            while (sentenceEnd < chars.length && !/[.!?。！？]/.test(chars[sentenceEnd])) { sentenceEnd++; }
+            if (sentenceEnd < chars.length && /[.!?。！？]/.test(chars[sentenceEnd])) { sentenceEnd++; }
+            while (sentenceEnd > end && /\s/.test(chars[sentenceEnd - 1])) { sentenceEnd--; }
+
+            return {
+                before: chars.slice(sentenceStart, start).join(''),
+                fragment: chars.slice(start, end).join(''),
+                after: chars.slice(end, sentenceEnd).join(''),
+            };
+        }
+
+        function renderPreview() {
+            if (!segmentContext || !beforeEl || !afterEl) { return; }
+            beforeEl.textContent = '';
+            beforeEl.appendChild(document.createTextNode(segmentContext.before));
+            var beforeMark = document.createElement('mark');
+            beforeMark.textContent = segmentContext.fragment;
+            beforeEl.appendChild(beforeMark);
+            beforeEl.appendChild(document.createTextNode(segmentContext.after));
+
+            afterEl.textContent = '';
+            afterEl.appendChild(document.createTextNode(segmentContext.before));
+            var afterMark = document.createElement('ins');
+            afterMark.textContent = input.value;
+            afterEl.appendChild(afterMark);
+            afterEl.appendChild(document.createTextNode(segmentContext.after));
+        }
+
+        if (input) {
+            input.addEventListener('input', renderPreview);
+        }
+
         function openDialog(mark, suggestion) {
-            if (!mainText || !input || !contextEl) { return; }
+            if (!mainText || !input || !beforeEl || !afterEl) { return; }
             if (stale) {
                 window.alert('The text has changed since this analysis. Re-check the text before editing a highlight.');
                 return;
             }
             active = mark;
-            contextEl.textContent = mark.textContent || '';
+            var start = Number(mark.getAttribute('data-start'));
+            var end = Number(mark.getAttribute('data-end'));
+            segmentContext = sentenceContext(start, end);
             input.value = suggestion || mark.textContent || '';
+            renderPreview();
             if (statusEl) { statusEl.textContent = ''; }
             popover.hidden = true;
             if (typeof dialog.showModal === 'function') { dialog.showModal(); } else { dialog.setAttribute('open', 'open'); }
@@ -201,6 +248,7 @@
                             if (statusEl) { statusEl.textContent = 'DeepSeek returned an empty suggestion. Try again or edit manually.'; }
                         } else {
                             input.value = suggestion;
+                            renderPreview();
                             if (statusEl) {
                                 statusEl.textContent = suggestion === original.trim()
                                     ? 'No change suggested — this phrase may already be plain. Edit it manually if you want.'

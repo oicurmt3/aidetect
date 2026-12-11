@@ -194,6 +194,26 @@ function custom_rule_to_rule(array $custom): ?array
     ];
 }
 
+/** Human-readable count for the AI coach: word lists are not one-pattern-per-word. */
+function rule_effective_label(array $rule, array $patterns): string
+{
+    $check = (string) ($rule['check'] ?? '');
+    if ($check === 'word_frequency' && function_exists('ai_words')) {
+        return count(ai_words()) . ' words / ' . count($patterns) . ' patterns';
+    }
+    if ($check === 'filler_list' && function_exists('ai_fillers')) {
+        $group = (string) ($rule['group'] ?? '');
+        $items = array_filter(ai_fillers(), static fn (array $row): bool => (string) ($row['group'] ?? '') === $group);
+        return count($items) . ' phrases / ' . count($patterns) . ' patterns';
+    }
+    if ($check === 'phrase_list' && function_exists('ai_phrases')) {
+        $tier = (int) ($rule['tier'] ?? 0);
+        $items = array_filter(ai_phrases(), static fn (array $row): bool => (int) ($row['tier'] ?? 0) === $tier);
+        return count($items) . ' phrases / ' . count($patterns) . ' patterns';
+    }
+    return count($patterns) . ' current pattern(s)';
+}
+
 /** Category list without loading settings (avoids a recursion loop). */
 function rulebook_base_categories(): array
 {
@@ -204,4 +224,60 @@ function rulebook_base_categories(): array
     $book = require __DIR__ . '/rules.php';
     $categories = $book['categories'];
     return $categories;
+}
+
+/**
+ * The patterns a rule actually matches, including data-driven lists.
+ *
+ * Several rules keep their patterns in ai_words(), ai_fillers() and friends
+ * rather than in a 'patterns' key. The admin's AI coach should see those
+ * patterns instead of claiming the rule has none.
+ */
+function rule_effective_patterns(array $rule): array
+{
+    $patterns = array_values(array_filter((array) ($rule['patterns'] ?? []), 'is_string'));
+    $check = (string) ($rule['check'] ?? '');
+
+    if ($check === 'word_frequency' && function_exists('ai_words')) {
+        foreach (ai_words() as $item) {
+            $patterns = array_merge($patterns, (array) ($item['patterns'] ?? []));
+        }
+    } elseif ($check === 'filler_list' && function_exists('ai_fillers')) {
+        $group = (string) ($rule['group'] ?? '');
+        foreach (ai_fillers() as $item) {
+            if ((string) ($item['group'] ?? '') === $group) {
+                $patterns = array_merge($patterns, (array) ($item['patterns'] ?? []));
+            }
+        }
+    } elseif ($check === 'phrase_list' && function_exists('ai_phrases')) {
+        $tier = (int) ($rule['tier'] ?? 0);
+        foreach (ai_phrases() as $item) {
+            if ((int) ($item['tier'] ?? 0) === $tier && function_exists('phrase_pattern')) {
+                $patterns[] = phrase_pattern((string) ($item['phrase'] ?? ''));
+            }
+        }
+    } elseif ($check === 'lexicon_words' && function_exists('ai_lexicon')) {
+        foreach ((ai_lexicon()['words'] ?? []) as $item) {
+            if (!empty($item['re'])) {
+                $patterns[] = (string) $item['re'];
+            }
+        }
+    } elseif ($check === 'lexicon_phrases' && function_exists('ai_lexicon')) {
+        foreach ((ai_lexicon()['phrases'] ?? []) as $item) {
+            if (!empty($item['re'])) {
+                $patterns[] = (string) $item['re'];
+            }
+        }
+    } elseif ($check === 'ai_specificity' && function_exists('ai_lexicon')) {
+        foreach ((ai_lexicon()['specificity'] ?? []) as $item) {
+            if (!empty($item['re'])) {
+                $patterns[] = (string) $item['re'];
+            }
+        }
+    }
+
+    return array_values(array_unique(array_filter(
+        $patterns,
+        static fn ($p): bool => is_string($p) && trim($p) !== '' && @preg_match($p, '') !== false
+    )));
 }

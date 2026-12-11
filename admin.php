@@ -170,7 +170,7 @@ if ($isAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && $action !== 'login') {
                     'summary' => $rule['summary'],
                     'advice' => $rule['advice'],
                     'weight' => (int) $rule['weight'],
-                    'patterns' => array_values((array) ($rule['patterns'] ?? [])),
+                    'patterns' => rule_effective_patterns($rule),
                     'examples' => array_values((array) ($rule['examples'] ?? [])),
                 ];
                 $system = <<<'PROMPT'
@@ -619,13 +619,13 @@ render_head('Admin', 'admin');
             <?php if ($aiRule !== null): ?>
                 <?php
                 $aiExisting = $settings['ai_rules'][$aiRule['id']] ?? null;
-                $patternList = array_values((array) ($aiRule['patterns'] ?? []));
+                $patternList = rule_effective_patterns($aiRule);
                 ?>
                 <div class="ai-rule-card">
                     <div class="ai-rule-head">
                         <div>
                             <h3><?= e((string) $aiRule['title']) ?></h3>
-                            <p class="muted"><?= e((string) ($categories[$aiRule['category']]['label'] ?? $aiRule['category'])) ?> · weight <?= (int) $aiRule['weight'] ?> · <?= count($patternList) ?> current pattern(s)<?= isset($aiRule['custom']) ? ' · custom' : '' ?></p>
+                            <p class="muted"><?= e((string) ($categories[$aiRule['category']]['label'] ?? $aiRule['category'])) ?> · weight <?= (int) $aiRule['weight'] ?> · <?= e(rule_effective_label($aiRule, $patternList)) ?><?= isset($aiRule['custom']) ? ' · custom' : '' ?></p>
                         </div>
                         <?php if ($aiExisting !== null): ?><span class="badge-ai large">AI improved</span><?php endif; ?>
                     </div>

@@ -27,6 +27,7 @@ $config = [
     'app_name'    => 'AI Writing Detector',
     'app_tagline' => 'Checked against every sign in Wikipedia’s “Signs of AI writing” field guide.',
     'timezone'    => 'Australia/Perth',
+    'rulebook_version' => '2.0.0',
 
     // Longest input we will analyse, in characters and words.
     'max_chars'   => 60000,

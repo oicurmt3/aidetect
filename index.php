@@ -6,6 +6,7 @@ require __DIR__ . '/inc/detector.php';
 require __DIR__ . '/inc/render.php';
 require __DIR__ . '/inc/samples.php';
 require __DIR__ . '/inc/deepseek.php';
+require __DIR__ . '/inc/upload.php';
 
 $book = rulebook();
 $modes = [
@@ -42,6 +43,8 @@ $humanised = null;
 $humaniseError = '';
 $humanisedResult = null;
 $simplifyAvailable = deepseek_available();
+$uploadedName = '';
+$uploadError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = post_string('action', 20);
@@ -56,12 +59,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $text = post_string('text');
     $text = str_replace(["\r\n", "\r"], "\n", $text);
+
+    $file = $_FILES['upload'] ?? null;
+    if (is_array($file) && (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        $upload = read_text_upload($file, (int) cfg('max_chars', 60000));
+        if ($upload['ok']) {
+            $text = $upload['text'];
+            $uploadedName = (string) $upload['name'];
+        } else {
+            $uploadError = $upload['error'];
+        }
+    }
+
     $trimmed = trim($text);
     $isSimplify = $action === 'simplify';
     $isHumanise = $action === 'humanise';
 
-    if ($trimmed === '') {
-        $error = 'Paste some text first — there is nothing to check yet.';
+    if ($uploadError !== '') {
+        $error = $uploadError;
+    } elseif ($trimmed === '') {
+        $error = 'Paste or upload some text first — there is nothing to check yet.';
     } elseif (chars($text) > (int) cfg('max_chars', 60000)) {
         $error = 'That is longer than this tool handles. Trim it to about ' . number_format((int) cfg('max_chars', 60000)) . ' characters and try again.';
     } elseif (word_count($text) > (int) cfg('max_words', 12000)) {
@@ -115,7 +132,7 @@ render_head('Detector', 'detector');
     <p class="kicker">A field guide, made checkable</p>
     <h1>Does this text sound like AI?</h1>
     <p class="lede">
-        Paste an article, draft, talk comment or edit summary. This tool runs
+        Paste or upload an article, draft, talk comment or edit summary. This tool runs
         every sign of AI writing that can be checked automatically from
         Wikipedia’s <em>Signs of AI writing</em> guide, a 100-phrase frequency
         study, a 15-word frequency list, a 32-phrase filler/buzzword list, a
@@ -132,7 +149,7 @@ render_head('Detector', 'detector');
 
 <section class="panel checker" id="check" aria-labelledby="check-heading">
     <h2 id="check-heading" class="sr-only">Check some text</h2>
-    <form method="post" action="./#results" id="check-form">
+    <form method="post" action="./#results" id="check-form" enctype="multipart/form-data">
         <fieldset class="mode-field">
             <legend>What are you checking?</legend>
             <div class="segmented">
@@ -164,7 +181,7 @@ render_head('Detector', 'detector');
             name="text"
             rows="12"
             maxlength="<?= (int) cfg('max_chars', 60000) ?>"
-            placeholder="Paste the text here. Paragraphs, headings, Markdown, wikitext and reference markup are all fine — the more context, the better."
+            placeholder="Paste the text here, or choose a .txt/.md file below. Paragraphs, headings, Markdown, wikitext and reference markup are all fine — the more context, the better."
             aria-describedby="text-help"
             spellcheck="false"
         ><?= e($text) ?></textarea>
@@ -173,6 +190,18 @@ render_head('Detector', 'detector');
             Checks run on this server. The rewrite, humanise and AI-fix actions
             send the text to DeepSeek; nothing is stored either way.
         </p>
+
+        <div class="upload-field">
+            <label for="upload">Or upload a text file</label>
+            <input type="file" id="upload" name="upload" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-describedby="upload-help">
+            <p id="upload-help" class="field-help">
+                .txt, .md or .markdown, up to 512 KB. A file replaces the pasted text.
+                The upload is read once and not stored.
+            </p>
+            <?php if ($uploadedName !== ''): ?>
+                <p class="upload-loaded">Loaded <strong><?= e($uploadedName) ?></strong>.</p>
+            <?php endif; ?>
+        </div>
 
         <div class="form-actions">
             <button class="btn primary" type="submit">Check the text</button>
@@ -245,6 +274,7 @@ render_head('Detector', 'detector');
             · <?= number_format((int) $result['words']) ?> words
             · <?= (int) $result['checked'] ?> automatic checks
             · <?= (int) $result['duration_ms'] ?> ms
+            · rulebook v<?= e((string) cfg('rulebook_version', '2.0.0')) ?>
         </p>
     </div>
 

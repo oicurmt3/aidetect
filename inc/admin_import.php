@@ -15,6 +15,7 @@ function admin_export_payload(): array
         'format' => 'aidetect-settings',
         'version' => 1,
         'exported_at' => gmdate('c'),
+        'rulebook_version' => (string) cfg('rulebook_version', '2.0.0'),
         'settings' => load_settings(),
         'rulebook_snapshot' => admin_rulebook_snapshot(),
     ];

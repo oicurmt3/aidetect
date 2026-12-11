@@ -86,6 +86,8 @@ $categories = [
 $rules = array_merge(
     require __DIR__ . '/rules/content.php',
     require __DIR__ . '/rules/language.php',
+    require __DIR__ . '/rules/repetition.php',
+    require __DIR__ . '/rules/jargon.php',
     require __DIR__ . '/rules/phrases.php',
     require __DIR__ . '/rules/words.php',
     require __DIR__ . '/rules/fillers.php',

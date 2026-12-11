@@ -811,8 +811,140 @@ function detect_phrase_list(string $text, array $stats, array $rule): array
     ];
 }
 
-function detect_rule_three(string $text, array $stats, array $rule): array
-{    $re = '~(?<![\w-])([A-Za-z][\w’\'-]*(?:\s+[A-Za-z][\w’\'-]*){0,2}),\s+([A-Za-z][\w’\'-]*(?:\s+[A-Za-z][\w’\'-]*){0,2}),?\s+(?:and|or)\s+([A-Za-z][\w’\'-]*(?:\s+[A-Za-z][\w’\'-]*){0,2})(?![\w-])~u';
+/**
+ * Detect repeated distinctive two-to-four word phrases.
+ *
+ * This deliberately avoids single words and stopword-only n-grams. Names and
+ * technical terms can repeat legitimately, which is why the rule is low
+ * weight and the advice asks for context.
+ */
+function detect_repetition_ngrams(string $text, array $stats, array $rule): array
+{
+    $length = chars($text);
+    if ($length < 200) {
+        return ['strength' => 0.0, 'hits' => [], 'count' => 0, 'note' => ''];
+    }
+
+    $threshold = $length <= 5000 ? 3 : 4;
+    preg_match_all('~[\p{L}\p{N}][\p{L}\p{N}\'’\-]*~u', $text, $matches, PREG_OFFSET_CAPTURE);
+    $tokens = [];
+    foreach ($matches[0] ?? [] as $pair) {
+        $word = mb_strtolower((string) $pair[0], 'UTF-8');
+        $tokens[] = ['word' => $word, 'start' => (int) $pair[1], 'end' => (int) $pair[1] + strlen((string) $pair[0])];
+    }
+    $tokenCount = count($tokens);
+    if ($tokenCount < 4) {
+        return ['strength' => 0.0, 'hits' => [], 'count' => 0, 'note' => ''];
+    }
+
+    $stop = array_fill_keys([
+        'the', 'a', 'an', 'and', 'or', 'but', 'if', 'then', 'than', 'that', 'this', 'these', 'those',
+        'of', 'in', 'on', 'at', 'to', 'for', 'from', 'with', 'by', 'as', 'is', 'are', 'was', 'were',
+        'be', 'been', 'being', 'it', 'its', 'he', 'she', 'they', 'them', 'his', 'her', 'their', 'we',
+        'our', 'you', 'your', 'i', 'my', 'me', 'us', 'not', 'no', 'so', 'up', 'out', 'about', 'into',
+        'over', 'after', 'before', 'more', 'most', 'can', 'could', 'would', 'should', 'will', 'may',
+        'might', 'must', 'do', 'does', 'did', 'have', 'has', 'had', 'also', 'very', 'much', 'many',
+        'such', 'only', 'just', 'other', 'some', 'any', 'each', 'both', 'either', 'neither', 'one',
+        'two', 'three', 'first', 'last', 'new', 'good', 'when', 'where', 'why', 'how', 'which', 'who',
+        'whom', 'whose', 'what', 'while', 'all', 'every', 'own', 'same', 'too', 'again', 'further',
+        'once', 'here', 'there', 'through', 'during', 'without', 'within', 'between', 'among',
+    ], true);
+
+    $candidates = [];
+    for ($n = 2; $n <= 4; $n++) {
+        for ($i = 0; $i + $n <= $tokenCount; $i++) {
+            $parts = [];
+            $contentWords = 0;
+            $crossesSentence = false;
+            for ($j = 0; $j < $n; $j++) {
+                $token = $tokens[$i + $j];
+                $parts[] = $token['word'];
+                if (!isset($stop[$token['word']]) && mb_strlen($token['word'], 'UTF-8') >= 2) {
+                    $contentWords++;
+                }
+                if ($j > 0) {
+                    $gap = substr($text, $tokens[$i + $j - 1]['end'], $token['start'] - $tokens[$i + $j - 1]['end']);
+                    if (preg_match('~[.!?。！？]~u', $gap)) {
+                        $crossesSentence = true;
+                        break;
+                    }
+                }
+            }
+            if ($crossesSentence || $contentWords === 0) {
+                continue;
+            }
+
+            $phrase = implode(' ', $parts);
+            if (!isset($candidates[$phrase])) {
+                $candidates[$phrase] = [
+                    'phrase' => $phrase,
+                    'words' => $n,
+                    'count' => 0,
+                    'occurrences' => [],
+                ];
+            }
+            $first = $tokens[$i];
+            $last = $tokens[$i + $n - 1];
+            $candidates[$phrase]['count']++;
+            $candidates[$phrase]['occurrences'][] = [
+                'start' => $first['start'],
+                'end' => $last['end'],
+                'text' => substr($text, $first['start'], $last['end'] - $first['start']),
+                'label' => '×' . $candidates[$phrase]['count'],
+                'repetition' => $phrase,
+            ];
+        }
+    }
+
+    $eligible = array_filter($candidates, static fn (array $c): bool => $c['count'] >= $threshold);
+    uasort($eligible, static function (array $a, array $b): int {
+        return ($b['count'] <=> $a['count']) ?: ($b['words'] <=> $a['words']) ?: strcmp($a['phrase'], $b['phrase']);
+    });
+
+    $selected = [];
+    foreach ($eligible as $candidate) {
+        if (count($selected) >= 5) {
+            break;
+        }
+        $contained = false;
+        foreach ($selected as $chosen) {
+            if ($chosen['words'] > $candidate['words'] && str_contains(' ' . $chosen['phrase'] . ' ', ' ' . $candidate['phrase'] . ' ')) {
+                $contained = true;
+                break;
+            }
+        }
+        if (!$contained) {
+            $selected[] = $candidate;
+        }
+    }
+
+    if ($selected === []) {
+        return ['strength' => 0.0, 'hits' => [], 'count' => 0, 'note' => ''];
+    }
+
+    $hits = [];
+    $total = 0;
+    $notes = [];
+    foreach ($selected as $candidate) {
+        $total += $candidate['count'];
+        foreach ($candidate['occurrences'] as $occurrence) {
+            $occurrence['label'] = '×' . $candidate['count'];
+            $occurrence['repetition'] = $candidate['phrase'];
+            $hits[] = $occurrence;
+        }
+        $notes[] = '“' . $candidate['phrase'] . '” ×' . $candidate['count'];
+    }
+
+    $strength = min(1.0, 0.45 + 0.12 * max(0, $total - $threshold) + 0.08 * max(0, count($selected) - 1));
+    return [
+        'strength' => $strength,
+        'hits' => array_slice(merge_hits($hits, $text), 0, 30),
+        'count' => $total,
+        'note' => 'Repeated: ' . implode('; ', $notes),
+    ];
+}
+
+function detect_rule_three(string $text, array $stats, array $rule): array{    $re = '~(?<![\w-])([A-Za-z][\w’\'-]*(?:\s+[A-Za-z][\w’\'-]*){0,2}),\s+([A-Za-z][\w’\'-]*(?:\s+[A-Za-z][\w’\'-]*){0,2}),?\s+(?:and|or)\s+([A-Za-z][\w’\'-]*(?:\s+[A-Za-z][\w’\'-]*){0,2})(?![\w-])~u';
     $hits = merge_hits(hits_for($re, $text, 60), $text);
     $n = count($hits);
     $strength = $n >= 2 ? min(1.0, ($n - 1) / 3.0) : 0.0;

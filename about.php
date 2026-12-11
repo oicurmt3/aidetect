@@ -27,7 +27,8 @@ render_head('About', 'about');
     <section class="card">
         <h2>What it does</h2>
         <p>
-            You paste text. The PHP server examines it for up to <?= $autoCount ?>
+            You paste text or upload a <code>.txt</code>/<code>.md</code> file.
+            The PHP server examines it for up to <?= $autoCount ?>
             patterns: the guide’s vocabulary lists, puffery, vague attribution,
             negative parallelisms, Markdown leakage, placeholders, citation
             errors, the 100-phrase frequency study, the 15-word frequency list,
@@ -101,7 +102,8 @@ render_head('About', 'about');
         <h2>Privacy</h2>
         <p>
             There is no database. Checks run in memory on this server. The text
-            you paste is not logged or stored.
+            you paste is not logged or stored. Uploaded files are read once from
+            PHP’s temporary upload and are not written to disk by this app.
         </p>
         <p>
             If you use the <strong>rewrite</strong>, <strong>humanise</strong> or

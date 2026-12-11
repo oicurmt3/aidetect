@@ -10,6 +10,9 @@ It also has a **Remove adjectives & simplify verbs** button and a
 **Humanise** control with a 0–100 strength slider, both using DeepSeek. The
 API key stays on the server.
 
+You can paste text or upload a `.txt`, `.md` or `.markdown` file. Uploads are
+read once, never written to disk and analysed through the same rulebook.
+
 An **admin area** at `/admin.php` controls detection sensitivity, rule
 toggles and weights, custom words/phrases, regex rules and an AI rule
 builder. Analysed text is interactive: hover a highlight for details, click
@@ -131,13 +134,14 @@ up to 6,000 characters and a fragment up to 500 characters.
 
 ## What it checks
 
-- **68 automatic rules** across content, language, style, meta/comments,
+- **70 automatic rules** across content, language, style, meta/comments,
   markup and citations, edit summaries, historical tells and human-writing
   signals — including all **100 phrases** from the frequency study of
   3.3 million texts, the **15 individual high-frequency words**, the
   **32 filler/transition/buzzword phrases**, a curated **AI lexicon** from
-  the large supplied list, and the **120 patterns** from Simon Hoiberg’s AI
-  Slop list (MIT), grouped into nine weighted checks.
+  the supplied list, repeated-phrase detection, a low-weight business/data
+  jargon check, and the **120 patterns** from Simon Hoiberg’s AI Slop list
+  (MIT), grouped into nine weighted checks.
 - **14 context-only checks** that need a person: dead links, DOI resolution,
   a sudden style change, permissions gaming and so on.
 - **Ineffective indicators** the guide warns against, listed on the rulebook
@@ -183,6 +187,7 @@ inc/bootstrap.php      e(), config, header/footer
 inc/config.php         app name, limits, timezone
 inc/detector.php       the analyser, scoring and structural checks
 inc/settings.php       JSON store for admin settings and custom rules
+inc/upload.php         validates and reads .txt/.md uploads in memory
 inc/deepseek.php       server-side DeepSeek rewrite/fix client
 inc/cacert.pem         Mozilla CA bundle for HTTPS on Windows
 inc/data.php           loads the phrase and slop JSON, builds regexes
@@ -195,12 +200,13 @@ inc/render.php         result rendering helpers
 inc/samples.php        built-in example texts
 inc/rules.php          loads the rule groups, context checks, caveats
 inc/rules/*.php        rule definitions by category
+tests/smoke.php        sample-level regression tests
+tests/patterns.php     positive/negative tests for the new pattern rules
 data/.htaccess         denies direct access to admin state
 data/settings.json     admin state (created at runtime, git-ignored)
 assets/style.css       all styling (light/dark, responsive)
 assets/app.js          character counter, mode hint, copy summary
 assets/favicon.svg     favicon
-tests/smoke.php        sample and rule assertions
 tools/build_phrases.py rebuilds the phrase JSON from the source list
 tools/build_slop.py    rebuilds the 120-pattern JSON from raw wikitext
 screenshots/           preview images used in the handover
@@ -248,11 +254,12 @@ The built-in samples are the quickest check:
 
 ```powershell
 php tests\smoke.php
+php tests\patterns.php
 ```
 
 Expected: the AI-style article and Markdown paste score high, the
-human-written article scores 0, and the canned comment/edit summary score in
-the “Strong” band.
+human-written article scores 0, the canned comment/edit summary score in
+the “Strong” band, and the positive/negative pattern checks pass.
 
 Lint every PHP file:
 
@@ -267,5 +274,6 @@ by Wikipedia contributors (CC BY-SA 4.0), the 100-phrase frequency list
 supplied for this project, Simon Hoiberg’s
 [AI Slop Detector](https://github.com/FeedHive/ai-slop-detector) (MIT) as
 reproduced in [User:Guy Macon/AI Slop Detection](https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection),
-and the related essay. Descriptions are paraphrased. Not affiliated with
-Wikipedia or the Wikimedia Foundation.
+and the related essay. Business/data jargon coverage adapted from
+[halans/ai-pattern-detection](https://github.com/halans/ai-pattern-detection) (MIT).
+Descriptions are paraphrased. Not affiliated with Wikipedia or the Wikimedia Foundation.

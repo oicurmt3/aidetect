@@ -65,6 +65,8 @@ improve the score. A rewrite is only shown if it beats the original; otherwise
 the page says no improvement was found instead of showing a worse version.
 The simplifier is not score-gated: it always applies its result when the text
 changed, because it only promises to remove decorative adjectives and adverbs.
+Its card shows the score and counts of adjectives/adverbs removed and verbs
+simplified, based on the words that changed.
 Successful rewrites are loaded into the checker automatically, with a banner
 showing the score before and after and a **Show original** link. The result
 page then shows the rewritten text and its remaining highlights.

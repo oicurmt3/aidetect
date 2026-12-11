@@ -41,6 +41,7 @@ $originalResult = null;
 $originalText = '';
 $simplified = null;
 $simplifiedResult = null;
+$simplifyChanges = null;
 $simplifyError = '';
 $humanised = null;
 $humaniseError = '';
@@ -57,6 +58,106 @@ function humanise_result_is_better(array $candidate, array $original): bool
         return (int) $candidate['score'] < (int) $original['score'];
     }
     return (int) $candidate['fired'] < (int) $original['fired'];
+}
+
+/** Word-level difference, so the simplifier can show what it actually changed. */
+function text_word_changes(string $before, string $after): array
+{
+    $pattern = '~[\p{L}\p{N}][\p{L}\p{N}\'’\-]*~u';
+    preg_match_all($pattern, $before, $oldMatches);
+    preg_match_all($pattern, $after, $newMatches);
+    $oldTokens = $oldMatches[0] ?? [];
+    $newTokens = $newMatches[0] ?? [];
+
+    $oldCounts = [];
+    $oldWords = [];
+    foreach ($oldTokens as $token) {
+        $key = mb_strtolower((string) $token, 'UTF-8');
+        $oldCounts[$key] = ($oldCounts[$key] ?? 0) + 1;
+        $oldWords[$key] = (string) $token;
+    }
+    $newCounts = [];
+    $newWords = [];
+    foreach ($newTokens as $token) {
+        $key = mb_strtolower((string) $token, 'UTF-8');
+        $newCounts[$key] = ($newCounts[$key] ?? 0) + 1;
+        $newWords[$key] = (string) $token;
+    }
+
+    $removed = [];
+    $added = [];
+    $stop = array_fill_keys([
+        'the', 'a', 'an', 'and', 'or', 'but', 'of', 'in', 'on', 'at', 'to', 'for', 'from', 'with',
+        'by', 'as', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'it', 'its', 'this', 'that',
+        'these', 'those', 'he', 'she', 'they', 'them', 'his', 'her', 'their', 'we', 'our', 'you',
+        'your', 'i', 'my', 'me', 'us', 'not', 'no', 'so', 'up', 'out', 'about', 'into', 'over',
+        'after', 'before', 'more', 'most', 'can', 'could', 'would', 'should', 'will', 'may', 'might',
+        'must', 'do', 'does', 'did', 'have', 'has', 'had', 'also', 'very', 'much', 'many', 'such',
+        'only', 'just', 'other', 'some', 'any', 'each', 'both', 'either', 'neither', 'one', 'two',
+        'three', 'first', 'last', 'when', 'where', 'why', 'how', 'which', 'who', 'whom', 'whose',
+        'what', 'while', 'all', 'every', 'own', 'same', 'too', 'again', 'further', 'once', 'here',
+        'there', 'through', 'during', 'without', 'within', 'between', 'among',
+    ], true);
+
+    foreach ($oldCounts as $key => $count) {
+        if (isset($stop[$key])) {
+            continue;
+        }
+        $extra = $count - ($newCounts[$key] ?? 0);
+        for ($i = 0; $i < $extra; $i++) {
+            $removed[] = $oldWords[$key];
+        }
+    }
+    foreach ($newCounts as $key => $count) {
+        if (isset($stop[$key])) {
+            continue;
+        }
+        $extra = $count - ($oldCounts[$key] ?? 0);
+        for ($i = 0; $i < $extra; $i++) {
+            $added[] = $newWords[$key];
+        }
+    }
+
+    $removed = array_values(array_unique($removed));
+    $added = array_values(array_unique($added));
+
+    $commonAdjectives = [
+        'robust', 'seamless', 'comprehensive', 'pivotal', 'crucial', 'valuable', 'significant',
+        'innovative', 'effective', 'efficient', 'important', 'essential', 'key', 'clear', 'simple',
+        'complex', 'broad', 'deep', 'strong', 'detailed', 'useful', 'helpful', 'major', 'minor',
+        'various', 'numerous', 'impactful', 'transformative', 'sustainable', 'scalable', 'actionable',
+    ];
+    $commonVerbs = [
+        'provide', 'provides', 'provided', 'give', 'gives', 'giving', 'show', 'shows', 'showing',
+        'use', 'uses', 'using', 'utilize', 'utilizes', 'utilized', 'facilitate', 'facilitates',
+        'leverage', 'leverages', 'foster', 'fosters', 'demonstrate', 'demonstrates', 'underscore',
+        'underscores', 'highlight', 'highlights', 'enhance', 'enhances', 'ensure', 'ensures', 'make',
+        'makes', 'improve', 'improves', 'enable', 'enables', 'support', 'supports', 'achieve',
+        'achieves', 'deliver', 'delivers', 'drive', 'drives', 'create', 'creates', 'build', 'builds',
+        'offer', 'offers', 'present', 'presents', 'explain', 'explains', 'help', 'helps',
+    ];
+    $adjectiveCount = 0;
+    $verbCount = 0;
+    foreach ($removed as $word) {
+        $lower = mb_strtolower($word, 'UTF-8');
+        $isAdjective = in_array($lower, $commonAdjectives, true)
+            || preg_match('~(?:ous|ful|ive|able|ible|al|ic|less|ary|ly)$~u', $lower)
+            || (preg_match('~ed$~u', $lower) && !in_array($lower, $commonVerbs, true));
+        if ($isAdjective) {
+            $adjectiveCount++;
+        } elseif (in_array($lower, $commonVerbs, true) || preg_match('~(?:ize|ise|ify|ate|en|ing)$~u', $lower)) {
+            $verbCount++;
+        }
+    }
+
+    return [
+        'removed' => $removed,
+        'added' => $added,
+        'removed_count' => count($removed),
+        'added_count' => count($added),
+        'adjective_count' => $adjectiveCount,
+        'verb_count' => $verbCount,
+    ];
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -109,8 +210,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($rewrite['ok']) {
                     if (trim($rewrite['text']) === trim($text)) {
                         $simplifyError = 'The simplifier returned no change. Try again, or use AI fix on the individual highlights.';
-                    } else {                        $simplified = $rewrite;
+                    } else {
+                        $simplified = $rewrite;
                         $simplifiedResult = analyse_text($simplified['text'], $mode);
+                        $simplifyChanges = text_word_changes($text, $simplified['text']);
                         $text = $simplified['text'];
                         $result = $simplifiedResult;
                         $rewriteApplied = 'simplify';
@@ -471,6 +574,18 @@ render_head('Detector', 'detector');
                     · AI signal <strong><?= (int) $originalResult['score'] ?></strong> → <strong><?= (int) $simplifiedResult['score'] ?></strong>
                 <?php endif; ?>
             </p>
+            <?php if ($simplifyChanges !== null): ?>
+                <div class="word-changes">
+                    <div class="simplify-counts">
+                        <div><strong><?= (int) $simplifyChanges['adjective_count'] ?></strong><span>adjectives/adverbs removed</span></div>
+                        <div><strong><?= (int) $simplifyChanges['verb_count'] ?></strong><span>verbs simplified</span></div>
+                    </div>
+                    <?php if ($simplifyChanges['adjective_count'] === 0 && $simplifyChanges['verb_count'] === 0): ?>
+                        <p class="muted">No adjective, adverb or verb change detected; other words, punctuation or casing may differ.</p>
+                    <?php endif; ?>
+                    <p class="field-help">Counted from the changed words; this is not a full grammatical parser.</p>
+                </div>
+            <?php endif; ?>
             <div class="rewrite-text" id="simplified-text"><?= e($simplified['text']) ?></div>
             <div class="rewrite-actions">
                 <button class="btn ghost small" type="button" data-copy-target="simplified-text">Copy rewrite</button>

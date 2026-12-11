@@ -536,6 +536,19 @@ textarea:focus {
 .rewrite-applied p { margin: 0; }
 .rewrite-applied form { margin: 0; }
 .rewrite-card { margin-bottom: 1rem; border-top: 3px solid var(--accent); }
+.word-changes {
+    margin: 0 0 .8rem;
+    padding: .65rem .8rem;
+    border: 1px dashed var(--line-strong);
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-size: .8rem;
+}
+.simplify-counts { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+.simplify-counts div { display: flex; flex-direction: column; }
+.simplify-counts strong { font-family: var(--serif); font-size: 1.35rem; line-height: 1; }
+.simplify-counts span { color: var(--faint); font-size: .72rem; margin-top: .2rem; }
+.word-changes > p { margin: .5rem 0 0; }
 .rewrite-stats { margin: -.2rem 0 .7rem; font-size: .84rem; color: var(--muted); }
 .rewrite-text {
     white-space: pre-wrap;

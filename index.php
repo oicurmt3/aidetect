@@ -37,11 +37,15 @@ $mode = 'article';
 $strength = 50;
 $error = '';
 $result = null;
+$originalResult = null;
+$originalText = '';
 $simplified = null;
+$simplifiedResult = null;
 $simplifyError = '';
 $humanised = null;
 $humaniseError = '';
 $humanisedResult = null;
+$rewriteApplied = '';
 $simplifyAvailable = deepseek_available();
 $uploadedName = '';
 $uploadError = '';
@@ -94,6 +98,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'That is longer than this tool handles. Trim it to about ' . number_format((int) cfg('max_words', 12000)) . ' words and try again.';
     } else {
         $result = analyse_text($text, $mode);
+        $originalResult = $result;
+        $originalText = $text;
 
         if ($isSimplify) {
             if (!$simplifyAvailable) {
@@ -101,7 +107,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $rewrite = deepseek_simplify($text);
                 if ($rewrite['ok']) {
-                    $simplified = $rewrite;
+                    if (trim($rewrite['text']) === trim($text)) {
+                        $simplifyError = 'The simplifier returned no change. Try again, or use AI fix on the individual highlights.';
+                    } else {
+                        $simplified = $rewrite;
+                        $simplifiedResult = analyse_text($simplified['text'], $mode);
+                        if (!humanise_result_is_better($simplifiedResult, $result)) {
+                            $simplified = null;
+                            $simplifiedResult = null;
+                            $simplifyError = 'The simplifier did not improve this text in the detector, so nothing was changed. Try a different passage or use AI fix on the specific highlights.';
+                        } else {
+                            $text = $simplified['text'];
+                            $result = $simplifiedResult;
+                            $rewriteApplied = 'simplify';
+                        }
+                    }
                 } else {
                     $simplifyError = $rewrite['error'];
                 }
@@ -148,6 +168,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $bestRewrite['text'] = $bestText;
                             $humanised = $bestRewrite;
                             $humanisedResult = $bestResult;
+                            $text = $bestText;
+                            $result = $bestResult;
+                            $rewriteApplied = 'humanise';
                         } else {
                             $humaniseError = 'The humaniser could not improve this text after two attempts. It would have scored '
                                 . (int) $bestResult['score'] . ' against the original ' . (int) $result['score']
@@ -325,6 +348,22 @@ render_head('Detector', 'detector');
         </p>
     </div>
 
+    <?php if ($rewriteApplied !== '' && $originalResult !== null): ?>
+        <div class="rewrite-applied" role="status">
+            <p>
+                <strong>Showing the <?= $rewriteApplied === 'simplify' ? 'simplified' : 'humanised' ?> version.</strong>
+                Original AI signal <strong><?= (int) $originalResult['score'] ?></strong>
+                → <strong><?= (int) $result['score'] ?></strong>.
+            </p>
+            <form method="post" action="./#results">
+                <input type="hidden" name="action" value="analyse">
+                <input type="hidden" name="mode" value="<?= e($mode) ?>">
+                <textarea name="text" hidden><?= e($originalText) ?></textarea>
+                <button class="btn ghost small" type="submit">Show original</button>
+            </form>
+        </div>
+    <?php endif; ?>
+
     <div class="score-panel band-<?= e($result['band']['key']) ?>">
         <?= render_gauge($result) ?>
         <div class="score-copy">
@@ -380,7 +419,7 @@ render_head('Detector', 'detector');
     <?php if ($humanised !== null && $humanisedResult !== null): ?>
         <?php
         $humanisedWords = word_count($humanised['text']);
-        $humanisedChange = $result['words'] > 0 ? (int) round((1 - $humanisedWords / $result['words']) * 100) : 0;
+        $humanisedChange = $originalResult['words'] > 0 ? (int) round((1 - $humanisedWords / $originalResult['words']) * 100) : 0;
         $remainingFindings = [];
         foreach ($humanisedResult['findings'] as $remainingFinding) {
             if (empty($remainingFinding['is_human'])) {
@@ -395,18 +434,12 @@ render_head('Detector', 'detector');
                 <p class="section-note">DeepSeek humaniser · strength <?= (int) $strength ?>/100 (<?= e(humanise_label((int) $strength)) ?>)</p>
             </div>
             <p class="rewrite-stats">
-                <?= number_format((int) $result['words']) ?> words → <strong><?= number_format($humanisedWords) ?></strong> words
+                <?= number_format((int) $originalResult['words']) ?> words → <strong><?= number_format($humanisedWords) ?></strong> words
                 <?php if ($humanisedChange > 0): ?>(<?= $humanisedChange ?>% shorter)<?php elseif ($humanisedChange < 0): ?>(<?= abs($humanisedChange) ?>% longer)<?php endif; ?>
-                · AI signal <strong><?= (int) $result['score'] ?></strong> → <strong><?= (int) $humanisedResult['score'] ?></strong>
+                · AI signal <strong><?= (int) $originalResult['score'] ?></strong> → <strong><?= (int) $humanisedResult['score'] ?></strong>
             </p>
             <div class="rewrite-text" id="humanised-text"><?= e($humanised['text']) ?></div>
             <div class="rewrite-actions">
-                <form method="post" action="./#results" class="inline-action">
-                    <input type="hidden" name="action" value="analyse">
-                    <input type="hidden" name="mode" value="<?= e($mode) ?>">
-                    <textarea name="text" hidden><?= e($humanised['text']) ?></textarea>
-                    <button class="btn primary small" type="submit">Use this version</button>
-                </form>
                 <button class="btn ghost small" type="button" data-copy-target="humanised-text">Copy rewrite</button>
             </div>
             <?php if ($remainingFindings !== []): ?>
@@ -421,7 +454,7 @@ render_head('Detector', 'detector');
                 The score shown is this page’s checks run on the rewrite, not proof of authorship.
                 The model was told not to invent facts; verify every name, number and citation.
                 A humanised draft is still machine-assisted — disclose it where required.
-                “Use this version” loads the rewrite into the checker; it does not overwrite the original elsewhere.
+                This version is already loaded in the checker above; use “Show original” to go back.
             </p>        </section>
     <?php endif; ?>
 
@@ -431,7 +464,7 @@ render_head('Detector', 'detector');
 
     <?php if ($simplified !== null): ?>
         <?php
-        $originalWords = word_count($text);
+        $originalWords = (int) ($originalResult['words'] ?? word_count($text));
         $newWords = word_count($simplified['text']);
         $change = $originalWords > 0 ? (int) round((1 - $newWords / $originalWords) * 100) : 0;
         ?>
@@ -443,15 +476,12 @@ render_head('Detector', 'detector');
             <p class="rewrite-stats">
                 <?= number_format($originalWords) ?> words → <strong><?= number_format($newWords) ?></strong> words
                 <?php if ($change > 0): ?>(<?= $change ?>% shorter)<?php elseif ($change < 0): ?>(<?= abs($change) ?>% longer)<?php endif; ?>
+                <?php if ($simplifiedResult !== null): ?>
+                    · AI signal <strong><?= (int) $originalResult['score'] ?></strong> → <strong><?= (int) $simplifiedResult['score'] ?></strong>
+                <?php endif; ?>
             </p>
             <div class="rewrite-text" id="simplified-text"><?= e($simplified['text']) ?></div>
             <div class="rewrite-actions">
-                <form method="post" action="./#results" class="inline-action">
-                    <input type="hidden" name="action" value="analyse">
-                    <input type="hidden" name="mode" value="<?= e($mode) ?>">
-                    <textarea name="text" hidden><?= e($simplified['text']) ?></textarea>
-                    <button class="btn primary small" type="submit">Check this version</button>
-                </form>
                 <button class="btn ghost small" type="button" data-copy-target="simplified-text">Copy rewrite</button>
             </div>
             <p class="rewrite-note">

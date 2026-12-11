@@ -63,8 +63,9 @@ The humaniser receives the current findings, so it can target the phrases the
 detector actually flagged. It retries once if the first rewrite does not
 improve the score. A rewrite is only shown if it beats the original; otherwise
 the page says no improvement was found instead of showing a worse version.
-The humanised card also shows the score before and after, the rules that still
-fire, and a **Use this version** button that re-runs the checker on the rewrite.
+Successful rewrites are loaded into the checker automatically, with a banner
+showing the score before and after and a **Show original** link. The result
+page then shows the rewritten text and its remaining highlights.
 
 Both prompts preserve names, numbers, quotations, citations and markup, and
 are told not to invent facts. The humanised card also shows the detector’s

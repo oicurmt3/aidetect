@@ -519,6 +519,22 @@ textarea:focus {
 .humanise-inline output { font-size: .74rem; font-variant-numeric: tabular-nums; min-width: 4.5rem; }
 .humanise-card { border-top-color: var(--cat-teal); }
 
+.rewrite-applied {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .7rem;
+    margin: .8rem 0 0;
+    padding: .65rem .85rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-size: .84rem;
+}
+.rewrite-applied p { margin: 0; }
+.rewrite-applied form { margin: 0; }
 .rewrite-card { margin-bottom: 1rem; border-top: 3px solid var(--accent); }
 .rewrite-stats { margin: -.2rem 0 .7rem; font-size: .84rem; color: var(--muted); }
 .rewrite-text {

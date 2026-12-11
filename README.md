@@ -82,7 +82,8 @@ The admin area can:
 - disable built-in rules and change their weights;
 - add literal words/phrases as a custom rule;
 - add custom PCRE rules;
-- run an **AI rule coach** on any built-in or custom rule: DeepSeek proposes clearer guidance, extra patterns, a weight, positive examples and likely false positives; you review and apply it, and can remove it later;- draft a brand-new rule from a plain-English description with DeepSeek, then review and save it.
+- run an **AI rule coach** on any built-in or custom rule: DeepSeek proposes clearer guidance, extra patterns, a weight, positive examples and likely false positives; you review and apply it, and can remove it later;
+- use the **AI rule builder**: describe a pattern and DeepSeek first decides whether it belongs in an existing rule or is genuinely new. If it overlaps, it routes you to that rule’s coach; otherwise it prefills the new-rule form with a draft you can review;
 
 Admin state lives in `data/settings.json`, denied by `data/.htaccess` and
 git-ignored. No submitted text is stored there. AI improvements are kept

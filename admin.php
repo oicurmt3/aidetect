@@ -114,6 +114,7 @@ if ($isAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && $action !== 'login') {
                 $customRules[] = $custom;
                 $settings['custom_rules'] = $customRules;
                 if (save_settings($settings)) {
+                    unset($_SESSION['admin_draft']);
                     header('Location: admin.php?tab=custom&saved=1');
                     exit;
                 }
@@ -252,47 +253,121 @@ PROMPT;
                 exit;
             }
             $aiError = 'Could not remove the AI improvement.';
+        } elseif ($action === 'use_ai_improvement') {
+            $rule = admin_rule_by_id(post_string('target_rule_id'));
+            $seed = $_SESSION['admin_draft'] ?? null;
+            if ($rule === null || !is_array($seed) || ($rule['category'] ?? '') === 'human') {
+                $aiError = 'That improvement target is not valid.';
+            } else {
+                $patterns = array_values(array_filter(
+                    (array) ($seed['patterns'] ?? []),
+                    static fn ($p): bool => is_string($p) && trim($p) !== '' && @preg_match($p, '') !== false
+                ));
+                if ($patterns === []) {
+                    $aiError = 'The draft had no patterns to add.';
+                } else {
+                    $_SESSION['ai_drafts'][$rule['id']] = [
+                        'summary' => (string) ($seed['summary'] ?? $rule['summary']),
+                        'advice' => (string) ($seed['advice'] ?? $rule['advice']),
+                        'patterns' => $patterns,
+                        'weight' => max(1, min(10, (int) ($seed['weight'] ?? $rule['weight']))),
+                        'examples' => array_values((array) ($seed['examples'] ?? [])),
+                        'false_positives' => array_values((array) ($seed['false_positives'] ?? [])),
+                    ];
+                    unset($_SESSION['admin_draft']);
+                    header('Location: admin.php?tab=ai&rule=' . rawurlencode((string) $rule['id']) . '&draft=1');
+                    exit;
+                }
+            }
         } elseif ($action === 'ai_draft') {
             $description = trim(post_string('description'));
             if ($description === '') {
                 $aiError = 'Describe the pattern you want to detect.';
             } else {
+                $ruleIndex = [];
+                foreach (array_merge($baseRules, $customRules) as $existing) {
+                    if (($existing['category'] ?? '') === 'human') {
+                        continue;
+                    }
+                    $ruleIndex[] = [
+                        'id' => (string) $existing['id'],
+                        'title' => (string) $existing['title'],
+                        'category' => (string) $existing['category'],
+                        'summary' => mb_substr((string) $existing['summary'], 0, 260, 'UTF-8'),
+                    ];
+                }
                 $system = <<<'PROMPT'
-You draft detection rules for an AI-writing detector. Return ONLY valid JSON with this shape:
-{"title":"short title","summary":"one sentence","advice":"what to do","category":"content|language|style|communication|markup|historical|phrases|words|fillers|lexicon|slop","weight":1-10,"patterns":["PCRE regex with ~ delimiters, e.g. ~\\bword\\b~iu"]}
+You are the rule editor for an AI-writing detector. The admin has described a pattern. First decide whether it belongs in an existing rule or is genuinely a new rule.
 
-Rules:
-- Patterns must be valid PHP PCRE with delimiters and flags.
-- Match phrases that are strong signs of AI writing; avoid common everyday words unless paired with a strong context.
-- Do not use lookbehind that requires fixed length unless necessary.
+Return ONLY valid JSON with this shape:
+{
+ "recommendation":"improve" or "new",
+ "target_rule_id":"id of one existing rule when recommendation is improve, otherwise null",
+ "reason":"one short sentence explaining the choice",
+ "title":"short title",
+ "summary":"one sentence",
+ "advice":"what the writer should do",
+ "category":"content|language|style|communication|markup|historical|phrases|words|fillers|lexicon|slop",
+ "weight":1-10,
+ "patterns":["PCRE regex with ~ delimiters"],
+ "examples":["a short positive example"],
+ "false_positives":["a case this might wrongly match"]
+}
+
+How to choose:
+- Prefer "improve" when the description is a variant, example, extension or near-neighbour of an existing rule.
+- Choose "new" only when the mechanism is genuinely different from every existing rule.
+- For "improve", target exactly one existing non-human rule and provide patterns that are ADDITIONS to it. Reuse its category and refine its title/summary/advice only if useful.
+- Never target the human-signals rule.
+- Patterns must be valid PHP PCRE with ~ delimiters and flags.
+- Avoid patterns that match ordinary human prose on their own.
 - No explanation outside the JSON, no markdown fences.
 PROMPT;
-                $reply = deepseek_request($system, $description, 1200, 0.2);
+                $user = "Existing rules:\n" . json_encode($ruleIndex, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\nAdmin description:\n" . $description;
+                $reply = deepseek_request($system, $user, 1800, 0.2);
                 if (!$reply['ok']) {
                     $aiError = $reply['error'];
                 } else {
                     $json = trim($reply['text']);
-                    $start = strpos($json, '{');
-                    $end = strrpos($json, '}');
-                    $decoded = ($start !== false && $end !== false) ? json_decode(substr($json, $start, $end - $start + 1), true) : null;
+                    $first = strpos($json, '{');
+                    $last = strrpos($json, '}');
+                    $decoded = ($first !== false && $last !== false) ? json_decode(substr($json, $first, $last - $first + 1), true) : null;
                     if (!is_array($decoded)) {
                         $aiError = 'DeepSeek returned something that was not valid JSON. Try again.';
                     } else {
-                        $draft = [
-                            'title' => (string) ($decoded['title'] ?? ''),
-                            'summary' => (string) ($decoded['summary'] ?? ''),
-                            'advice' => (string) ($decoded['advice'] ?? ''),
-                            'category' => (string) ($decoded['category'] ?? 'language'),
-                            'weight' => max(1, min(10, (int) ($decoded['weight'] ?? 5))),
-                            'patterns' => array_values(array_filter((array) ($decoded['patterns'] ?? []), 'is_string')),
-                        ];
-                        if (!isset($categories[$draft['category']])) {
-                            $draft['category'] = 'language';
+                        $recommendation = (($decoded['recommendation'] ?? '') === 'improve') ? 'improve' : 'new';
+                        $targetId = trim((string) ($decoded['target_rule_id'] ?? ''));
+                        $targetRule = $targetId !== '' ? admin_rule_by_id($targetId) : null;
+                        if ($recommendation === 'improve' && ($targetRule === null || ($targetRule['category'] ?? '') === 'human')) {
+                            // Never silently target the human-signal rule or a missing id.
+                            $recommendation = 'new';
+                            $targetId = '';
+                            $decoded['reason'] = trim((string) ($decoded['reason'] ?? '')) . ' (AI proposed no valid improvement target; treated as a new rule.)';
                         }
-                        if ($draft['patterns'] === []) {
-                            $aiError = 'The draft had no patterns. Try a more specific description.';
-                            $draft = null;
+                        $candidatePatterns = array_values(array_unique(array_filter(
+                            (array) ($decoded['patterns'] ?? []),
+                            static fn ($p): bool => is_string($p) && trim($p) !== '' && @preg_match($p, '') !== false
+                        )));
+                        $category = (string) ($decoded['category'] ?? 'language');
+                        if (!isset($categories[$category])) {
+                            $category = 'language';
+                        }
+                        if ($candidatePatterns === []) {
+                            $aiError = 'The draft had no valid patterns. Try a more specific description.';
                         } else {
+                            $draft = [
+                                'recommendation' => $recommendation,
+                                'target_rule_id' => $targetId,
+                                'reason' => mb_substr(trim((string) ($decoded['reason'] ?? '')), 0, 500, 'UTF-8'),
+                                'title' => (string) ($decoded['title'] ?? ''),
+                                'summary' => (string) ($decoded['summary'] ?? ''),
+                                'advice' => (string) ($decoded['advice'] ?? ''),
+                                'category' => $category,
+                                'weight' => max(1, min(10, (int) ($decoded['weight'] ?? 5))),
+                                'patterns' => $candidatePatterns,
+                                'examples' => array_slice(array_values(array_filter((array) ($decoded['examples'] ?? []), 'is_string')), 0, 5),
+                                'false_positives' => array_slice(array_values(array_filter((array) ($decoded['false_positives'] ?? []), 'is_string')), 0, 5),
+                            ];
                             $_SESSION['admin_draft'] = $draft;
                             header('Location: admin.php?tab=custom&draft=1');
                             exit;
@@ -507,6 +582,17 @@ render_head('Admin', 'admin');
             </form>
         </section>
     <?php elseif ($tab === 'custom'): ?>
+        <?php
+        $seed = $draft;
+        if ($seed === null && isset($_SESSION['admin_draft']) && is_array($_SESSION['admin_draft'])) {
+            $seed = $_SESSION['admin_draft'];
+        }
+        $seedRecommendation = is_array($seed) ? (string) ($seed['recommendation'] ?? '') : '';
+        $seedTarget = (is_array($seed) && ($seed['target_rule_id'] ?? '') !== '') ? admin_rule_by_id((string) $seed['target_rule_id']) : null;
+        if ($seedTarget !== null && ($seedTarget['category'] ?? '') === 'human') {
+            $seedTarget = null;
+        }
+        ?>
         <section class="panel">
             <h2>Custom rules</h2>
             <?php if ($customRules === []): ?>
@@ -534,6 +620,31 @@ render_head('Admin', 'admin');
             <?php endif; ?>
         </section>
 
+        <?php if ($seedRecommendation !== ''): ?>
+            <section class="panel ai-assessment-panel">
+                <p class="eyebrow">AI assessment</p>
+                <?php if ($seedRecommendation === 'improve' && $seedTarget !== null): ?>
+                    <h2>Improve “<?= e((string) $seedTarget['title']) ?>” instead</h2>
+                    <p><?= e((string) ($seed['reason'] ?? 'This looks like a variation of an existing rule.')) ?></p>
+                    <p class="muted">
+                        DeepSeek suggested <?= count((array) ($seed['patterns'] ?? [])) ?> extra pattern(s) and revised guidance.
+                        Review it in the rule coach before saving.
+                    </p>
+                    <form method="post" class="inline-action">
+                        <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="action" value="use_ai_improvement">
+                        <input type="hidden" name="target_rule_id" value="<?= e((string) $seedTarget['id']) ?>">
+                        <button class="btn primary" type="submit">Review improvement in AI rule coach</button>
+                    </form>
+                    <p class="muted">Or scroll down to create a separate rule anyway.</p>
+                <?php else: ?>
+                    <h2>New rule is appropriate</h2>
+                    <p><?= e((string) ($seed['reason'] ?? 'This pattern is distinct from the existing rules.')) ?></p>
+                    <p class="muted">The form below is prefilled with the AI draft. Review it before saving.</p>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
+
         <section class="panel">
             <h2>Add words or phrases</h2>
             <p>One per line, or comma-separated. They become a literal custom rule (case-insensitive).</p>
@@ -547,18 +658,11 @@ render_head('Admin', 'admin');
         </section>
 
         <section class="panel">
-            <h2>Add a regex rule</h2>
+            <h2><?= $seedRecommendation === 'improve' ? 'Or create a separate rule' : 'Add a regex rule' ?></h2>
             <p>One PCRE per line, with delimiters and flags, e.g. <code>~\bfoo\b~iu</code>. A plain line is treated as a literal phrase.</p>
             <form method="post" class="admin-form">
                 <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="add_custom">
-                <?php
-                $seed = $draft;
-                if ($seed === null && isset($_SESSION['admin_draft']) && is_array($_SESSION['admin_draft'])) {
-                    $seed = $_SESSION['admin_draft'];
-                    unset($_SESSION['admin_draft']);
-                }
-                ?>
                 <div class="admin-grid-2">
                     <div><label for="title">Title</label><input id="title" name="title" value="<?= e((string) ($seed['title'] ?? '')) ?>" required></div>
                     <div>
@@ -692,13 +796,13 @@ render_head('Admin', 'admin');
 
         <section class="panel">
             <h2>AI rule builder</h2>
-            <p>Describe a brand-new pattern in plain English. DeepSeek drafts a title, summary and PCRE patterns; you review and save it on the custom-rules tab.</p>
+            <p>Describe a pattern in plain English. DeepSeek first checks whether it belongs in an existing rule or should be a new one. If it overlaps, you’ll be routed to that rule’s coach; otherwise the new-rule form is prefilled for review.</p>
             <form method="post" class="admin-form">
                 <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="ai_draft">
                 <label for="description">What should the rule catch?</label>
                 <textarea id="description" name="description" rows="5" placeholder="Catch sentences that call a product a game changer alongside a vague promise, e.g. 'This game changer will transform your workflow.'" required></textarea>
-                <button class="btn primary" type="submit">Draft with DeepSeek</button>
+                <button class="btn primary" type="submit">Assess and draft with DeepSeek</button>
             </form>
         </section>
     <?php endif; ?>

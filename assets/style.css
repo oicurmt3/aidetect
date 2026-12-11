@@ -1285,6 +1285,7 @@ textarea:focus {
 .admin-form input[type="text"],
 .admin-form input[type="number"],
 .admin-form input[type="password"],
+.admin-form input[type="file"],
 .admin-form select,
 .admin-form textarea {
     width: 100%;
@@ -1416,6 +1417,13 @@ textarea:focus {
 .ai-current-title { margin: 0 0 .35rem; font-weight: 700; }
 .ai-structural p { margin: .25rem 0; }
 .ai-structural code { font-size: .75rem; }
+
+.import-summary { display: flex; flex-wrap: wrap; gap: 1.6rem; margin: 1rem 0; padding: .8rem 0; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); }
+.import-summary div { display: flex; flex-direction: column; }
+.import-summary strong { font-family: var(--serif); font-size: 1.35rem; }
+.import-summary span { font-size: .72rem; color: var(--faint); }
+.import-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .8rem; }
+.import-actions form { margin: 0; }
 
 .admin-modes { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .admin-modes legend { font-size: .82rem; font-weight: 600; margin-bottom: .3rem; }

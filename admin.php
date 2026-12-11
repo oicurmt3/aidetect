@@ -6,6 +6,7 @@ require __DIR__ . '/inc/detector.php';
 require __DIR__ . '/inc/settings.php';
 require __DIR__ . '/inc/deepseek.php';
 require __DIR__ . '/inc/render.php';
+require __DIR__ . '/inc/admin_import.php';
 
 session_name('aidetect_admin');
 session_set_cookie_params([
@@ -42,6 +43,8 @@ if ($aiRuleId !== '' && $aiRule === null) {
 $aiDraft = ($aiRuleId !== '' && isset($_SESSION['ai_drafts'][$aiRuleId]) && is_array($_SESSION['ai_drafts'][$aiRuleId]))
     ? $_SESSION['ai_drafts'][$aiRuleId]
     : null;
+$importPreview = isset($_SESSION['settings_import']) && is_array($_SESSION['settings_import']) ? $_SESSION['settings_import'] : null;
+$importMeta = isset($_SESSION['settings_import_meta']) && is_array($_SESSION['settings_import_meta']) ? $_SESSION['settings_import_meta'] : [];
 
 if (($_GET['logout'] ?? '') === '1') {
     $_SESSION = [];
@@ -80,6 +83,82 @@ if ($isAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && $action !== 'login') {
                 exit;
             }
             $error = 'Could not write data/settings.json. Check that the data folder is writable.';
+        } elseif ($action === 'export_settings') {
+            $json = json_encode(admin_export_payload(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if (!is_string($json)) {
+                $error = 'Could not build the export file.';
+            } else {
+                header('Content-Type: application/json; charset=utf-8');
+                header('Content-Disposition: attachment; filename="aidetect-settings-' . gmdate('Ymd-His') . '.json"');
+                header('X-Content-Type-Options: nosniff');
+                echo $json;
+                exit;
+            }
+        } elseif ($action === 'preview_import') {
+            $file = $_FILES['import'] ?? null;
+            if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+                $error = 'Choose a valid JSON settings file.';
+            } elseif (($file['size'] ?? 0) > 2 * 1024 * 1024) {
+                $error = 'That file is larger than 2 MB.';
+            } elseif (!is_uploaded_file((string) $file['tmp_name'])) {
+                $error = 'The upload could not be read.';
+            } else {
+                $raw = file_get_contents((string) $file['tmp_name']);
+                $input = is_string($raw) ? json_decode($raw, true, 32) : null;
+                if (!is_array($input)) {
+                    $error = 'That file is not valid JSON.';
+                } else {
+                    $clean = admin_validate_import_settings($input, $baseRules, $categories);
+                    if (is_string($clean)) {
+                        $error = $clean;
+                    } else {
+                        $_SESSION['settings_import'] = $clean;
+                        $_SESSION['settings_import_meta'] = [
+                            'exported_at' => (string) ($input['exported_at'] ?? ''),
+                            'imported_at' => gmdate('c'),
+                        ];
+                        header('Location: admin.php?tab=backup&preview=1');
+                        exit;
+                    }
+                }
+            }
+        } elseif ($action === 'apply_import') {
+            $import = $_SESSION['settings_import'] ?? null;
+            if (!is_array($import)) {
+                $error = 'The import preview expired. Upload the file again.';
+            } else {
+                $mode = post_string('mode') === 'merge' ? 'merge' : 'replace';
+                if ($mode === 'merge') {
+                    $current = load_settings();
+                    $merged = $current;
+                    $merged['rules'] = array_replace((array) ($current['rules'] ?? []), (array) ($import['rules'] ?? []));
+
+                    $byId = [];
+                    foreach ((array) ($current['custom_rules'] ?? []) as $custom) {
+                        if (isset($custom['id'])) {
+                            $byId[(string) $custom['id']] = $custom;
+                        }
+                    }
+                    foreach ((array) ($import['custom_rules'] ?? []) as $custom) {
+                        if (isset($custom['id'])) {
+                            $byId[(string) $custom['id']] = $custom;
+                        }
+                    }
+                    $merged['custom_rules'] = array_values($byId);
+                    $merged['ai_rules'] = array_replace((array) ($current['ai_rules'] ?? []), (array) ($import['ai_rules'] ?? []));
+                    $import = $merged;
+                }
+                if (save_settings($import)) {
+                    unset($_SESSION['settings_import'], $_SESSION['settings_import_meta']);
+                    header('Location: admin.php?tab=backup&saved=1');
+                    exit;
+                }
+                $error = 'Could not write the imported settings. Check that data/settings.json is writable.';
+            }
+        } elseif ($action === 'cancel_import') {
+            unset($_SESSION['settings_import'], $_SESSION['settings_import_meta']);
+            header('Location: admin.php?tab=backup');
+            exit;
         } elseif ($action === 'reset_rules') {
             $settings['rules'] = [];
             if (save_settings($settings)) {
@@ -470,7 +549,7 @@ function admin_custom_from_post(): array|string
     ];
 }
 
-$tab = get_one_of('tab', ['settings', 'rules', 'custom', 'ai'], 'settings');
+$tab = get_one_of('tab', ['settings', 'rules', 'custom', 'ai', 'backup'], 'settings');
 render_head('Admin', 'admin');
 ?>
 <section class="hero compact admin-hero">
@@ -502,7 +581,7 @@ render_head('Admin', 'admin');
 <?php else: ?>
     <div class="admin-toolbar">
         <nav class="tabs" aria-label="Admin sections">
-            <?php foreach (['settings' => 'Settings', 'rules' => 'Rules & weights', 'custom' => 'Custom words & rules', 'ai' => 'AI rule coach'] as $key => $label): ?>
+            <?php foreach (['settings' => 'Settings', 'rules' => 'Rules & weights', 'custom' => 'Custom words & rules', 'ai' => 'AI rule coach', 'backup' => 'Export / import'] as $key => $label): ?>
                 <a href="admin.php?tab=<?= e($key) ?>"<?= $tab === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
             <?php endforeach; ?>
         </nav>
@@ -699,6 +778,80 @@ render_head('Admin', 'admin');
                 <button class="btn primary" type="submit">Save custom rule</button>
             </form>
         </section>
+    <?php elseif ($tab === 'backup'): ?>
+        <section class="panel">
+            <h2>Export settings</h2>
+            <p>Download sensitivity, rule overrides, custom rules and AI improvements as JSON. API keys, the admin password and submitted text are not included.</p>
+            <form method="post" class="inline-action">
+                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="export_settings">
+                <button class="btn primary" type="submit">Download settings JSON</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>Import settings</h2>
+            <p>Choose a settings JSON file. You’ll see a summary and choose whether to replace or merge before anything is written.</p>
+            <form method="post" enctype="multipart/form-data" class="admin-form">
+                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="preview_import">
+                <label for="import-file">Settings file (.json)</label>
+                <input type="file" id="import-file" name="import" accept="application/json,.json" required>
+                <button class="btn primary" type="submit">Preview import</button>
+            </form>
+        </section>
+
+        <?php if ($importPreview !== null): ?>
+            <?php
+            $previewRules = count((array) ($importPreview['rules'] ?? []));
+            $previewCustom = count((array) ($importPreview['custom_rules'] ?? []));
+            $previewAi = count((array) ($importPreview['ai_rules'] ?? []));
+            ?>
+            <section class="panel import-preview">
+                <p class="eyebrow">Import preview</p>
+                <h2>Ready to import</h2>
+                <p class="muted">
+                    <?php if (!empty($importMeta['exported_at'])): ?>Exported <?= e((string) $importMeta['exported_at']) ?>.<?php endif; ?>
+                    Nothing has changed yet.
+                </p>
+                <div class="import-summary">
+                    <div><strong><?= (int) ($importPreview['sensitivity'] ?? 50) ?></strong><span>sensitivity</span></div>
+                    <div><strong><?= $previewRules ?></strong><span>rule overrides</span></div>
+                    <div><strong><?= $previewCustom ?></strong><span>custom rules</span></div>
+                    <div><strong><?= $previewAi ?></strong><span>AI improvements</span></div>
+                </div>
+                <?php if ($previewCustom > 0): ?>
+                    <details class="ai-patterns">
+                        <summary>Custom rules in this file</summary>
+                        <ul class="tight-list">
+                            <?php foreach ((array) ($importPreview['custom_rules'] ?? []) as $custom): ?>
+                                <li><?= e((string) ($custom['title'] ?? 'Untitled')) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </details>
+                <?php endif; ?>
+                <div class="import-actions">
+                    <form method="post" onsubmit="return confirm('Replace all current detection settings with this file?');">
+                        <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="action" value="apply_import">
+                        <input type="hidden" name="mode" value="replace">
+                        <button class="btn primary" type="submit">Replace current settings</button>
+                    </form>
+                    <form method="post" onsubmit="return confirm('Merge this file into the current settings?');">
+                        <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="action" value="apply_import">
+                        <input type="hidden" name="mode" value="merge">
+                        <button class="btn ghost" type="submit">Merge into current settings</button>
+                    </form>
+                    <form method="post">
+                        <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="action" value="cancel_import">
+                        <button class="btn ghost small" type="submit">Cancel</button>
+                    </form>
+                </div>
+                <p class="muted">Merge keeps the current sensitivity, replaces matching entries and appends new custom rules.</p>
+            </section>
+        <?php endif; ?>
     <?php else: ?>
         <section class="panel">
             <h2>AI rule coach</h2>

@@ -98,6 +98,17 @@ instead of an empty pattern box. Structural rules that have no regex list
 detector, evidence and examples instead; AI-added patterns run as an extra
 layer beside the structural check.
 
+### Export and import
+
+**Admin → Export / import** downloads a JSON file containing the sensitivity,
+rule overrides, custom rules and AI improvements. It never contains the
+DeepSeek key, the admin password or submitted text.
+
+Importing shows a preview with counts and custom-rule titles first. You then
+choose **Replace current settings** or **Merge into current settings**;
+nothing changes until you confirm. Merge keeps the current sensitivity and
+replaces matching rule/custom-rule entries.
+
 ## Interactive highlights
 
 On a result page, hover a highlight to see the rule, its advice and any

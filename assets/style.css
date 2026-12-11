@@ -1297,8 +1297,6 @@ textarea:focus {
 .caveat-card h3 { font-family: var(--sans); font-size: .9rem; margin-bottom: .25rem; }
 .caveat-card p { font-size: .82rem; color: var(--muted); margin: 0; }
 
-.attribution { margin-top: 1.4rem; font-size: .78rem; color: var(--faint); }
-
 /* ---------- about ---------- */
 
 .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 1rem; padding-bottom: 2.5rem; align-items: start; }

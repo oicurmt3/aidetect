@@ -400,12 +400,5 @@ foreach ($slopRows as $row) {
             <p>A single em dash means nothing. Ten signs in one paragraph, plus a fabricated citation, is a different matter. Read the text, check the sources.</p>
         </div>
     </div>
-    <p class="attribution">
-        Rule descriptions here are paraphrased for clarity. The source is
-        <a href="<?= e((string) cfg('guide_url')) ?>" rel="noopener"><?= e((string) cfg('guide_title')) ?></a>
-        by Wikipedia contributors, licensed CC BY-SA 4.0, plus the
-        <a href="https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection" rel="noopener">AI slop detection</a> essay.
-        This project is not affiliated with Wikipedia.
-    </p>
 </section>
 <?php render_foot(); ?>

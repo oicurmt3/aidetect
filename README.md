@@ -59,6 +59,13 @@ verbs with plain ones. **Humanise** takes a 0–100 strength:
 - 61–80 strong: restructure most sentences and simplify vocabulary.
 - 81–100 maximum: rewrite substantially in plain prose.
 
+The humaniser receives the current findings, so it can target the phrases the
+detector actually flagged. It retries once if the first rewrite does not
+improve the score. A rewrite is only shown if it beats the original; otherwise
+the page says no improvement was found instead of showing a worse version.
+The humanised card also shows the score before and after, the rules that still
+fire, and a **Use this version** button that re-runs the checker on the rewrite.
+
 Both prompts preserve names, numbers, quotations, citations and markup, and
 are told not to invent facts. The humanised card also shows the detector’s
 score before and after.

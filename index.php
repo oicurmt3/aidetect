@@ -46,6 +46,15 @@ $simplifyAvailable = deepseek_available();
 $uploadedName = '';
 $uploadError = '';
 
+/** A rewrite is only shown if it beats the original on score, then fired rules. */
+function humanise_result_is_better(array $candidate, array $original): bool
+{
+    if ((int) $candidate['score'] !== (int) $original['score']) {
+        return (int) $candidate['score'] < (int) $original['score'];
+    }
+    return (int) $candidate['fired'] < (int) $original['fired'];
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = post_string('action', 20);
     $mode = post_string('mode');
@@ -102,11 +111,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($isHumanise) {
             if (!$simplifyAvailable) {
                 $humaniseError = 'The DeepSeek key is not configured on this server. Add DEEPSEEK_API_KEY or inc/config.local.php.';
+            } elseif ((int) $result['score'] === 0) {
+                $humaniseError = 'This text already scores 0, so there is no AI-style signal for the humaniser to remove.';
             } else {
-                $rewrite = deepseek_humanise($text, $strength);
+                $rewrite = deepseek_humanise($text, $strength, $result['findings']);
                 if ($rewrite['ok']) {
-                    $humanised = $rewrite;
-                    $humanisedResult = analyse_text($humanised['text'], $mode);
+                    $candidateText = trim($rewrite['text']);
+                    if ($candidateText === '' || $candidateText === trim($text)) {
+                        $humaniseError = 'The humaniser returned no change. Try a higher strength.';
+                    } else {
+                        $candidateResult = analyse_text($candidateText, $mode);
+                        $bestText = $candidateText;
+                        $bestResult = $candidateResult;
+                        $bestRewrite = $rewrite;
+
+                        // If the first rewrite is no better, give the model the
+                        // remaining findings and try once more. A worse rewrite
+                        // is never shown as the humanised version.
+                        if (!humanise_result_is_better($candidateResult, $result)) {
+                            $retry = deepseek_humanise($text, $strength, $candidateResult['findings']);
+                            if ($retry['ok']) {
+                                $retryText = trim($retry['text']);
+                                if ($retryText !== '' && $retryText !== trim($text) && $retryText !== $candidateText) {
+                                    $retryResult = analyse_text($retryText, $mode);
+                                    if (humanise_result_is_better($retryResult, $result)
+                                        && humanise_result_is_better($retryResult, $bestResult)) {
+                                        $bestText = $retryText;
+                                        $bestResult = $retryResult;
+                                        $bestRewrite = $retry;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (humanise_result_is_better($bestResult, $result)) {
+                            $bestRewrite['text'] = $bestText;
+                            $humanised = $bestRewrite;
+                            $humanisedResult = $bestResult;
+                        } else {
+                            $humaniseError = 'The humaniser could not improve this text after two attempts. It would have scored '
+                                . (int) $bestResult['score'] . ' against the original ' . (int) $result['score']
+                                . '. Nothing was changed. Try a higher strength, or use AI fix on the individual highlights.';
+                        }
+                    }
                 } else {
                     $humaniseError = $rewrite['error'];
                 }
@@ -334,6 +381,13 @@ render_head('Detector', 'detector');
         <?php
         $humanisedWords = word_count($humanised['text']);
         $humanisedChange = $result['words'] > 0 ? (int) round((1 - $humanisedWords / $result['words']) * 100) : 0;
+        $remainingFindings = [];
+        foreach ($humanisedResult['findings'] as $remainingFinding) {
+            if (empty($remainingFinding['is_human'])) {
+                $remainingFindings[] = (string) $remainingFinding['title'];
+            }
+        }
+        $remainingFindings = array_slice($remainingFindings, 0, 4);
         ?>
         <section class="card rewrite-card humanise-card" id="humanise" aria-labelledby="humanise-title">
             <div class="section-head">
@@ -351,14 +405,23 @@ render_head('Detector', 'detector');
                     <input type="hidden" name="action" value="analyse">
                     <input type="hidden" name="mode" value="<?= e($mode) ?>">
                     <textarea name="text" hidden><?= e($humanised['text']) ?></textarea>
-                    <button class="btn primary small" type="submit">Check this version</button>
+                    <button class="btn primary small" type="submit">Use this version</button>
                 </form>
                 <button class="btn ghost small" type="button" data-copy-target="humanised-text">Copy rewrite</button>
             </div>
+            <?php if ($remainingFindings !== []): ?>
+                <p class="rewrite-note">
+                    <strong>Still flagged in this rewrite:</strong> <?= e(implode('; ', $remainingFindings)) ?>.
+                    The humaniser targets style; citation, markup and structural checks can remain.
+                </p>
+            <?php else: ?>
+                <p class="rewrite-note"><strong>No automated rule now fires on this rewrite.</strong></p>
+            <?php endif; ?>
             <p class="rewrite-note">
                 The score shown is this page’s checks run on the rewrite, not proof of authorship.
                 The model was told not to invent facts; verify every name, number and citation.
                 A humanised draft is still machine-assisted — disclose it where required.
+                “Use this version” loads the rewrite into the checker; it does not overwrite the original elsewhere.
             </p>        </section>
     <?php endif; ?>
 

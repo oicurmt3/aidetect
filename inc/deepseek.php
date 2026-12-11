@@ -223,7 +223,7 @@ function humanise_label(int $strength): string
  *
  * @return array{ok:bool,text:string,error:string,usage:array}
  */
-function deepseek_humanise(string $text, int $strength): array
+function deepseek_humanise(string $text, int $strength, array $findings = []): array
 {
     $config = deepseek_config();
     $limit = max(500, (int) ($config['humanise_max_chars'] ?? $config['max_chars'] ?? 6000));
@@ -242,12 +242,34 @@ function deepseek_humanise(string $text, int $strength): array
         ];
     }
 
+    $issues = [];
+    foreach (array_slice($findings, 0, 12) as $finding) {
+        if (!empty($finding['is_human'])) {
+            continue;
+        }
+        $terms = [];
+        foreach ((array) ($finding['hits'] ?? []) as $hit) {
+            $term = trim((string) ($hit['text'] ?? ''));
+            if ($term !== '') {
+                $terms[$term] = true;
+            }
+        }
+        $line = '- ' . (string) ($finding['title'] ?? 'Flagged pattern');
+        if ($terms !== []) {
+            $line .= ' — currently flagged: ' . implode(', ', array_slice(array_keys($terms), 0, 5));
+        }
+        $issues[] = $line;
+    }
+    $issueBlock = $issues === []
+        ? ''
+        : "\nThe checker currently flags these specific items. Rewrite or remove them where possible, without inventing facts:\n" . implode("\n", $issues) . "\n";
+
     $label = humanise_label($strength);
     $system = <<<PROMPT
 You are a careful human editor. Rewrite the user's text to reduce the AI-style patterns listed below. The strength setting controls how far you go.
 
 Strength: {$strength}/100 ({$label}).
-
+{$issueBlock}
 Always:
 - Preserve every fact, name, number, date, quotation, citation, URL, heading, list marker and wiki/Markdown syntax exactly.
 - Do not invent specific names, numbers, examples, anecdotes or citations to sound human. That is worse than the original.
@@ -266,6 +288,7 @@ Apply more of these as the strength rises:
 - Reduce em dashes, emoji and Markdown artefacts unless they are part of the source.
 - Avoid stacked hedges ("may potentially", "could possibly").
 - At high strength, restructure paragraphs and sentence openings; at low strength, change only the most obvious patterns.
+- Do not simply swap one AI-favoured word for another AI-favoured word. Use the plainest ordinary language.
 
 Strength guidance:
 - 0–20: minimal. Fix the clearest AI words and filler; keep the voice and structure.

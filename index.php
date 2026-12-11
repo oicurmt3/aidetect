@@ -109,18 +109,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($rewrite['ok']) {
                     if (trim($rewrite['text']) === trim($text)) {
                         $simplifyError = 'The simplifier returned no change. Try again, or use AI fix on the individual highlights.';
-                    } else {
-                        $simplified = $rewrite;
+                    } else {                        $simplified = $rewrite;
                         $simplifiedResult = analyse_text($simplified['text'], $mode);
-                        if (!humanise_result_is_better($simplifiedResult, $result)) {
-                            $simplified = null;
-                            $simplifiedResult = null;
-                            $simplifyError = 'The simplifier did not improve this text in the detector, so nothing was changed. Try a different passage or use AI fix on the specific highlights.';
-                        } else {
-                            $text = $simplified['text'];
-                            $result = $simplifiedResult;
-                            $rewriteApplied = 'simplify';
-                        }
+                        $text = $simplified['text'];
+                        $result = $simplifiedResult;
+                        $rewriteApplied = 'simplify';
                     }
                 } else {
                     $simplifyError = $rewrite['error'];
@@ -172,9 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $result = $bestResult;
                             $rewriteApplied = 'humanise';
                         } else {
-                            $humaniseError = 'The humaniser could not improve this text after two attempts. It would have scored '
-                                . (int) $bestResult['score'] . ' against the original ' . (int) $result['score']
-                                . '. Nothing was changed. Try a higher strength, or use AI fix on the individual highlights.';
+                            $humaniseError = 'The rewrite scored the same or worse than your text, so the original was kept. Try a higher humaniser strength, or use AI fix on the individual highlights.';
                         }
                     }
                 } else {

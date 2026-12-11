@@ -951,8 +951,8 @@ textarea:focus {
     padding: 1.6rem 0;
     margin-top: auto;
 }
-.foot-inner { display: flex; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; }
-.site-foot p { margin: 0; font-size: .78rem; color: var(--faint); max-width: 62ch; }
+.foot-inner { display: block; }
+.site-foot p { margin: 0; font-size: .78rem; color: var(--faint); max-width: none; }
 
 /* ---------- rulebook ---------- */
 
@@ -1220,10 +1220,8 @@ textarea:focus {
 .about-grid .card h2 { font-size: 1.35rem; margin-bottom: .6rem; }
 .about-grid .card p, .about-grid .card li { font-size: .9rem; color: var(--muted); }
 
-/* Full-width About cards and footer within the site container. */
+/* Full-width About cards within the site container. */
 .page-about .about-grid { grid-template-columns: 1fr; }
-.page-about .site-foot .foot-inner { display: block; }
-.page-about .site-foot p { max-width: none; }
 .tight-list { margin: .4rem 0 0; padding-left: 1.1rem; display: grid; gap: .3rem; }
 
 .muted { color: var(--muted); }
@@ -1449,7 +1447,6 @@ textarea:focus {
     .how-strip { grid-template-columns: repeat(3, auto); }
     .how-text { grid-column: 1 / -1; text-align: left; }
     .cols-2 { grid-template-columns: 1fr; }
-    .foot-inner { flex-direction: column; gap: .5rem; }
 }
 
 @media (max-width: 560px) {

@@ -377,6 +377,7 @@ render_head('Detector', 'detector');
                 formaction="./#simplify"
                 <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
             >Remove adjectives &amp; simplify verbs</button>
+            <a class="btn ghost" href="./" title="Clear the text and start a new check">Clear / new check</a>
             <div class="samples">
                 <span class="samples-label">Try an example:</span>
                 <?php foreach (sample_choices() as $key => $choice): ?>
@@ -441,6 +442,8 @@ render_head('Detector', 'detector');
             · rulebook v<?= e((string) cfg('rulebook_version', '2.0.0')) ?>
         </p>
     </div>
+
+    <p class="results-new"><a class="btn ghost small" href="./">Start a new check</a></p>
 
     <?php if ($rewriteApplied !== '' && $originalResult !== null): ?>
         <div class="rewrite-applied" role="status">

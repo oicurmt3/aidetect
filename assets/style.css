@@ -533,6 +533,8 @@ textarea:focus {
     background: var(--surface-2);
     font-size: .84rem;
 }
+.results-new { margin: .65rem 0 0; }
+.results-new .btn { text-decoration: none; }
 .rewrite-applied p { margin: 0; }
 .rewrite-applied form { margin: 0; }
 .rewrite-card { margin-bottom: 1rem; border-top: 3px solid var(--accent); }

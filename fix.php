@@ -15,6 +15,80 @@ function fix_error(string $message, int $status = 400): void
     exit;
 }
 
+/** Parse a model reply into unique replacement candidates. */
+function fix_parse_options(string $raw, string $original): array
+{
+    $first = strpos($raw, '{');
+    $last = strrpos($raw, '}');
+    if ($first === false || $last === false) {
+        return [];
+    }
+    $decoded = json_decode(substr($raw, $first, $last - $first + 1), true);
+    if (!is_array($decoded)) {
+        return [];
+    }
+
+    $options = [];
+    foreach (array_merge([$decoded['replacement'] ?? ''], (array) ($decoded['alternatives'] ?? [])) as $candidate) {
+        if (!is_string($candidate)) {
+            continue;
+        }
+        $candidate = trim($candidate);
+        if ($candidate === '' || $candidate === $original || chars($candidate) > 500) {
+            continue;
+        }
+        $options[$candidate] = true;
+    }
+    return array_keys($options);
+}
+
+/** Whether a word is likely an adjective, so a one-word fix stays a word. */
+function fix_is_likely_adjective(string $word): bool
+{
+    $lower = mb_strtolower($word, 'UTF-8');
+    $common = [
+        'robust', 'seamless', 'comprehensive', 'multifaceted', 'nuanced', 'pivotal', 'crucial',
+        'valuable', 'significant', 'innovative', 'effective', 'efficient', 'important', 'essential',
+        'key', 'clear', 'simple', 'complex', 'broad', 'deep', 'strong', 'detailed', 'useful',
+        'helpful', 'major', 'minor', 'various', 'numerous', 'impactful', 'transformative',
+        'sustainable', 'scalable', 'actionable', 'sophisticated', 'dedicated', 'unprecedented',
+        'unparalleled', 'unwavering', 'tailored',
+    ];
+    return in_array($lower, $common, true)
+        || (bool) preg_match('~(?:ous|ful|ive|able|ible|al|ic|less|ary|ly|ed)$~u', $lower);
+}
+
+/** Evaluate candidates against the detector; keep only score improvements. */
+function fix_evaluate_options(array $options, string $text, int $start, int $end, string $mode, array $originalResult, string $original): array
+{
+    $accepted = [];
+    $scores = [];
+    foreach (array_values(array_unique($options)) as $candidate) {
+        // A one-word adjective should not become a multi-word noun phrase.
+        if (fix_is_likely_adjective($original) && count(preg_split('~\s+~u', trim($candidate)) ?: []) > 1) {
+            continue;
+        }
+        $candidateText = mb_substr($text, 0, $start, 'UTF-8') . $candidate . mb_substr($text, $end, null, 'UTF-8');
+        $candidateResult = analyse_text($candidateText, $mode);
+        $score = (int) $candidateResult['score'];
+        $fired = (int) $candidateResult['fired'];
+        $scores[$candidate] = ['score' => $score, 'fired' => $fired];
+
+        if ($score > (int) $originalResult['score']) {
+            continue;
+        }
+        if ($score === (int) $originalResult['score'] && $fired >= (int) $originalResult['fired']) {
+            continue;
+        }
+        $accepted[] = ['text' => $candidate, 'score' => $score, 'fired' => $fired];
+    }
+
+    usort($accepted, static function (array $a, array $b): int {
+        return ($a['score'] <=> $b['score']) ?: ($a['fired'] <=> $b['fired']);
+    });
+    return ['accepted' => $accepted, 'scores' => $scores];
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     fix_error('POST required.', 405);
 }
@@ -24,6 +98,8 @@ $text = str_replace(["\r\n", "\r"], "\n", $text);
 $start = (int) post_string('start');
 $end = (int) post_string('end');
 $ruleTitle = trim(post_string('rule'));
+$ruleAdvice = trim(post_string('advice'));
+$replacementHint = trim(post_string('replacement'));
 $mode = post_string('mode');
 if (!in_array($mode, ['article', 'comment', 'summary'], true)) {
     $mode = 'article';
@@ -45,60 +121,111 @@ if (!deepseek_available()) {
     fix_error('The DeepSeek key is not configured on this server.', 503);
 }
 
+$originalResult = analyse_text($text, $mode);
+if ((int) $originalResult['score'] === 0) {
+    fix_error('This text already scores 0; there is no flagged signal to fix here.', 422);
+}
+
+$flagged = [];
+foreach (array_slice($originalResult['findings'], 0, 6) as $finding) {
+    if (!empty($finding['is_human'])) {
+        continue;
+    }
+    $terms = [];
+    foreach ((array) ($finding['hits'] ?? []) as $hit) {
+        $term = trim((string) ($hit['text'] ?? ''));
+        if ($term !== '') {
+            $terms[$term] = true;
+        }
+    }
+    $line = '- ' . (string) ($finding['title'] ?? 'Flagged pattern');
+    if ($terms !== []) {
+        $line .= ' — ' . implode(', ', array_slice(array_keys($terms), 0, 4));
+    }
+    $flagged[] = $line;
+}
+$flagBlock = $flagged === [] ? '' : "\nCurrent findings:\n" . implode("\n", $flagged) . "\n";
+
+$commonContext = "Full text:\n" . $text
+    . "\n\nSelected fragment:\n" . $fragment
+    . "\n\nCurrent detector score: " . (int) $originalResult['score'] . "/100.\n"
+    . $flagBlock
+    . "\nRule the editor flagged:\n" . ($ruleTitle !== '' ? $ruleTitle : 'AI-style phrasing')
+    . ($ruleAdvice !== '' ? "\nRule advice:\n" . $ruleAdvice : '')
+    . ($replacementHint !== '' ? "\nPlain-language hints already in the rulebook:\n" . $replacementHint : '');
+
 $system = <<<'PROMPT'
-You are a copy editor improving a phrase that an AI-writing detector has already flagged. Return ONLY valid JSON with this shape:
-{"replacement":"a drop-in replacement for the selected fragment","alternatives":["another drop-in replacement","a third option"],"reason":"one short sentence"}
+You are a careful human editor, not a thesaurus. An AI-writing detector has flagged the selected fragment. Your job is to make the whole text score lower while sounding like a person wrote it.
+
+Return ONLY valid JSON with this shape:
+{"replacement":"a drop-in replacement for the selected fragment","alternatives":["another plain option","a third option"],"reason":"one short sentence"}
 
 Rules:
 - The replacement must replace ONLY the selected fragment, not the surrounding sentence or the whole text.
-- It MUST be different from the selected fragment. Do not echo the fragment.
-- Give 1-3 alternatives, each also a drop-in replacement for the same fragment.
+- It MUST be different from the selected fragment. Do not echo it.
+- It should reduce the detector score, not merely swap one AI-favoured word for another.
+- Read the whole sentence and keep the same grammatical role. An adjective must be replaced by an adjective, a verb by a verb, and a noun by a noun. Do not replace an adjective such as "pivotal" with a gerund or noun such as "turning".
+- If the selected fragment is a single adjective, return a single adjective, not a phrase. The result must sound natural in that exact sentence.
+- The result must sound natural in that exact sentence. Prefer the common word a person would actually say, even if a rarer synonym might score slightly lower.
+- Use the plainest everyday wording. Prefer a concrete verb or noun over a decorative synonym.
+- Do not use any of these AI-favoured terms in the replacement unless the fragment is a proper name, title or quotation: delve, tapestry, comprehensive, multifaceted, pivotal, nuanced, robust, seamless, landscape, realm, underscore, foster, leverage, utilize, facilitate, moreover, furthermore, additionally, notably, ultimately, testament, beacon, cornerstone, journey, ecosystem, synergy, holistic, transformative, innovative, cutting-edge, game-changer, "it is important to note".
 - Preserve the exact meaning and every fact, name, number, quotation, citation and URL.
-- Replace inflated words with ordinary ones and simplify the grammar where needed.
 - Do not invent details, examples, names or numbers.
 - Keep the grammatical role of the fragment so the sentence still reads correctly.
-- If the fragment is a proper name, quotation, number or citation that cannot be changed safely, return {"replacement":"","alternatives":[],"reason":"cannot safely change"}.
+- Give 1–3 alternatives, each a drop-in replacement for the same fragment.
+- If no plain replacement is possible, return {"replacement":"","alternatives":[],"reason":"no plain replacement"}.
 - No markdown fences and no explanation outside the JSON.
 PROMPT;
 
-$user = "Full text:\n" . $text . "\n\nSelected fragment:\n" . $fragment . "\n\nRule the editor flagged:\n" . ($ruleTitle !== '' ? $ruleTitle : 'AI-style phrasing');
-
-$reply = deepseek_request($system, $user, 900, 0.7);
+$reply = deepseek_request($system, $commonContext, 900, 0.7);
 if (!$reply['ok']) {
     fix_error($reply['error'], 502);
 }
 
-$raw = trim($reply['text']);
-$first = strpos($raw, '{');
-$last = strrpos($raw, '}');
-$decoded = ($first !== false && $last !== false) ? json_decode(substr($raw, $first, $last - $first + 1), true) : null;
-if (!is_array($decoded)) {
-    fix_error('DeepSeek returned an invalid suggestion. Try again.', 502);
+$original = trim($fragment);
+$options = fix_parse_options(trim($reply['text']), $original);
+$evaluation = fix_evaluate_options($options, $text, $start, $end, $mode, $originalResult, $original);
+$reason = '';
+
+// If the first pass did not produce a score improvement, retry once with the
+// rejected options and their actual detector scores.
+if ($evaluation['accepted'] === []) {
+    $rejectedLines = [];
+    foreach ($evaluation['scores'] as $candidate => $scoreData) {
+        $rejectedLines[] = '- "' . $candidate . '" scored ' . (int) $scoreData['score'] . '/100';
+    }
+    $retryContext = $commonContext
+        . "\n\nFirst attempt did not lower the score"
+        . ($rejectedLines !== [] ? ":\n" . implode("\n", $rejectedLines) : '.')
+        . "\n\nGive different replacements. They must beat " . (int) $originalResult['score'] . "/100 and avoid every rejected phrase.";
+    $retry = deepseek_request($system, $retryContext, 900, 0.75);
+    if ($retry['ok']) {
+        $retryOptions = fix_parse_options(trim($retry['text']), $original);
+        if ($retryOptions !== []) {
+            $retryEvaluation = fix_evaluate_options($retryOptions, $text, $start, $end, $mode, $originalResult, $original);
+            if ($retryEvaluation['accepted'] !== []) {
+                $evaluation = $retryEvaluation;
+                $reason = 'Retried with detector feedback.';
+            }
+        }
+    }
 }
 
-$original = trim($fragment);
-$options = [];
-foreach (array_merge([$decoded['replacement'] ?? ''], (array) ($decoded['alternatives'] ?? [])) as $candidate) {
-    if (!is_string($candidate)) {
-        continue;
-    }
-    $candidate = trim($candidate);
-    if ($candidate === '' || $candidate === $original) {
-        continue;
-    }
-    if (chars($candidate) > 500) {
-        continue;
-    }
-    $options[$candidate] = true;
+if ($evaluation['accepted'] === []) {
+    fix_error('No suggested replacement lowered the detector score. Try a shorter phrase, or edit it manually.', 422);
 }
-$options = array_keys($options);
-if ($options === []) {
-    fix_error('DeepSeek did not find different wording for that phrase. Try selecting a shorter phrase, or edit it manually.', 422);
+
+$best = $evaluation['accepted'][0];
+$alternatives = [];
+foreach (array_slice($evaluation['accepted'], 1) as $accepted) {
+    $alternatives[] = $accepted['text'];
 }
 
 echo json_encode([
     'ok' => true,
-    'suggestion' => $options[0],
-    'alternatives' => array_slice($options, 1, 3),
-    'reason' => (string) ($decoded['reason'] ?? ''),
+    'suggestion' => $best['text'],
+    'alternatives' => array_slice($alternatives, 0, 3),
+    'reason' => $reason !== '' ? $reason : (string) ($reply['text'] !== '' ? 'Plain replacement that lowered the detector score.' : ''),
+    'score_before' => (int) $originalResult['score'],
+    'score_after' => (int) $best['score'],
 ], JSON_UNESCAPED_UNICODE);

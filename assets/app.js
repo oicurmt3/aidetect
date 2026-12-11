@@ -236,6 +236,8 @@
                     start: active.getAttribute('data-start') || '0',
                     end: active.getAttribute('data-end') || '0',
                     rule: active.getAttribute('data-title') || '',
+                    advice: active.getAttribute('data-advice') || '',
+                    replacement: active.getAttribute('data-replacement') || '',
                     mode: popover.getAttribute('data-mode') || 'article'
                 });
                 fetch('fix.php', {
@@ -273,11 +275,14 @@
                             renderPreview();
                             if (altButton) { altButton.hidden = aiAlternatives.length < 2; }
                             if (statusEl) {
+                                var scoreNote = (typeof data.score_before === 'number' && typeof data.score_after === 'number')
+                                    ? ' · detector ' + data.score_before + '→' + data.score_after
+                                    : '';
                                 statusEl.textContent = suggestion === original.trim()
                                     ? 'No change suggested — this phrase may already be plain. Edit it manually if you want.'
                                     : (aiAlternatives.length > 1
-                                        ? 'AI suggestion 1 of ' + aiAlternatives.length + ' — edit it before applying.'
-                                        : 'AI suggestion — edit it before applying.');
+                                        ? 'AI suggestion 1 of ' + aiAlternatives.length + scoreNote + ' — edit it before applying.'
+                                        : 'AI suggestion' + scoreNote + ' — edit it before applying.');
                             }
                         }
                     } else if (statusEl) {

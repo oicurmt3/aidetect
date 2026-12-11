@@ -140,13 +140,16 @@ context, returning a suggestion you can edit first.
 
 ## AI fix endpoint
 
-`fix.php` accepts POST fields `text`, `start`, `end`, `rule`, `mode` and
-returns JSON `{ok, suggestion, alternatives, reason}` or `{ok:false, error}`.
-It only accepts text up to 6,000 characters and a fragment up to 500
-characters. The prompt requires a drop-in replacement different from the
-selected fragment and returns up to three alternatives; the dialog shows a
-Before/After sentence preview and an **Another suggestion** button when more
-than one option is available.
+`fix.php` accepts POST fields `text`, `start`, `end`, `rule`, `advice`,
+`replacement`, `mode` and returns JSON
+`{ok, suggestion, alternatives, reason, score_before, score_after}` or
+`{ok:false, error}`. It only accepts text up to 6,000 characters and a fragment
+up to 500 characters. The prompt is score-aware: it receives the current
+detector score and flagged phrases, requires a drop-in replacement different
+from the selected fragment, and the server rejects any option that does not
+lower the detector score. It retries once with the rejected options and their
+scores. The dialog shows a Before/After sentence preview, the detector change,
+and an **Another suggestion** button when more than one option is available.
 
 ## What it checks
 

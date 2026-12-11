@@ -426,9 +426,32 @@ textarea:focus {
 .upload-field label { font-weight: 600; font-size: .88rem; }
 .upload-field input[type="file"] {
     width: 100%;
-    max-width: 34rem;
+    max-width: 36rem;
+    padding: .38rem .5rem;
+    border: 1px dashed var(--line-strong);
+    border-radius: 9px;
+    background: var(--surface-2);
+    color: var(--faint);
     font: .82rem var(--sans);
-    color: var(--muted);
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+}
+.upload-field input[type="file"]:hover { border-color: var(--accent); background: var(--surface); }
+.upload-field input[type="file"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.upload-field input[type="file"]::file-selector-button,
+.upload-field input[type="file"]::-webkit-file-upload-button {
+    margin: 0 .65rem 0 0;
+    padding: .45rem .8rem;
+    border: 0;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: 600 .8rem var(--sans);
+    cursor: pointer;
+}
+.upload-field input[type="file"]::file-selector-button:hover,
+.upload-field input[type="file"]::-webkit-file-upload-button:hover {
+    filter: brightness(1.08);
 }
 .upload-loaded { margin: .15rem 0 0; font-size: .82rem; color: var(--cat-teal); }
 

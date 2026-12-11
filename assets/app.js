@@ -304,6 +304,22 @@
         });
     });
 
+    // Live "X from Y" counts in the admin rule groups.
+    (function () {
+        document.querySelectorAll('.admin-rule-group').forEach(function (group) {
+            var boxes = group.querySelectorAll('input[type="checkbox"][name^="enabled["]');
+            var output = group.querySelector('[data-rule-count]');
+            if (!output || boxes.length === 0) { return; }
+            function update() {
+                var checked = 0;
+                boxes.forEach(function (box) { if (box.checked) { checked++; } });
+                output.textContent = checked + ' from ' + boxes.length;
+            }
+            boxes.forEach(function (box) { box.addEventListener('change', update); });
+            update();
+        });
+    })();
+
     // After a POST the page lands on #results; move keyboard focus there too.
     var resultsTitle = document.getElementById('results-title');
     if (resultsTitle) {

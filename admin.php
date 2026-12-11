@@ -552,9 +552,16 @@ render_head('Admin', 'admin');
                     if ($rules === []) {
                         continue;
                     }
+                    $enabledCount = 0;
+                    foreach ($rules as $rule) {
+                        $override = $settings['rules'][$rule['id']] ?? [];
+                        if (!isset($override['enabled']) || (bool) $override['enabled']) {
+                            $enabledCount++;
+                        }
+                    }
                     ?>
                     <details class="admin-rule-group"<?= $catId === 'content' ? ' open' : '' ?>>
-                        <summary><span class="dot <?= e(cat_class($catId)) ?>" aria-hidden="true"></span> <?= e($catMeta['label']) ?> <span><?= count($rules) ?></span></summary>
+                        <summary><span class="dot <?= e(cat_class($catId)) ?>" aria-hidden="true"></span> <?= e($catMeta['label']) ?> <span class="rule-count" data-rule-count><?= $enabledCount ?> from <?= count($rules) ?></span></summary>
                         <div class="admin-rule-list">
                             <?php foreach ($rules as $rule): ?>
                                 <?php

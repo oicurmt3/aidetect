@@ -958,7 +958,6 @@ textarea:focus {
 }
 .foot-inner { display: flex; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; }
 .site-foot p { margin: 0; font-size: .78rem; color: var(--faint); max-width: 62ch; }
-.foot-small { white-space: nowrap; }
 
 /* ---------- rulebook ---------- */
 
@@ -1235,7 +1234,6 @@ textarea:focus {
 .page-about .about-grid { grid-template-columns: 1fr; }
 .page-about .site-foot .foot-inner { display: block; }
 .page-about .site-foot p { max-width: none; }
-.page-about .site-foot .foot-small { white-space: normal; margin-top: .4rem; }
 .tight-list { margin: .4rem 0 0; padding-left: 1.1rem; display: grid; gap: .3rem; }
 
 .muted { color: var(--muted); }
@@ -1462,7 +1460,6 @@ textarea:focus {
     .how-text { grid-column: 1 / -1; text-align: left; }
     .cols-2 { grid-template-columns: 1fr; }
     .foot-inner { flex-direction: column; gap: .5rem; }
-    .foot-small { white-space: normal; }
 }
 
 @media (max-width: 560px) {

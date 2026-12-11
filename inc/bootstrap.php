@@ -125,9 +125,9 @@ function render_foot(): void
             a curated AI lexicon, and Simon Hoiberg’s AI Slop list (MIT).
             Related:
             <a href="https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection" rel="noopener">AI slop detection</a>.
-            This tool is not affiliated with Wikipedia.
+            This tool is not affiliated with Wikipedia. Nothing you paste is stored.
+            No account, no database, no tracking.
         </p>
-        <p class="foot-small">Nothing you paste is stored. No account, no database, no tracking.</p>
     </div>
 </footer>
 <script src="<?= e(asset('app.js')) ?>" defer></script>

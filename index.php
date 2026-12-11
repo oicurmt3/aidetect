@@ -683,10 +683,7 @@ render_head('Detector', 'detector');
     <section class="card text-panel" aria-labelledby="text-title">
         <div class="section-head">
             <h3 id="text-title">Highlighted text</h3>
-            <p class="section-note">Click a highlight to edit it, or select any words in the text and choose <strong>Rewrite selection with AI</strong>.</p>
-            <?php if ($simplifyAvailable): ?>
-                <button id="selection-ai-header" class="btn ghost small" type="button">Rewrite selected text</button>
-            <?php endif; ?>
+            <p class="section-note">Hover a highlight for details; click or tap to edit it. AI fix is available for a single phrase.</p>
         </div>
         <div class="legend" aria-hidden="true">
             <?php foreach ($result['categories'] as $cat): ?>
@@ -698,10 +695,6 @@ render_head('Detector', 'detector');
             <summary>Show the marked-up text</summary>
             <?= render_marked_text($text, $result['highlights']) ?>
         </details>
-
-        <?php if ($simplifyAvailable): ?>
-            <button id="selection-ai" class="selection-ai" type="button" hidden>Rewrite selection with AI</button>
-        <?php endif; ?>
 
         <div id="segment-popover" class="segment-popover" hidden data-mode="<?= e($mode) ?>">
             <p class="segment-title" data-segment-title></p>

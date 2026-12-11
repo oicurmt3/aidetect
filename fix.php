@@ -59,7 +59,7 @@ function fix_is_likely_adjective(string $word): bool
 }
 
 /** Evaluate candidates against the detector; keep only score improvements. */
-function fix_evaluate_options(array $options, string $text, int $start, int $end, string $mode, array $originalResult, string $original, bool $allowEqual = false): array
+function fix_evaluate_options(array $options, string $text, int $start, int $end, string $mode, array $originalResult, string $original): array
 {
     $accepted = [];
     $scores = [];
@@ -77,7 +77,7 @@ function fix_evaluate_options(array $options, string $text, int $start, int $end
         if ($score > (int) $originalResult['score']) {
             continue;
         }
-        if (!$allowEqual && $score === (int) $originalResult['score'] && $fired >= (int) $originalResult['fired']) {
+        if ($score === (int) $originalResult['score'] && $fired >= (int) $originalResult['fired']) {
             continue;
         }
         $accepted[] = ['text' => $candidate, 'score' => $score, 'fired' => $fired];
@@ -100,7 +100,6 @@ $end = (int) post_string('end');
 $ruleTitle = trim(post_string('rule'));
 $ruleAdvice = trim(post_string('advice'));
 $replacementHint = trim(post_string('replacement'));
-$selectionMode = post_string('selection') === '1';
 $mode = post_string('mode');
 if (!in_array($mode, ['article', 'comment', 'summary'], true)) {
     $mode = 'article';
@@ -123,7 +122,7 @@ if (!deepseek_available()) {
 }
 
 $originalResult = analyse_text($text, $mode);
-if (!$selectionMode && (int) $originalResult['score'] === 0) {
+if ((int) $originalResult['score'] === 0) {
     fix_error('This text already scores 0; there is no flagged signal to fix here.', 422);
 }
 
@@ -150,7 +149,6 @@ $flagBlock = $flagged === [] ? '' : "\nCurrent findings:\n" . implode("\n", $fla
 $commonContext = "Full text:\n" . $text
     . "\n\nSelected fragment:\n" . $fragment
     . "\n\nCurrent detector score: " . (int) $originalResult['score'] . "/100.\n"
-    . ($selectionMode ? "\nThe user selected this phrase manually; it may not be a detector hit. Rewrite it plainly while keeping the sentence natural.\n" : '')
     . $flagBlock
     . "\nRule the editor flagged:\n" . ($ruleTitle !== '' ? $ruleTitle : 'AI-style phrasing')
     . ($ruleAdvice !== '' ? "\nRule advice:\n" . $ruleAdvice : '')
@@ -186,7 +184,7 @@ if (!$reply['ok']) {
 
 $original = trim($fragment);
 $options = fix_parse_options(trim($reply['text']), $original);
-$evaluation = fix_evaluate_options($options, $text, $start, $end, $mode, $originalResult, $original, $selectionMode);
+$evaluation = fix_evaluate_options($options, $text, $start, $end, $mode, $originalResult, $original);
 $reason = '';
 
 // If the first pass did not produce a score improvement, retry once with the
@@ -204,7 +202,7 @@ if ($evaluation['accepted'] === []) {
     if ($retry['ok']) {
         $retryOptions = fix_parse_options(trim($retry['text']), $original);
         if ($retryOptions !== []) {
-            $retryEvaluation = fix_evaluate_options($retryOptions, $text, $start, $end, $mode, $originalResult, $original, $selectionMode);
+            $retryEvaluation = fix_evaluate_options($retryOptions, $text, $start, $end, $mode, $originalResult, $original);
             if ($retryEvaluation['accepted'] !== []) {
                 $evaluation = $retryEvaluation;
                 $reason = 'Retried with detector feedback.';

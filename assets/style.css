@@ -915,21 +915,6 @@ textarea:focus {
 .marked-text mark.editable-hit:hover,
 .marked-text mark.editable-hit:focus-visible { outline: 2px solid var(--cat); outline-offset: 1px; }
 
-.selection-ai {
-    position: fixed;
-    z-index: 65;
-    padding: .42rem .7rem;
-    border: 1px solid var(--accent);
-    border-radius: 7px;
-    background: var(--accent);
-    color: var(--accent-ink);
-    font: 600 .78rem var(--sans);
-    box-shadow: var(--shadow);
-    cursor: pointer;
-}
-.selection-ai:hover { filter: brightness(1.08); }
-.selection-ai:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
 .segment-popover {
     position: fixed;
     z-index: 60;

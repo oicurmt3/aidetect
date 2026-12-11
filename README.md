@@ -134,11 +134,9 @@ replaces matching rule/custom-rule entries.
 
 On a result page, hover a highlight to see the rule, its advice and any
 suggested replacement. Click or press Enter to open an editor for that exact
-phrase. You can also select **any phrase** in the marked-up text, not only a
-highlight: a floating **Rewrite selection with AI** button opens the same
-Before/After editor. **Apply & re-check** replaces the slice in the text and
-runs the analysis again. **AI fix** asks DeepSeek to rewrite only that fragment
-in context, returning a suggestion you can edit first; the dialog shows the
+phrase. **Apply & re-check** replaces the slice in the text and runs the
+analysis again. **AI fix** asks DeepSeek to rewrite only that fragment in
+context, returning a suggestion you can edit first; the dialog shows the
 detector score and offers alternative suggestions.
 
 ## AI fix endpoint

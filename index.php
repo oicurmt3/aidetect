@@ -509,6 +509,7 @@ render_head('Detector', 'detector');
         <dialog id="segment-dialog" class="segment-dialog" aria-labelledby="segment-dialog-title">
             <h3 id="segment-dialog-title">Edit highlighted phrase</h3>
             <p class="segment-context" data-segment-context></p>
+            <p class="segment-hint">AI fix fills this field with a suggestion. Review or edit it, then click <strong>Apply &amp; re-check</strong>.</p>
             <label for="segment-input">Replacement text</label>
             <textarea id="segment-input" rows="4"></textarea>
             <p class="segment-status" data-segment-status aria-live="polite"></p>

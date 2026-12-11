@@ -171,9 +171,13 @@
         if (aiButton) {
             aiButton.addEventListener('click', function () {
                 if (!active || !mainText) { return; }
-                openDialog(active, active.textContent);
+                var original = active.textContent || '';
+                openDialog(active, original);
                 if (statusEl) { statusEl.textContent = 'Asking DeepSeek for a plain rewrite…'; }
+                dialog.setAttribute('aria-busy', 'true');
                 aiButton.disabled = true;
+                var applyButton = dialog.querySelector('[data-segment-apply]');
+                if (applyButton) { applyButton.disabled = true; }
                 var body = new URLSearchParams({
                     text: mainText.value,
                     start: active.getAttribute('data-start') || '0',
@@ -185,16 +189,34 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: body.toString()
-                }).then(function (res) { return res.json(); }).then(function (data) {
+                }).then(function (res) {
+                    return res.text().then(function (text) {
+                        try { return JSON.parse(text); }
+                        catch (e) { throw new Error('The AI fix service returned an invalid response.'); }
+                    });
+                }).then(function (data) {
                     if (data && data.ok && typeof data.suggestion === 'string') {
-                        input.value = data.suggestion;
-                        if (statusEl) { statusEl.textContent = 'AI suggestion — edit it before applying.'; }
+                        var suggestion = data.suggestion.trim();
+                        if (suggestion === '') {
+                            if (statusEl) { statusEl.textContent = 'DeepSeek returned an empty suggestion. Try again or edit manually.'; }
+                        } else {
+                            input.value = suggestion;
+                            if (statusEl) {
+                                statusEl.textContent = suggestion === original.trim()
+                                    ? 'No change suggested — this phrase may already be plain. Edit it manually if you want.'
+                                    : 'AI suggestion — edit it before applying.';
+                            }
+                        }
                     } else if (statusEl) {
                         statusEl.textContent = (data && data.error) ? data.error : 'No suggestion returned.';
                     }
-                }).catch(function () {
-                    if (statusEl) { statusEl.textContent = 'Could not reach the AI fix service.'; }
-                }).finally(function () { aiButton.disabled = false; });
+                }).catch(function (error) {
+                    if (statusEl) { statusEl.textContent = error && error.message ? error.message : 'Could not reach the AI fix service.'; }
+                }).finally(function () {
+                    aiButton.disabled = false;
+                    dialog.removeAttribute('aria-busy');
+                    if (applyButton) { applyButton.disabled = false; }
+                });
             });
         }
 

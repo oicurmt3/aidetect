@@ -24,6 +24,13 @@ function check(string $label, bool $condition, string $detail = ''): void
     echo "  FAIL $label" . ($detail !== '' ? " — $detail" : '') . "\n";
 }
 
+$audienceKeys = array_map('strval', array_keys(audience_levels()));
+check(
+    'reader levels are 5, 10, 15, 20, Pro and Uni',
+    $audienceKeys === ['5', '10', '15', '20', 'pro', 'uni'],
+    implode(', ', $audienceKeys)
+);
+
 echo "Sample scores\n";
 $expectations = [
     'ai' => [70, 97],

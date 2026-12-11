@@ -37,7 +37,8 @@ reviewed by a person.
   sentence-rhythm chart with a table fallback.
 - Interactive highlighted text: hover for the rule, advice and suggested
   replacement; click to open an editor for that phrase.
-- **Remove adjectives & simplify verbs** and **Humanise** actions using
+- **Remove adjectives & simplify verbs**, **Humanise** and a **reader-level
+  rewrite** with an age/level slider (5, 10, 15, 20, Pro, Uni), all using
   DeepSeek.
 - **AI fix** inside the phrase editor, with a Before/After sentence preview,
   alternatives and the detector score before and after.
@@ -136,6 +137,9 @@ Request handling and rendering are separate:
 - **Humanise** sends the text and current findings to `deepseek_humanise()`,
   retries once if the rewrite is not better, and only shows a rewrite that
   beats the original score/fired-rule count.
+- **Reader-level rewrite** sends the text and the selected target to
+  `deepseek_audience()`; the result is analysed and loaded into the checker with
+  a score comparison. The target is a six-stop slider: 5, 10, 15, 20, Pro, Uni.
 - **AI fix** sends one fragment and its context to `fix.php`; the server
   generates alternatives, evaluates each in the full text, rejects any that do
   not improve the detector result, and returns the best one.

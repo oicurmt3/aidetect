@@ -29,9 +29,10 @@ you need the full picture.
 - **No build step, no framework, no database.**
 - **Rulebook:** 70 automatic rules, 14 manual context checks, version `2.0.0`.
 - **Modes:** article (64 rules), talk comment (61), edit summary (34).
-- **AI:** DeepSeek `deepseek-chat` for simplify, humanise and AI fix.
+- **AI:** DeepSeek `deepseek-chat` for simplify, humanise, reader-level rewrite
+  and AI fix.
 - **Limits:** 60,000 characters / 12,000 words per check; 512 KB text upload;
-  6,000-character AI-fix input.
+  6,000-character AI rewrite/fix input.
 
 ## Conventions used in these docs
 

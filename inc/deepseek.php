@@ -266,6 +266,89 @@ PROMPT;
     return deepseek_request($system, $text, min(8000, max(1200, (int) ceil(chars($text) / 2))), 0.2);
 }
 
+/** Target reader levels for the audience rewrite. */
+function audience_levels(): array
+{
+    return [
+        '5' => [
+            'short' => '5',
+            'title' => 'a 5-year-old',
+            'note' => 'Very simple words and short sentences.',
+        ],
+        '10' => [
+            'short' => '10',
+            'title' => 'a 10-year-old',
+            'note' => 'Simple, direct language for a younger reader.',
+        ],
+        '15' => [
+            'short' => '15',
+            'title' => 'a 15-year-old',
+            'note' => 'Clear teen-level prose without needless jargon.',
+        ],
+        '20' => [
+            'short' => '20',
+            'title' => 'a 20-year-old',
+            'note' => 'Plain adult prose with ordinary vocabulary.',
+        ],
+        'pro' => [
+            'short' => 'Pro',
+            'title' => 'a professional reader',
+            'note' => 'Concise professional prose; precise terms are allowed.',
+        ],
+        'uni' => [
+            'short' => 'Uni',
+            'title' => 'a university-educated reader',
+            'note' => 'Clear academic prose without inflated vocabulary.',
+        ],
+    ];
+}
+
+/** Rewrite text for a target reader level. */
+function deepseek_audience(string $text, string $audience): array
+{
+    $config = deepseek_config();
+    $limit = max(500, (int) ($config['max_chars'] ?? 6000));
+    $text = trim($text);
+    if ($text === '') {
+        return ['ok' => false, 'text' => '', 'error' => 'There is no text to rewrite.', 'usage' => []];
+    }
+    if (chars($text) > $limit) {
+        return [
+            'ok' => false,
+            'text' => '',
+            'error' => 'The reader-level rewrite is limited to ' . number_format($limit) . ' characters. Trim the text and try again.',
+            'usage' => [],
+        ];
+    }
+
+    $levels = audience_levels();
+    if (!isset($levels[$audience])) {
+        return ['ok' => false, 'text' => '', 'error' => 'Choose a reader level first.', 'usage' => []];
+    }
+    $target = $levels[$audience]['title'];
+
+    $system = <<<PROMPT
+You are a careful editor. Rewrite the text so {$target} can read it. The target is a level of reading difficulty, not a licence to change the facts or talk down to the reader.
+
+Rules:
+- Preserve every fact, name, number, date, quotation, citation, URL, heading, list marker and wiki/Markdown syntax exactly.
+- Do not add facts, examples, opinions, commentary or invented explanations.
+- Keep the meaning. If a technical term is necessary, keep it and explain it only in plain words already implied by the text.
+- Use the target level consistently:
+  - 5: very short sentences (aim for about 10 words or fewer), concrete everyday nouns and verbs, no jargon or corporate words. Avoid abstract nouns such as evidence, insight, understanding, overview and behaviour when a concrete wording is possible. Do not make it childish or silly.
+  - 10: short-to-medium sentences (about 18 words or fewer), simple words, concrete examples only when already implied.
+  - 15: clear teenage prose, ordinary vocabulary, no needless formality.
+  - 20: plain adult prose, ordinary vocabulary, no padding.
+  - Pro: concise professional prose for a peer; precise technical terms are allowed but corporate jargon is not.
+  - Uni: clear university-level prose; formal only where useful, no inflated vocabulary.
+- Prefer active, concrete verbs. Remove filler and decorative adjectives where the target level calls for it.
+- Do not replace a word with a different fact or a vague approximation. When in doubt, keep the original meaning.
+- Return only the rewritten text. No preamble, no explanation, no code fences.
+PROMPT;
+
+    return deepseek_request($system, $text, min(8000, max(1200, (int) ceil(chars($text) / 2))), 0.35);
+}
+
 /** Short label for a humaniser strength value. */
 function humanise_label(int $strength): string
 {

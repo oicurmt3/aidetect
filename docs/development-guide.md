@@ -249,7 +249,9 @@ bundle, a server-side key and a timeout. Prompts must:
 The **simplifier** uses the two admin strictness values and may retry with
 leftover descriptive words. The **humaniser** receives findings and retries if
 it does not beat the original. **AI fix** is score-aware and rejects candidates
-that do not improve the detector result.
+that do not improve the detector result. **Reader-level rewrite** uses
+`deepseek_audience()` and the six levels in `audience_levels()` (5, 10, 15, 20,
+Pro, Uni); it is not score-gated because the goal is readability.
 
 Never add a browser-side API key or call DeepSeek directly from JavaScript.
 

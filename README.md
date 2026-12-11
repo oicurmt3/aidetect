@@ -6,9 +6,10 @@ frequency lists. Paste an article, draft, talk comment or edit summary; it
 highlights matches, groups them by category and gives a weighted 0–100
 signal score.
 
-It also has a **Remove adjectives & simplify verbs** button and a
-**Humanise** control with a 0–100 strength slider, both using DeepSeek. The
-API key stays on the server.
+It also has a **Remove adjectives & simplify verbs** button, a **Humanise**
+control with a 0–100 strength slider, and a reader-level rewrite with an
+age/level slider (5, 10, 15, 20, professional or university). All three use
+DeepSeek. The API key stays on the server.
 
 You can paste text or upload a `.txt`, `.md` or `.markdown` file. Uploads are
 read once, never written to disk and analysed through the same rulebook.
@@ -84,14 +85,20 @@ the page says no improvement was found instead of showing a worse version.
 The simplifier is not score-gated: it always applies its result when the text
 changed, because it only promises to remove decorative adjectives and adverbs.
 Its card shows the score and counts of adjectives/adverbs removed and verbs
-simplified, based on the words that changed.
+simplified, based on the words changed.
+
+**Reader-level rewrite** uses a six-stop age/level slider (5, 10, 15, 20, Pro,
+Uni). It asks DeepSeek to keep the facts and citations while matching that
+reading level. The rewritten version is loaded into the checker with a score
+comparison and a copy button.
+
 Successful rewrites are loaded into the checker automatically, with a banner
 showing the score before and after and a **Show original** link. The result
 page then shows the rewritten text and its remaining highlights.
 
-Both prompts preserve names, numbers, quotations, citations and markup, and
-are told not to invent facts. The humanised card also shows the detector’s
-score before and after.
+The simplifier, humaniser and reader-level prompts preserve names, numbers,
+quotations, citations and markup, and are told not to invent facts. The
+humanised card also shows the detector’s score before and after.
 
 A CA bundle ships in `inc/cacert.pem`; PHP on Windows usually has none. On
 the host, the system CA store also works.

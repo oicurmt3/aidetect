@@ -127,7 +127,32 @@ Click **Remove adjectives & simplify verbs**.
 
 Check names, numbers, quotations and citations before using the result.
 
-## 8. Humanise
+## 8. Reader-level rewrite
+
+Use **Make this read like…** with the age/level slider:
+
+| Slider stop | Target |
+| --- | --- |
+| 5 | a 5-year-old |
+| 10 | a 10-year-old |
+| 15 | a 15-year-old |
+| 20 | a 20-year-old |
+| Pro | a professional reader |
+| Uni | a university-educated reader |
+
+Click **Rewrite for this reader**. DeepSeek rewrites for that level while
+preserving facts, quotations, citations and markup. The rewrite is loaded into
+the checker automatically, with:
+
+- a banner naming the target;
+- the original and new AI-signal scores;
+- a reader-level card with the full rewrite and a copy button.
+
+This is a comprehension aid, not a guarantee that a 5-year-old will understand
+it. Check names, numbers and quotations against the original. The same slider
+is available below the result so you can try another level.
+
+## 9. Humanise
 
 Choose a strength with the slider (0–100, step 5), then click **Humanise**.
 
@@ -144,14 +169,14 @@ rewrite does not improve the score. A rewrite is **only shown if it beats the
 original** score, then fired-rule count; otherwise the original is kept and an
 error explains why.
 
-## 9. Upload and reset
+## 10. Upload and reset
 
 - A file replaces pasted text; only plain text/Markdown is accepted.
 - Use **Clear / new check** for a blank form and a new session.
 - **Show original** after a rewrite returns to the pre-rewrite result.
 - **Copy summary** copies a text report to the clipboard.
 
-## 10. Keyboard and accessibility
+## 11. Keyboard and accessibility
 
 - The form uses native labels, fieldsets and buttons.
 - Highlights are focusable and respond to Enter.
@@ -160,7 +185,7 @@ error explains why.
 - Light/dark styling follows the operating system preference.
 - A skip link jumps to the main content.
 
-## 11. What the tool cannot do
+## 12. What the tool cannot do
 
 - It cannot prove AI authorship.
 - It cannot check whether a citation supports a claim.
@@ -172,7 +197,7 @@ error explains why.
 Manual/context checks are listed on the rulebook page for a person to review;
 they do not affect the score.
 
-## 12. Privacy at the point of use
+## 13. Privacy at the point of use
 
 - The checker runs on the server.
 - Pasted text and uploads are not stored.

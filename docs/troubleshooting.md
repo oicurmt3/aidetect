@@ -99,6 +99,18 @@ This is a model behaviour, not a regex bug.
 The simplifier is not score-gated; it applies a changed rewrite even if the
 score does not fall.
 
+## Reader-level rewrite does not appear
+
+- The **Rewrite for this reader** button is disabled when no DeepSeek key is
+  configured.
+- The reader-level action has the same 6,000-character limit as the other AI
+  rewrites. Trim the text if it is longer.
+- If the model returns no change, try another slider level.
+- The slider has six stops: 5, 10, 15, 20, Pro, Uni. The output label updates
+  when you move it; if it does not, hard-refresh the page.
+- The rewrite is not score-gated, so a higher detector score can appear. That
+  is expected for a readability rewrite; check the facts before applying.
+
 ## Humanise says the rewrite was not better
 
 That is intentional. A humanised version is only shown if it beats the original

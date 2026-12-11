@@ -28,8 +28,9 @@ HTML.
 | `text` | yes unless a file is uploaded | Text to analyse |
 | `mode` | no | `article` (default), `comment`, `summary` |
 | `upload` | no | `.txt`, `.md` or `.markdown`, ≤ 512 KB |
-| `action` | no | `simplify`, `humanise`, or omitted/`analyse` |
+| `action` | no | `simplify`, `humanise`, `audience`, or omitted/`analyse` |
 | `strength` | for humanise | 0–100, step 5 |
+| `audience` | for audience | Slider index 0–5: 5, 10, 15, 20, Pro, Uni |
 
 The response is HTML. Errors are rendered in the form; there is no JSON error
 shape for this route.

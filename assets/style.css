@@ -519,6 +519,22 @@ textarea:focus {
 .humanise-inline output { font-size: .74rem; font-variant-numeric: tabular-nums; min-width: 4.5rem; }
 .humanise-card { border-top-color: var(--cat-teal); }
 
+.audience-panel {
+    margin-top: 1rem;
+    padding: .9rem 1rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--cat-blue);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+.audience-head { display: flex; align-items: baseline; justify-content: space-between; gap: .7rem; flex-wrap: wrap; }
+.audience-head label { font-weight: 600; font-size: .9rem; }
+.audience-head output { font-size: .8rem; color: var(--muted); }
+.audience-panel input[type="range"] { width: 100%; margin: .65rem 0 .25rem; accent-color: var(--accent); cursor: pointer; }
+.audience-scale { display: flex; justify-content: space-between; font-size: .72rem; color: var(--faint); font-variant-numeric: tabular-nums; }
+.audience-actions { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-top: .7rem; }
+.audience-panel-result { margin: 1rem 0 0; }
+
 .rewrite-applied {
     display: flex;
     align-items: center;

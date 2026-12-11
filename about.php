@@ -121,17 +121,20 @@ render_head('About', 'about');
     <section class="card">
         <h2>Rewrite and humanise</h2>
         <p>
-            Both tools are DeepSeek calls made by this server, using the key in
-            <code>DEEPSEEK_API_KEY</code> or <code>inc/config.local.php</code>.
-            The key is never sent to the browser.
+            The rewrite tools are DeepSeek calls made by this server, using the
+            key in <code>DEEPSEEK_API_KEY</code> or
+            <code>inc/config.local.php</code>. The key is never sent to the
+            browser.
         </p>
         <p>
             <strong>Simplify</strong> removes decorative adjectives and adverbs
             and replaces inflated verbs with plain ones. <strong>Humanise</strong>
             adds a 0–100 strength slider: low values fix the obvious patterns,
-            high values restructure sentences, vocabulary and rhythm. Both prompts
-            preserve names, numbers, quotations, citations and markup, and neither
-            is allowed to invent facts.
+            high values restructure sentences, vocabulary and rhythm.
+            <strong>Reader level</strong> adds an age/level slider (5, 10, 15,
+            20, Pro, Uni) and rewrites for that reader. The prompts preserve
+            names, numbers, quotations, citations and markup, and none is
+            allowed to invent facts.
         </p>
         <p>
             A model can still change meaning. Read the result against the original

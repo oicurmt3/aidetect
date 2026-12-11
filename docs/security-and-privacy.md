@@ -25,6 +25,7 @@ Text is sent to DeepSeek only when the user presses:
 
 - **Remove adjectives & simplify verbs**
 - **Humanise**
+- **Reader-level rewrite**
 - **AI fix**
 
 The request goes to `https://api.deepseek.com/chat/completions` with the

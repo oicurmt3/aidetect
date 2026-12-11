@@ -404,6 +404,20 @@
         update();
     });
 
+    document.querySelectorAll('[data-audience]').forEach(function (range) {
+        var output = range.parentElement.querySelector('[data-audience-out]');
+        var labels = [];
+        try { labels = JSON.parse(range.getAttribute('data-audience-labels') || '[]'); } catch (e) { labels = []; }
+        var update = function () {
+            var value = Number(range.value) || 0;
+            var label = labels[value] || '';
+            if (output) { output.textContent = label; }
+            range.setAttribute('aria-valuetext', label);
+        };
+        range.addEventListener('input', update);
+        update();
+    });
+
     // Show a busy state on the rewrite submit buttons while DeepSeek works.
     document.querySelectorAll('form').forEach(function (form) {
         var hidden = form.querySelector('input[name="action"][value="simplify"], input[name="action"][value="humanise"]');

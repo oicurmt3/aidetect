@@ -35,6 +35,13 @@ $autoCount = count(array_filter($book['rules'], static fn (array $r): bool => em
 $text = '';
 $mode = 'article';
 $strength = 50;
+$audienceLevels = audience_levels();
+$audienceKeys = array_keys($audienceLevels);
+$audienceIndex = isset($_POST['audience']) ? (int) post_string('audience') : 3;
+if (!isset($audienceKeys[$audienceIndex])) {
+    $audienceIndex = 3;
+}
+$audience = (string) $audienceKeys[$audienceIndex];
 $error = '';
 $result = null;
 $originalResult = null;
@@ -50,6 +57,9 @@ $rewriteApplied = '';
 $simplifyAvailable = deepseek_available();
 $simplifyAdjectiveStrength = setting_simplify_adjectives();
 $simplifyVerbStrength = setting_simplify_verbs();
+$audienceResult = null;
+$audienceError = '';
+$appliedAudience = '';
 $uploadedName = '';
 $uploadError = '';
 
@@ -213,6 +223,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $trimmed = trim($text);
     $isSimplify = $action === 'simplify';
     $isHumanise = $action === 'humanise';
+    $isAudience = $action === 'audience';
 
     if ($uploadError !== '') {
         $error = $uploadError;
@@ -314,6 +325,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 } else {
                     $humaniseError = $rewrite['error'];
+                }
+            }
+        }
+
+        if ($isAudience) {
+            if (!$simplifyAvailable) {
+                $audienceError = 'The DeepSeek key is not configured on this server. Add DEEPSEEK_API_KEY or inc/config.local.php.';
+            } else {
+                $rewrite = deepseek_audience($text, $audience);
+                if ($rewrite['ok']) {
+                    $candidateText = trim($rewrite['text']);
+                    if ($candidateText === '' || $candidateText === trim($text)) {
+                        $audienceError = 'The reader-level rewrite returned no change. Try another level.';
+                    } else {
+                        $audienceResult = analyse_text($candidateText, $mode);
+                        $appliedAudience = $audience;
+                        $text = $candidateText;
+                        $result = $audienceResult;
+                        $rewriteApplied = 'audience';
+                    }
+                } else {
+                    $audienceError = $rewrite['error'];
                 }
             }
         }
@@ -458,8 +491,40 @@ render_head('Detector', 'detector');
                 <p id="humanise-help" class="humanise-help">Higher values rewrite more: vocabulary, rhythm, transitions and structure. Facts and citations are meant to survive; always check them.</p>
             </div>
         </div>
+        <div class="audience-panel" id="audience-panel">
+            <div class="audience-head">
+                <label for="audience">Make this read like…</label>
+                <output for="audience" data-audience-out><?= e($audienceLevels[$audience]['title']) ?></output>
+            </div>
+            <input
+                type="range"
+                id="audience"
+                name="audience"
+                min="0"
+                max="5"
+                step="1"
+                value="<?= (int) $audienceIndex ?>"
+                data-audience
+                data-audience-labels="<?= e(json_encode(array_column($audienceLevels, 'title'), JSON_UNESCAPED_UNICODE)) ?>"
+                aria-describedby="audience-help"
+            >
+            <div class="audience-scale" aria-hidden="true">
+                <span>5</span><span>10</span><span>15</span><span>20</span><span>Pro</span><span>Uni</span>
+            </div>
+            <div class="audience-actions">
+                <button
+                    class="btn primary"
+                    type="submit"
+                    name="action"
+                    value="audience"
+                    formaction="./#audience-panel"
+                    <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
+                >Rewrite for this reader</button>
+                <p id="audience-help" class="humanise-help">Rewrites for the selected reading level. It keeps facts and citations in place; check them before using it.</p>
+            </div>
+        </div>
         <?php if ($simplifyAvailable): ?>
-            <p class="rewrite-hint">Both rewrite buttons use DeepSeek (and spend API tokens) and may change meaning — check facts before using the result.</p>
+            <p class="rewrite-hint">The rewrite buttons use DeepSeek (and spend API tokens) and may change meaning — check facts before using the result.</p>
         <?php else: ?>
             <p class="rewrite-hint">Rewrites are unavailable: no DeepSeek key is configured on this server.</p>
         <?php endif; ?>
@@ -487,7 +552,7 @@ render_head('Detector', 'detector');
     <?php if ($rewriteApplied !== '' && $originalResult !== null): ?>
         <div class="rewrite-applied" role="status">
             <p>
-                <strong>Showing the <?= $rewriteApplied === 'simplify' ? 'simplified' : 'humanised' ?> version.</strong>
+                <strong>Showing the <?= $rewriteApplied === 'simplify' ? 'simplified' : ($rewriteApplied === 'humanise' ? 'humanised' : 'reader-level') ?> version<?= $rewriteApplied === 'audience' && isset($audienceLevels[$appliedAudience]) ? ' for ' . e($audienceLevels[$appliedAudience]['title']) : '' ?>.</strong>
                 Original AI signal <strong><?= (int) $originalResult['score'] ?></strong>
                 → <strong><?= (int) $result['score'] ?></strong>.
             </p>
@@ -547,6 +612,39 @@ render_head('Detector', 'detector');
             <p id="summary-for-copy" class="sr-only"><?= e(report_summary($result)) ?></p>
         </div>
     </div>
+
+    <form method="post" action="./#audience-result-form" class="audience-panel audience-panel-result" id="audience-result-form">
+        <input type="hidden" name="action" value="audience">
+        <input type="hidden" name="mode" value="<?= e($mode) ?>">
+        <textarea name="text" hidden><?= e($text) ?></textarea>
+        <div class="audience-head">
+            <label for="result-audience">Make this read like…</label>
+            <output for="result-audience" data-audience-out><?= e($audienceLevels[$audience]['title']) ?></output>
+        </div>
+        <input
+            type="range"
+            id="result-audience"
+            name="audience"
+            min="0"
+            max="5"
+            step="1"
+            value="<?= (int) $audienceIndex ?>"
+            data-audience
+            data-audience-labels="<?= e(json_encode(array_column($audienceLevels, 'title'), JSON_UNESCAPED_UNICODE)) ?>"
+            aria-describedby="result-audience-help"
+        >
+        <div class="audience-scale" aria-hidden="true">
+            <span>5</span><span>10</span><span>15</span><span>20</span><span>Pro</span><span>Uni</span>
+        </div>
+        <div class="audience-actions">
+            <button class="btn primary" type="submit" <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>>Rewrite for this reader</button>
+            <p id="result-audience-help" class="humanise-help">Try another reading level without leaving the result.</p>
+        </div>
+    </form>
+
+    <?php if ($audienceError !== ''): ?>
+        <p class="alert" id="audience-error" role="alert"><?= e($audienceError) ?></p>
+    <?php endif; ?>
 
     <?php if ($humaniseError !== ''): ?>
         <p class="alert" id="humanise" role="alert"><?= e($humaniseError) ?></p>
@@ -636,6 +734,35 @@ render_head('Detector', 'detector');
             <p class="rewrite-note">
                 This is a machine rewrite and can change meaning. Check names, numbers,
                 quotations and citations against the original before using it.
+            </p>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($audienceResult !== null && $rewriteApplied === 'audience'): ?>
+        <?php
+        $audienceWords = word_count($text);
+        $audienceChange = (int) ($originalResult['words'] ?? 0) > 0
+            ? (int) round((1 - $audienceWords / (int) $originalResult['words']) * 100)
+            : 0;
+        $audienceMeta = $audienceLevels[$appliedAudience] ?? $audienceLevels['20'];
+        ?>
+        <section class="card rewrite-card" id="audience-result" aria-labelledby="audience-title">
+            <div class="section-head">
+                <h3 id="audience-title">Reader-level rewrite</h3>
+                <p class="section-note">DeepSeek rewrite · for <?= e($audienceMeta['title']) ?></p>
+            </div>
+            <p class="rewrite-stats">
+                <?= number_format((int) $originalResult['words']) ?> words → <strong><?= number_format($audienceWords) ?></strong> words
+                <?php if ($audienceChange > 0): ?>(<?= $audienceChange ?>% shorter)<?php elseif ($audienceChange < 0): ?>(<?= abs($audienceChange) ?>% longer)<?php endif; ?>
+                · AI signal <strong><?= (int) $originalResult['score'] ?></strong> → <strong><?= (int) $audienceResult['score'] ?></strong>
+            </p>
+            <div class="rewrite-text" id="audience-text"><?= e($text) ?></div>
+            <div class="rewrite-actions">
+                <button class="btn ghost small" type="button" data-copy-target="audience-text">Copy rewrite</button>
+            </div>
+            <p class="rewrite-note">
+                This is a machine rewrite for a reading level, not a guarantee of comprehension.
+                Check names, numbers, quotations and citations against the original before using it.
             </p>
         </section>
     <?php endif; ?>

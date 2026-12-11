@@ -519,6 +519,7 @@ render_head('Detector', 'detector');
             <textarea id="segment-input" rows="4"></textarea>
             <p class="segment-status" data-segment-status aria-live="polite"></p>
             <div class="segment-dialog-actions">
+                <button class="btn ghost small" type="button" data-segment-alt hidden>Another suggestion</button>
                 <button class="btn ghost small" type="button" data-segment-cancel>Cancel</button>
                 <button class="btn primary small" type="button" data-segment-apply>Apply &amp; re-check</button>
             </div>

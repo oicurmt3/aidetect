@@ -67,6 +67,9 @@
         var hideTimer = null;
         var stale = false;
         var segmentContext = null;
+        var aiAlternatives = [];
+        var aiIndex = 0;
+        var altButton = dialog.querySelector('[data-segment-alt]');
 
         if (mainText) {
             mainText.addEventListener('input', function () {
@@ -176,6 +179,9 @@
             var start = Number(mark.getAttribute('data-start'));
             var end = Number(mark.getAttribute('data-end'));
             segmentContext = sentenceContext(start, end);
+            aiAlternatives = [];
+            aiIndex = 0;
+            if (altButton) { altButton.hidden = true; }
             input.value = suggestion || mark.textContent || '';
             renderPreview();
             if (statusEl) { statusEl.textContent = ''; }
@@ -247,12 +253,31 @@
                         if (suggestion === '') {
                             if (statusEl) { statusEl.textContent = 'DeepSeek returned an empty suggestion. Try again or edit manually.'; }
                         } else {
-                            input.value = suggestion;
+                            var options = [suggestion];
+                            if (Array.isArray(data.alternatives)) {
+                                options = options.concat(data.alternatives);
+                            }
+                            var seen = {};
+                            aiAlternatives = options.filter(function (option) {
+                                if (typeof option !== 'string') { return false; }
+                                option = option.trim();
+                                if (option === '' || option === original.trim() || seen[option]) { return false; }
+                                seen[option] = true;
+                                return true;
+                            });
+                            if (aiAlternatives.length === 0) {
+                                aiAlternatives = [suggestion];
+                            }
+                            aiIndex = 0;
+                            input.value = aiAlternatives[0];
                             renderPreview();
+                            if (altButton) { altButton.hidden = aiAlternatives.length < 2; }
                             if (statusEl) {
                                 statusEl.textContent = suggestion === original.trim()
                                     ? 'No change suggested — this phrase may already be plain. Edit it manually if you want.'
-                                    : 'AI suggestion — edit it before applying.';
+                                    : (aiAlternatives.length > 1
+                                        ? 'AI suggestion 1 of ' + aiAlternatives.length + ' — edit it before applying.'
+                                        : 'AI suggestion — edit it before applying.');
                             }
                         }
                     } else if (statusEl) {
@@ -270,6 +295,18 @@
 
         var cancelButton = dialog.querySelector('[data-segment-cancel]');
         if (cancelButton) { cancelButton.addEventListener('click', closeDialog); }
+
+        if (altButton) {
+            altButton.addEventListener('click', function () {
+                if (aiAlternatives.length < 2) { return; }
+                aiIndex = (aiIndex + 1) % aiAlternatives.length;
+                input.value = aiAlternatives[aiIndex];
+                renderPreview();
+                if (statusEl) {
+                    statusEl.textContent = 'AI suggestion ' + (aiIndex + 1) + ' of ' + aiAlternatives.length + ' — edit it before applying.';
+                }
+            });
+        }
 
         var applyButton = dialog.querySelector('[data-segment-apply]');
         if (applyButton) {

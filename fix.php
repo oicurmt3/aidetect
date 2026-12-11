@@ -46,25 +46,59 @@ if (!deepseek_available()) {
 }
 
 $system = <<<'PROMPT'
-You are a copy editor. Rewrite ONLY the selected fragment of the user's text so it reads more plainly and less like AI-generated writing.
+You are a copy editor improving a phrase that an AI-writing detector has already flagged. Return ONLY valid JSON with this shape:
+{"replacement":"a drop-in replacement for the selected fragment","alternatives":["another drop-in replacement","a third option"],"reason":"one short sentence"}
 
 Rules:
-- Return only the replacement for the selected fragment. Do not return the whole text, a preamble, or quotes around the replacement.
-- Preserve the exact meaning and every fact, name, number, citation and URL.
-- Replace inflated words with ordinary ones and simplify the grammar when needed.
+- The replacement must replace ONLY the selected fragment, not the surrounding sentence or the whole text.
+- It MUST be different from the selected fragment. Do not echo the fragment.
+- Give 1-3 alternatives, each also a drop-in replacement for the same fragment.
+- Preserve the exact meaning and every fact, name, number, quotation, citation and URL.
+- Replace inflated words with ordinary ones and simplify the grammar where needed.
 - Do not invent details, examples, names or numbers.
-- If the fragment is already plain, return it unchanged.
-- Keep it approximately the same length unless shortening is natural.
+- Keep the grammatical role of the fragment so the sentence still reads correctly.
+- If the fragment is a proper name, quotation, number or citation that cannot be changed safely, return {"replacement":"","alternatives":[],"reason":"cannot safely change"}.
+- No markdown fences and no explanation outside the JSON.
 PROMPT;
 
 $user = "Full text:\n" . $text . "\n\nSelected fragment:\n" . $fragment . "\n\nRule the editor flagged:\n" . ($ruleTitle !== '' ? $ruleTitle : 'AI-style phrasing');
 
-$reply = deepseek_request($system, $user, 800, 0.3);
+$reply = deepseek_request($system, $user, 900, 0.7);
 if (!$reply['ok']) {
     fix_error($reply['error'], 502);
 }
 
+$raw = trim($reply['text']);
+$first = strpos($raw, '{');
+$last = strrpos($raw, '}');
+$decoded = ($first !== false && $last !== false) ? json_decode(substr($raw, $first, $last - $first + 1), true) : null;
+if (!is_array($decoded)) {
+    fix_error('DeepSeek returned an invalid suggestion. Try again.', 502);
+}
+
+$original = trim($fragment);
+$options = [];
+foreach (array_merge([$decoded['replacement'] ?? ''], (array) ($decoded['alternatives'] ?? [])) as $candidate) {
+    if (!is_string($candidate)) {
+        continue;
+    }
+    $candidate = trim($candidate);
+    if ($candidate === '' || $candidate === $original) {
+        continue;
+    }
+    if (chars($candidate) > 500) {
+        continue;
+    }
+    $options[$candidate] = true;
+}
+$options = array_keys($options);
+if ($options === []) {
+    fix_error('DeepSeek did not find different wording for that phrase. Try selecting a shorter phrase, or edit it manually.', 422);
+}
+
 echo json_encode([
     'ok' => true,
-    'suggestion' => $reply['text'],
+    'suggestion' => $options[0],
+    'alternatives' => array_slice($options, 1, 3),
+    'reason' => (string) ($decoded['reason'] ?? ''),
 ], JSON_UNESCAPED_UNICODE);

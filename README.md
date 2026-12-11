@@ -129,8 +129,12 @@ context, returning a suggestion you can edit first.
 ## AI fix endpoint
 
 `fix.php` accepts POST fields `text`, `start`, `end`, `rule`, `mode` and
-returns JSON `{ok, suggestion}` or `{ok:false, error}`. It only accepts text
-up to 6,000 characters and a fragment up to 500 characters.
+returns JSON `{ok, suggestion, alternatives, reason}` or `{ok:false, error}`.
+It only accepts text up to 6,000 characters and a fragment up to 500
+characters. The prompt requires a drop-in replacement different from the
+selected fragment and returns up to three alternatives; the dialog shows a
+Before/After sentence preview and an **Another suggestion** button when more
+than one option is available.
 
 ## What it checks
 

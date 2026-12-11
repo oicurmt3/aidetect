@@ -266,7 +266,6 @@
             document.addEventListener('touchend', function () {
                 window.setTimeout(captureSelection, 120);
             });
-            document.addEventListener('scroll', hideSelectionButton, true);
             selectionButton.addEventListener('mousedown', function (event) { event.preventDefault(); });
             selectionButton.addEventListener('click', function () {
                 if (!pendingSelection) { return; }

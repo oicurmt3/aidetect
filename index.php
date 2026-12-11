@@ -683,7 +683,7 @@ render_head('Detector', 'detector');
     <section class="card text-panel" aria-labelledby="text-title">
         <div class="section-head">
             <h3 id="text-title">Highlighted text</h3>
-            <p class="section-note">Hover a highlight for details; click or tap to edit it. AI fix is available for a single phrase.</p>
+            <p class="section-note">Click a highlight to edit it, or select any words in the text and choose <strong>Rewrite selection with AI</strong>.</p>
         </div>
         <div class="legend" aria-hidden="true">
             <?php foreach ($result['categories'] as $cat): ?>

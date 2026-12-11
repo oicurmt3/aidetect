@@ -735,10 +735,31 @@ render_head('Admin', 'admin');
                     </div>
                     <p><?= e((string) $aiRule['summary']) ?></p>
                     <p class="muted"><?= e((string) $aiRule['advice']) ?></p>
-                    <details class="ai-patterns">
-                        <summary>Current patterns (<?= count($patternList) ?>)</summary>
-                        <pre><?= e(implode("\n", $patternList)) ?></pre>
-                    </details>
+                    <?php if ($patternList !== []): ?>
+                        <details class="ai-patterns">
+                            <summary>Current patterns (<?= count($patternList) ?>)</summary>
+                            <pre><?= e(implode("\n", $patternList)) ?></pre>
+                        </details>
+                    <?php else: ?>
+                        <?php $checkName = (string) ($aiRule['check'] ?? ''); ?>
+                        <div class="ai-structural">
+                            <p class="ai-current-title">Current patterns: none — structural check</p>
+                            <p>
+                                This rule does not use a regex list. It is measured directly by
+                                <code><?= e($checkName !== '' ? 'detect_' . $checkName . '()' : 'its native detector') ?></code>.
+                            </p>
+                            <p><strong>What it looks for:</strong> <?= e((string) $aiRule['summary']) ?></p>
+                            <?php if (!empty($aiRule['examples'])): ?>
+                                <p><strong>Examples:</strong></p>
+                                <ul class="tight-list">
+                                    <?php foreach (array_slice((array) $aiRule['examples'], 0, 3) as $example): ?>
+                                        <li><?= e((string) $example) ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                            <p class="muted">AI-added patterns are an extra regex layer on top of this structural check; they do not replace it.</p>
+                        </div>
+                    <?php endif; ?>
                     <form method="post" class="inline-action">
                         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                         <input type="hidden" name="action" value="ai_improve_rule">

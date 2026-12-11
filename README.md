@@ -93,7 +93,10 @@ improvement because it is negative evidence and must stay inverted.
 
 For data-driven rules, the coach reads the real lists — the 15 high-frequency
 words, filler groups, phrase tiers and lexicon — so it shows their patterns
-instead of an empty pattern box.
+instead of an empty pattern box. Structural rules that have no regex list
+(sentence uniformity, heading levels, reference errors and so on) show their
+detector, evidence and examples instead; AI-added patterns run as an extra
+layer beside the structural check.
 
 ## Interactive highlights
 

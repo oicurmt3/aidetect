@@ -1408,6 +1408,17 @@ textarea:focus {
 .ai-applied, .ai-draft-panel { margin-top: 1rem; padding: .9rem; border: 1px dashed var(--line-strong); border-radius: 10px; }
 .ai-note { margin-top: .4rem; padding: .55rem .7rem; border-radius: 8px; background: var(--surface-2); font-size: .8rem; }
 .ai-note ul { margin: .3rem 0 0 1rem; }
+.ai-structural {
+    margin: .6rem 0;
+    padding: .7rem .8rem;
+    border: 1px dashed var(--line-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: .82rem;
+}
+.ai-current-title { margin: 0 0 .35rem; font-weight: 700; }
+.ai-structural p { margin: .25rem 0; }
+.ai-structural code { font-size: .75rem; }
 
 .admin-modes { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .admin-modes legend { font-size: .82rem; font-weight: 600; margin-bottom: .3rem; }

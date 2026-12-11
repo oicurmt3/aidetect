@@ -211,6 +211,9 @@ function rule_effective_label(array $rule, array $patterns): string
         $items = array_filter(ai_phrases(), static fn (array $row): bool => (int) ($row['tier'] ?? 0) === $tier);
         return count($items) . ' phrases / ' . count($patterns) . ' patterns';
     }
+    if ($patterns === []) {
+        return 'structural check';
+    }
     return count($patterns) . ' current pattern(s)';
 }
 
@@ -264,7 +267,9 @@ function rule_effective_patterns(array $rule): array
         }
     } elseif ($check === 'lexicon_phrases' && function_exists('ai_lexicon')) {
         foreach ((ai_lexicon()['phrases'] ?? []) as $item) {
-            if (!empty($item['re'])) {
+            if (is_string($item) && function_exists('phrase_pattern')) {
+                $patterns[] = phrase_pattern($item);
+            } elseif (is_array($item) && !empty($item['re'])) {
                 $patterns[] = (string) $item['re'];
             }
         }

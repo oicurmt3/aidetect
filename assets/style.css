@@ -256,7 +256,7 @@ code {
 
 .hero {
     padding: clamp(2.4rem, 6vw, 4.6rem) 0 2rem;
-    max-width: 850px;
+    max-width: none;
 }
 
 .hero.compact { padding-bottom: 1.2rem; }
@@ -273,15 +273,11 @@ code {
 .hero h1 {
     font-size: clamp(2.3rem, 6vw, 4rem);
     margin-bottom: .55rem;
-    max-width: 14ch;
 }
-
-.hero.compact h1 { max-width: 20ch; }
 
 .lede {
     font-size: clamp(1.06rem, 2vw, 1.22rem);
     color: var(--muted);
-    max-width: 65ch;
     line-height: 1.55;
 }
 
@@ -293,7 +289,6 @@ code {
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     font-size: .95rem;
     color: var(--muted);
-    max-width: 72ch;
 }
 .hero-note strong { color: var(--ink); }
 
@@ -1225,10 +1220,7 @@ textarea:focus {
 .about-grid .card h2 { font-size: 1.35rem; margin-bottom: .6rem; }
 .about-grid .card p, .about-grid .card li { font-size: .9rem; color: var(--muted); }
 
-/* Full-width within the normal site container on the About page. */
-.page-about .hero { max-width: none; }
-.page-about .hero h1,
-.page-about .lede { max-width: none; }
+/* Full-width About cards and footer within the site container. */
 .page-about .about-grid { grid-template-columns: 1fr; }
 .page-about .site-foot .foot-inner { display: block; }
 .page-about .site-foot p { max-width: none; }

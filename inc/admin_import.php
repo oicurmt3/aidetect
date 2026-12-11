@@ -16,6 +16,104 @@ function admin_export_payload(): array
         'version' => 1,
         'exported_at' => gmdate('c'),
         'settings' => load_settings(),
+        'rulebook_snapshot' => admin_rulebook_snapshot(),
+    ];
+}
+
+/**
+ * A complete, read-only snapshot of the effective rulebook.
+ *
+ * Unlike settings.rules (which stores only overrides), this includes every
+ * built-in and custom rule with its current enabled state, weight, guidance,
+ * native patterns and AI-added patterns. Import ignores it and applies only
+ * settings/custom rules, because built-in definitions live in the code.
+ */
+function admin_rulebook_snapshot(): array
+{
+    if (!function_exists('rule_effective_patterns')) {
+        require_once __DIR__ . '/settings.php';
+    }
+
+    $book = require __DIR__ . '/rules.php';
+    $settings = load_settings();
+    $overrides = is_array($settings['rules'] ?? null) ? $settings['rules'] : [];
+    $aiRules = is_array($settings['ai_rules'] ?? null) ? $settings['ai_rules'] : [];
+    $customs = is_array($settings['custom_rules'] ?? null) ? $settings['custom_rules'] : [];
+
+    $rules = [];
+    foreach ($book['rules'] as $rule) {
+        $id = (string) $rule['id'];
+        $override = is_array($overrides[$id] ?? null) ? $overrides[$id] : [];
+        $ai = is_array($aiRules[$id] ?? null) ? $aiRules[$id] : [];
+
+        $weight = isset($override['weight'])
+            ? (int) $override['weight']
+            : (isset($ai['weight']) ? (int) $ai['weight'] : (int) $rule['weight']);
+
+        $aiPatterns = array_values(array_filter(
+            (array) ($ai['patterns'] ?? []),
+            static fn ($p): bool => is_string($p) && trim($p) !== '' && @preg_match($p, '') !== false
+        ));
+
+        $rules[] = [
+            'id' => $id,
+            'title' => (string) $rule['title'],
+            'category' => (string) $rule['category'],
+            'enabled' => !isset($override['enabled']) || (bool) $override['enabled'],
+            'weight' => max(-10, min(10, $weight)),
+            'modes' => array_values((array) ($rule['modes'] ?? [])),
+            'summary' => (string) ($ai['summary'] ?? $rule['summary']),
+            'advice' => (string) ($ai['advice'] ?? $rule['advice']),
+            'source' => (string) ($rule['source'] ?? ''),
+            'check' => (string) ($rule['check'] ?? 'patterns'),
+            'patterns' => rule_effective_patterns($rule),
+            'ai_patterns' => $aiPatterns,
+            'examples' => array_values((array) ($rule['examples'] ?? [])),
+            'custom' => false,
+        ];
+    }
+
+    $used = [];
+    foreach ($customs as $custom) {
+        if (!is_array($custom)) {
+            continue;
+        }
+        $id = (string) ($custom['id'] ?? '');
+        if ($id === '' || isset($used[$id])) {
+            continue;
+        }
+        $used[$id] = true;
+        $ai = is_array($aiRules[$id] ?? null) ? $aiRules[$id] : [];
+        $patterns = array_values(array_filter(
+            (array) ($custom['patterns'] ?? []),
+            static fn ($p): bool => is_string($p) && trim($p) !== '' && @preg_match($p, '') !== false
+        ));
+        $aiPatterns = array_values(array_filter(
+            (array) ($ai['patterns'] ?? []),
+            static fn ($p): bool => is_string($p) && trim($p) !== '' && @preg_match($p, '') !== false
+        ));
+        $rules[] = [
+            'id' => $id,
+            'title' => (string) ($custom['title'] ?? 'Custom rule'),
+            'category' => (string) ($custom['category'] ?? 'language'),
+            'enabled' => !isset($custom['enabled']) || (bool) $custom['enabled'],
+            'weight' => max(1, min(10, (int) ($ai['weight'] ?? $custom['weight'] ?? 5))),
+            'modes' => array_values((array) ($custom['modes'] ?? [])),
+            'summary' => (string) ($ai['summary'] ?? $custom['summary'] ?? ''),
+            'advice' => (string) ($ai['advice'] ?? $custom['advice'] ?? ''),
+            'source' => 'Admin custom rule',
+            'check' => 'patterns',
+            'patterns' => array_values(array_unique($patterns)),
+            'ai_patterns' => array_values(array_unique($aiPatterns)),
+            'examples' => array_values((array) ($custom['examples'] ?? [])),
+            'custom' => true,
+        ];
+    }
+
+    return [
+        'generated_at' => gmdate('c'),
+        'rule_count' => count($rules),
+        'rules' => $rules,
     ];
 }
 

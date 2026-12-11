@@ -104,6 +104,12 @@ layer beside the structural check.
 rule overrides, custom rules and AI improvements. It never contains the
 DeepSeek key, the admin password or submitted text.
 
+The file also includes `rulebook_snapshot`: a complete read-only snapshot of
+every effective rule, including disabled built-ins, current weights, guidance,
+native patterns and AI-added patterns. It is useful for auditing or
+diffing a site. Import ignores the snapshot and applies only the settings and
+custom rules, because the built-in definitions live in the code.
+
 Importing shows a preview with counts and custom-rule titles first. You then
 choose **Replace current settings** or **Merge into current settings**;
 nothing changes until you confirm. Merge keeps the current sensitivity and

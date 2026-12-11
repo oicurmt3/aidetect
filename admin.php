@@ -116,6 +116,7 @@ if ($isAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && $action !== 'login') {
                         $_SESSION['settings_import_meta'] = [
                             'exported_at' => (string) ($input['exported_at'] ?? ''),
                             'imported_at' => gmdate('c'),
+                            'snapshot_rules' => count((array) ($input['rulebook_snapshot']['rules'] ?? [])),
                         ];
                         header('Location: admin.php?tab=backup&preview=1');
                         exit;
@@ -781,7 +782,7 @@ render_head('Admin', 'admin');
     <?php elseif ($tab === 'backup'): ?>
         <section class="panel">
             <h2>Export settings</h2>
-            <p>Download sensitivity, rule overrides, custom rules and AI improvements as JSON. API keys, the admin password and submitted text are not included.</p>
+            <p>Download sensitivity, rule overrides, custom rules, AI improvements and a complete reference snapshot of every rule. API keys, the admin password and submitted text are not included.</p>
             <form method="post" class="inline-action">
                 <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="export_settings">
@@ -814,6 +815,9 @@ render_head('Admin', 'admin');
                     <?php if (!empty($importMeta['exported_at'])): ?>Exported <?= e((string) $importMeta['exported_at']) ?>.<?php endif; ?>
                     Nothing has changed yet.
                 </p>
+                <?php if (!empty($importMeta['snapshot_rules'])): ?>
+                    <p class="muted">Includes a reference snapshot of <?= (int) $importMeta['snapshot_rules'] ?> rules. The snapshot is not imported; only the settings and custom rules above are applied.</p>
+                <?php endif; ?>
                 <div class="import-summary">
                     <div><strong><?= (int) ($importPreview['sensitivity'] ?? 50) ?></strong><span>sensitivity</span></div>
                     <div><strong><?= $previewRules ?></strong><span>rule overrides</span></div>

@@ -7,3 +7,4 @@ inc/config.local.php
 
 data/settings.json
 data/settings.json.tmp
+aidetect-settings-*.json

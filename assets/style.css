@@ -462,6 +462,7 @@ textarea:focus {
 
 .btn.small { padding: .45rem .75rem; font-size: .82rem; }
 .btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.btn.is-busy { pointer-events: none; opacity: .65; }
 .inline-action { display: inline; margin: 0; padding: 0; }
 
 .rewrite-hint { margin: .65rem 0 0; font-size: .78rem; color: var(--faint); }

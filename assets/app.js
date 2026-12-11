@@ -291,10 +291,15 @@
             if (action !== 'simplify' && action !== 'humanise') {
                 return;
             }
-            if (!button || button.disabled) {
+            if (!button || button.disabled || form.getAttribute('data-busy') === '1') {
                 return;
             }
-            button.disabled = true;
+            // Do not set button.disabled here: a disabled submit button is
+            // omitted from the form data, taking its name/value/formaction
+            // with it. The top simplify button relies on that value.
+            form.setAttribute('data-busy', '1');
+            button.setAttribute('aria-disabled', 'true');
+            button.classList.add('is-busy');
             button.textContent = action === 'humanise' ? 'Humanising…' : 'Simplifying…';
         });
     });

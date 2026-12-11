@@ -443,8 +443,6 @@ render_head('Detector', 'detector');
         </p>
     </div>
 
-    <p class="results-new"><a class="btn ghost small" href="./">Start a new check</a></p>
-
     <?php if ($rewriteApplied !== '' && $originalResult !== null): ?>
         <div class="rewrite-applied" role="status">
             <p>

@@ -4,7 +4,8 @@ declare(strict_types=1);
 /**
  * Small JSON settings store for the admin area.
  *
- * It stores only rule overrides, custom rules and the sensitivity value.
+ * It stores only rule overrides, custom rules, the sensitivity value and the
+ * simplifier strictness values.
  * It never stores submitted text. The data folder is denied by .htaccess.
  */
 
@@ -17,6 +18,8 @@ function settings_defaults(): array
 {
     return [
         'sensitivity' => 50,
+        'simplify_adjectives' => 50,
+        'simplify_verbs' => 50,
         'rules' => [],
         'custom_rules' => [],
         'ai_rules' => [],
@@ -45,6 +48,8 @@ function load_settings(): array
 
     $settings = array_replace_recursive($defaults, $decoded);
     $settings['sensitivity'] = max(0, min(100, (int) $settings['sensitivity']));
+    $settings['simplify_adjectives'] = max(0, min(100, (int) ($settings['simplify_adjectives'] ?? 50)));
+    $settings['simplify_verbs'] = max(0, min(100, (int) ($settings['simplify_verbs'] ?? 50)));
     if (!is_array($settings['rules'])) {
         $settings['rules'] = [];
     }
@@ -68,6 +73,8 @@ function save_settings(array $settings): bool
 
     $settings = array_replace_recursive(settings_defaults(), $settings);
     $settings['sensitivity'] = max(0, min(100, (int) $settings['sensitivity']));
+    $settings['simplify_adjectives'] = max(0, min(100, (int) ($settings['simplify_adjectives'] ?? 50)));
+    $settings['simplify_verbs'] = max(0, min(100, (int) ($settings['simplify_verbs'] ?? 50)));
     $json = json_encode($settings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
     if (!is_string($json)) {
         return false;
@@ -92,6 +99,18 @@ function save_settings(array $settings): bool
 function setting_sensitivity(): int
 {
     return (int) (load_settings()['sensitivity'] ?? 50);
+}
+
+/** How aggressively the simplifier removes adjectives/adverbs, 0–100. */
+function setting_simplify_adjectives(): int
+{
+    return max(0, min(100, (int) (load_settings()['simplify_adjectives'] ?? 50)));
+}
+
+/** How aggressively the simplifier rewrites verbs, 0–100. */
+function setting_simplify_verbs(): int
+{
+    return max(0, min(100, (int) (load_settings()['simplify_verbs'] ?? 50)));
 }
 
 /** Merge admin rule overrides and custom rules into the base rulebook. */

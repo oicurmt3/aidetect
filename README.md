@@ -13,9 +13,9 @@ API key stays on the server.
 You can paste text or upload a `.txt`, `.md` or `.markdown` file. Uploads are
 read once, never written to disk and analysed through the same rulebook.
 
-An **admin area** at `/admin.php` controls detection sensitivity, rule
-toggles and weights, custom words/phrases, regex rules and an AI rule
-builder. Analysed text is interactive: hover a highlight for details, click
+An **admin area** at `/admin.php` controls detection sensitivity, simplifier
+strictness for adjective removal and verb simplification, rule toggles and
+weights, custom words/phrases, regex rules and an AI rule builder. Analysed text is interactive: hover a highlight for details, click
 to replace that phrase, or ask DeepSeek to fix just that fragment.
 
 It is deliberately honest about what it is: a reading aid, not a polygraph.
@@ -51,7 +51,10 @@ read from, in order:
 The key is never printed or sent to the browser.
 
 **Simplify** removes decorative adjectives and adverbs and replaces inflated
-verbs with plain ones. **Humanise** takes a 0–100 strength:
+verbs with plain ones. Two admin sliders control how aggressive the AI is at
+removing adjectives/adverbs and at simplifying verbs (0–100, default 50 each).
+These guide the model rather than acting as a hard filter.
+**Humanise** takes a 0–100 strength:
 
 - 0–20 minimal: fix the clearest AI words and filler.
 - 21–40 light: also remove transitions and triads.
@@ -116,8 +119,8 @@ layer beside the structural check.
 ### Export and import
 
 **Admin → Export / import** downloads a JSON file containing the sensitivity,
-rule overrides, custom rules and AI improvements. It never contains the
-DeepSeek key, the admin password or submitted text.
+simplifier strictness, rule overrides, custom rules and AI improvements. It
+never contains the DeepSeek key, the admin password or submitted text.
 
 The file also includes `rulebook_snapshot`: a complete read-only snapshot of
 every effective rule, including disabled built-ins, current weights, guidance,
@@ -128,7 +131,7 @@ custom rules, because the built-in definitions live in the code.
 Importing shows a preview with counts and custom-rule titles first. You then
 choose **Replace current settings** or **Merge into current settings**;
 nothing changes until you confirm. Merge keeps the current sensitivity and
-replaces matching rule/custom-rule entries.
+simplifier strictness and replaces matching rule/custom-rule entries.
 
 ## Interactive highlights
 
@@ -244,9 +247,9 @@ inc/.htaccess          denies direct access to includes
 The pasted text is checked in memory and discarded when the request ends.
 Nothing is written to disk or a database.
 
-Admin settings store only rule overrides and custom rule definitions in
-`data/settings.json`, never submitted text. Admin login uses a session cookie;
-the public checker does not.
+Admin settings store only detection/simplifier settings, rule overrides and
+custom rule definitions in `data/settings.json`, never submitted text. Admin
+login uses a session cookie; the public checker does not.
 
 If you press a rewrite, humanise or AI-fix button, that text is sent to
 DeepSeek for that one request. It is not stored here. There are no analytics

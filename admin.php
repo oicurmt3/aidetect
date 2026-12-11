@@ -83,6 +83,14 @@ if ($isAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && $action !== 'login') {
                 exit;
             }
             $error = 'Could not write data/settings.json. Check that the data folder is writable.';
+        } elseif ($action === 'save_simplify_settings') {
+            $settings['simplify_adjectives'] = max(0, min(100, (int) post_string('simplify_adjectives')));
+            $settings['simplify_verbs'] = max(0, min(100, (int) post_string('simplify_verbs')));
+            if (save_settings($settings)) {
+                header('Location: admin.php?tab=settings&saved=1');
+                exit;
+            }
+            $error = 'Could not write data/settings.json. Check that the data folder is writable.';
         } elseif ($action === 'export_settings') {
             $json = json_encode(admin_export_payload(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if (!is_string($json)) {
@@ -611,6 +619,26 @@ render_head('Admin', 'admin');
                 <div><strong><?= count($customRules) ?></strong><span>custom rules</span></div>
                 <div><strong><?= count($settings['ai_rules'] ?? []) ?></strong><span>AI improvements</span></div>
             </div>
+        </section>
+
+        <section class="panel">
+            <h2>Simplifier strictness</h2>
+            <p>Controls the AI simplifier. Higher values remove more adjectives/adverbs and rewrite more verbs. Default is 50 for both. This guides the AI; it is not a hard filter.</p>
+            <form method="post" class="admin-form">
+                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="save_simplify_settings">
+                <label for="simplify-adjectives">Remove adjectives &amp; adverbs</label>
+                <div class="admin-range">
+                    <input type="range" id="simplify-adjectives" name="simplify_adjectives" min="0" max="100" step="5" value="<?= (int) ($settings['simplify_adjectives'] ?? 50) ?>" data-strength>
+                    <output data-strength-out><?= (int) ($settings['simplify_adjectives'] ?? 50) ?>/100</output>
+                </div>
+                <label for="simplify-verbs">Simplify verbs</label>
+                <div class="admin-range">
+                    <input type="range" id="simplify-verbs" name="simplify_verbs" min="0" max="100" step="5" value="<?= (int) ($settings['simplify_verbs'] ?? 50) ?>" data-strength>
+                    <output data-strength-out><?= (int) ($settings['simplify_verbs'] ?? 50) ?>/100</output>
+                </div>
+                <button class="btn primary" type="submit">Save simplifier settings</button>
+            </form>
         </section>
     <?php elseif ($tab === 'rules'): ?>
         <section class="panel">

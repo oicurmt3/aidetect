@@ -48,6 +48,8 @@ $humaniseError = '';
 $humanisedResult = null;
 $rewriteApplied = '';
 $simplifyAvailable = deepseek_available();
+$simplifyAdjectiveStrength = setting_simplify_adjectives();
+$simplifyVerbStrength = setting_simplify_verbs();
 $uploadedName = '';
 $uploadError = '';
 
@@ -60,7 +62,30 @@ function humanise_result_is_better(array $candidate, array $original): bool
     return (int) $candidate['fired'] < (int) $original['fired'];
 }
 
-/** Word-level difference, so the simplifier can show what it actually changed. */
+/** Approximate list of descriptive words still present in a text. */
+function likely_descriptive_words(string $text): array
+{
+    $common = [
+        'robust', 'seamless', 'comprehensive', 'multifaceted', 'nuanced', 'pivotal', 'crucial',
+        'valuable', 'significant', 'innovative', 'effective', 'efficient', 'important', 'essential',
+        'key', 'clear', 'simple', 'complex', 'broad', 'deep', 'strong', 'detailed', 'useful',
+        'helpful', 'major', 'minor', 'various', 'numerous', 'impactful', 'transformative',
+        'sustainable', 'scalable', 'actionable', 'sophisticated', 'dedicated', 'unprecedented',
+        'unparalleled', 'unwavering', 'tailored', 'indelible', 'profound', 'vibrant', 'rich',
+        'insightful', 'meticulous',
+    ];
+    preg_match_all('~[\p{L}][\p{L}\'’\-]*~u', $text, $matches);
+    $found = [];
+    foreach ($matches[0] ?? [] as $word) {
+        $lower = mb_strtolower((string) $word, 'UTF-8');
+        if (in_array($lower, $common, true)
+            || preg_match('~(?:ous|ful|ive|able|ible|al|ic|less|ary|ly|ed)$~u', $lower)) {
+            $found[$lower] = true;
+        }
+    }
+    return array_keys($found);
+}
+
 function text_word_changes(string $before, string $after): array
 {
     $pattern = '~[\p{L}\p{N}][\p{L}\p{N}\'’\-]*~u';
@@ -206,12 +231,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$simplifyAvailable) {
                 $simplifyError = 'The DeepSeek key is not configured on this server. Add DEEPSEEK_API_KEY or inc/config.local.php.';
             } else {
-                $rewrite = deepseek_simplify($text);
+                $rewrite = deepseek_simplify($text, [], $simplifyAdjectiveStrength, $simplifyVerbStrength);
                 if ($rewrite['ok']) {
                     if (trim($rewrite['text']) === trim($text)) {
                         $simplifyError = 'The simplifier returned no change. Try again, or use AI fix on the individual highlights.';
                     } else {
                         $simplified = $rewrite;
+                        $remainingDescriptive = array_values(array_intersect(
+                            likely_descriptive_words($text),
+                            likely_descriptive_words($simplified['text'])
+                        ));
+                        if ($remainingDescriptive !== [] && $simplifyAdjectiveStrength >= 40) {
+                            $retry = deepseek_simplify($text, $remainingDescriptive, $simplifyAdjectiveStrength, $simplifyVerbStrength);
+                            if ($retry['ok'] && trim($retry['text']) !== trim($text) && trim($retry['text']) !== trim($simplified['text'])) {
+                                $retryRemaining = array_values(array_intersect(
+                                    likely_descriptive_words($text),
+                                    likely_descriptive_words($retry['text'])
+                                ));
+                                if (count($retryRemaining) < count($remainingDescriptive)) {
+                                    $simplified = $retry;
+                                }
+                            }
+                        }
                         $simplifiedResult = analyse_text($simplified['text'], $mode);
                         $simplifyChanges = text_word_changes($text, $simplified['text']);
                         $text = $simplified['text'];
@@ -585,6 +626,7 @@ render_head('Detector', 'detector');
                         <p class="muted">No adjective, adverb or verb change detected; other words, punctuation or casing may differ.</p>
                     <?php endif; ?>
                     <p class="field-help">Counted from the changed words; this is not a full grammatical parser.</p>
+                    <p class="field-help">Admin strictness: adjectives/adverbs <?= (int) $simplifyAdjectiveStrength ?>/100, verbs <?= (int) $simplifyVerbStrength ?>/100.</p>
                 </div>
             <?php endif; ?>
             <div class="rewrite-text" id="simplified-text"><?= e($simplified['text']) ?></div>

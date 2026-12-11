@@ -160,12 +160,48 @@ function deepseek_clean_output(string $content): string
     return trim($content);
 }
 
+/** Guidance text for the adjective/adverb strictness setting. */
+function simplify_adjective_guidance(int $strength): string
+{
+    if ($strength <= 20) {
+        return 'Do not remove adjectives or adverbs. Leave every one in place and only adjust grammar if necessary.';
+    }
+    if ($strength <= 40) {
+        return 'Remove clearly decorative or evaluative adjectives and adverbs; keep factual, technical and natural descriptive words.';
+    }
+    if ($strength <= 60) {
+        return 'Remove most decorative or evaluative adjectives and adverbs. Keep only words needed for factual meaning, names or technical terms.';
+    }
+    if ($strength <= 80) {
+        return 'Remove nearly every decorative or evaluative adjective and adverb. Rewrite the noun phrase plainly when removing one would leave awkward grammar.';
+    }
+    return 'Be maximally aggressive: remove essentially every adjective and adverb that is not required for factual meaning, a proper name, a legal/technical term or a quotation. Rewrite sentences as needed to keep them grammatical.';
+}
+
+/** Guidance text for the verb strictness setting. */
+function simplify_verb_guidance(int $strength): string
+{
+    if ($strength <= 20) {
+        return 'Replace only the most inflated business verbs; leave ordinary verbs alone.';
+    }
+    if ($strength <= 40) {
+        return 'Replace clearly inflated or formal verbs with ordinary ones; keep natural verbs.';
+    }
+    if ($strength <= 60) {
+        return 'Replace most inflated verbs with plain ones, and simplify formal verb phrases where the meaning stays the same.';
+    }
+    if ($strength <= 80) {
+        return 'Rewrite most verbs and verb phrases in the plainest form that keeps the meaning. Prefer concrete everyday verbs.';
+    }
+    return 'Be maximally aggressive: rewrite nearly every verb or verb phrase into the plainest everyday verb that preserves the meaning, including ordinary formal verbs.';
+}
+
 /**
  * Strip decorative adjectives/adverbs and simplify verbs.
  *
  * @return array{ok:bool,text:string,error:string,usage:array}
  */
-function deepseek_simplify(string $text): array
+function deepseek_simplify(string $text, array $remainingDescriptive = [], int $adjectiveStrength = 50, int $verbStrength = 50): array
 {
     $config = deepseek_config();
     $limit = max(500, (int) ($config['max_chars'] ?? 6000));
@@ -182,19 +218,49 @@ function deepseek_simplify(string $text): array
         ];
     }
 
-    $system = <<<'PROMPT'
-You are a strict copy editor. Rewrite the user's text to remove decorative adjectives and adverbs and to simplify verbs.
+    $adjectiveStrength = max(0, min(100, $adjectiveStrength));
+    $verbStrength = max(0, min(100, $verbStrength));
+    $adjectiveRule = simplify_adjective_guidance($adjectiveStrength);
+    $verbRule = simplify_verb_guidance($verbStrength);
+
+    $feedback = '';
+    if ($remainingDescriptive !== []) {
+        $feedback = "\nA previous pass left these descriptive words in place: "
+            . implode(', ', array_slice($remainingDescriptive, 0, 30))
+            . ". Remove them or rewrite the noun phrase plainly unless one is factually required.\n";
+    }
+
+    $adjectiveExamples = $adjectiveStrength <= 20
+        ? '- At this low setting, preserve every adjective and adverb. Do not delete one to shorten the sentence.'
+        : '- Remove words that only add emphasis, evaluation or decoration, such as indelible, valuable, pivotal, comprehensive, nuanced, robust, significant, crucial, important, seamless, insightful, transformative, meticulous, vibrant, rich, profound and unwavering.';
+    $adjectiveDeleteRule = $adjectiveStrength <= 20
+        ? '- Keep every adjective and adverb, including decorative ones. Do not remove them to make the prose shorter.'
+        : '- Do not keep a word merely because it sounds natural. If an adjective is not needed for factual meaning, delete it or rewrite the noun phrase plainly.';
+    $adjectiveKeepRule = $adjectiveStrength <= 20
+        ? '- Preserve ordinary descriptive adjectives and adverbs as written, as well as proper names, technical terms and quotations.'
+        : '- Keep only adjectives/adverbs that are factually required (for example "electric" in "electric car") or part of a proper name, legal/technical term, or quotation.';
+    $verbExamples = $verbStrength <= 20
+        ? '- At this low setting, leave ordinary verbs alone. Replace only a clearly inflated verb such as utilize→use or facilitate→help.'
+        : '- Replace inflated verbs with plain ones: utilize→use, facilitate→help, endeavor→try, leverage→use, elucidate→explain, foster→encourage, demonstrate→show, provide→give, underscore→show.';
+
+    $system = <<<PROMPT
+You are a copy editor. Rewrite the user's text according to the two strictness settings below. The settings are independent: do not make the adjective pass more aggressive just because the verb setting is high, or vice versa.
 
 Rules:
 - Preserve every fact, name, number, date, quotation, citation, URL, heading, list marker and wiki/Markdown syntax exactly.
 - Do not add facts, opinions, examples or commentary.
 - Keep the original language, paragraph breaks and approximate length.
-- Remove evaluative or ornamental adjectives and adverbs. Keep adjectives and adverbs that are part of a proper name, a legal/technical term, or a factual classification.
-- Replace inflated verbs with plain ones: utilize→use, facilitate→help, endeavor→try, leverage→use, elucidate→explain, foster→encourage, demonstrate→show, provide→give.
+- Adjective/adverb strictness: {$adjectiveStrength}/100. {$adjectiveRule}
+{$adjectiveExamples}
+{$adjectiveDeleteRule}
+{$adjectiveKeepRule}
+- Do not replace a removed adjective with another fancy synonym. Delete it or use a plain noun.
+- Verb strictness: {$verbStrength}/100. {$verbRule}
+{$verbExamples}
 - Use the plainest verb that keeps the meaning.
 - If a sentence becomes awkward, rewrite it plainly, but do not add meaning.
-- If the text is already plain, return it unchanged.
 - Return only the rewritten text. No preamble, no explanation, no code fences.
+{$feedback}
 PROMPT;
 
     return deepseek_request($system, $text, min(8000, max(1200, (int) ceil(chars($text) / 2))), 0.2);

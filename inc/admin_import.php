@@ -4,8 +4,8 @@ declare(strict_types=1);
 /**
  * Export/import helpers for the admin area.
  *
- * The file contains detection settings only: sensitivity, rule overrides,
- * custom rules and AI improvements. It never contains API keys or the admin
+ * The file contains detection settings only: sensitivity, simplifier
+ * strictness, rule overrides, custom rules and AI improvements. It never contains API keys or the admin
  * password, and it never contains submitted text.
  */
 
@@ -144,6 +144,8 @@ function admin_validate_import_settings(array $input, array $baseRules, array $c
 
     $out = [
         'sensitivity' => max(0, min(100, (int) ($raw['sensitivity'] ?? 50))),
+        'simplify_adjectives' => max(0, min(100, (int) ($raw['simplify_adjectives'] ?? 50))),
+        'simplify_verbs' => max(0, min(100, (int) ($raw['simplify_verbs'] ?? 50))),
         'rules' => [],
         'custom_rules' => [],
         'ai_rules' => [],

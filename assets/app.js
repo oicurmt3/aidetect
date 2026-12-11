@@ -64,6 +64,7 @@
         var mainText = document.getElementById('text');
         var form = document.getElementById('check-form');
         var selectionButton = document.getElementById('selection-ai');
+        var selectionHeader = document.getElementById('selection-ai-header');
         var active = null;
         var hideTimer = null;
         var stale = false;
@@ -72,6 +73,7 @@
         var aiIndex = 0;
         var altButton = dialog.querySelector('[data-segment-alt]');
         var pendingSelection = null;
+        var markOpenTimer = null;
 
         if (mainText) {
             mainText.addEventListener('input', function () {
@@ -283,12 +285,30 @@
             });
         }
 
+        if (selectionHeader && selectionButton) {
+            selectionHeader.addEventListener('mousedown', function (event) { event.preventDefault(); });
+            selectionHeader.addEventListener('click', function () {
+                captureSelection();
+                if (!pendingSelection) {
+                    window.alert('Select some words in the highlighted text first.');
+                    return;
+                }
+                selectionButton.click();
+            });
+        }
+
         marks.forEach(function (mark) {
             mark.addEventListener('mouseenter', function () { show(mark); });
             mark.addEventListener('focus', function () { show(mark); });
             mark.addEventListener('click', function () {
                 if (window.getSelection().toString().trim() !== '') { return; }
-                openDialog(mark, mark.textContent);
+                // Give a double-click a chance to select a word inside the mark
+                // instead of the first click immediately opening the editor.
+                window.clearTimeout(markOpenTimer);
+                markOpenTimer = window.setTimeout(function () {
+                    if (window.getSelection().toString().trim() !== '') { return; }
+                    openDialog(mark, mark.textContent);
+                }, 260);
             });
             mark.addEventListener('keydown', function (event) {
                 if (event.key === 'Enter' || event.key === ' ') {

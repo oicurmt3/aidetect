@@ -366,7 +366,7 @@ code {
 
 .seg-label { display: block; font-weight: 600; font-size: .93rem; line-height: 1.25; }
 .seg-note { display: block; font-size: .72rem; color: var(--faint); margin-top: .22rem; line-height: 1.35; }
-.mode-intro { margin: .35rem 0 .7rem; font-size: .84rem; color: var(--muted); max-width: 70ch; }
+.mode-intro { margin: .35rem 0 .7rem; font-size: .84rem; color: var(--muted); width: 100%; max-width: none; }
 
 .mode-hint {
     margin: .55rem 0 0;

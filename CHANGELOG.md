@@ -17,6 +17,8 @@ separately; the current rulebook is **2.0.0**.
 
 - Added bottom spacing to the simplifier “no change” alert.
 - Confirmed the simplifier strictness settings reach the DeepSeek prompt.
+- Submitting an empty textarea now clears the page-carried version history
+  instead of keeping the previous text available.
 
 ## 2026-12-12
 

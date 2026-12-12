@@ -190,6 +190,8 @@ Message: “Could not write data/settings.json.”
 - The history is carried by the page’s hidden fields, not stored on the server.
   Reloading a clean checker starts a new history.
 - **Clear / new check** deliberately drops the history.
+- Clearing the textarea and submitting also drops the page-carried history;
+  an empty check does not keep the previous versions.
 - Restoring an earlier version removes later versions from the log.
 - If the page says the version is no longer available, reload and try again;
   the page state is stale.

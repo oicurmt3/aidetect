@@ -351,6 +351,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($uploadError !== '') {
         $error = $uploadError;
     } elseif ($trimmed === '') {
+        // An intentionally empty check starts a clean page, not a new version of
+        // the previous text. Drop the page-carried history so it cannot come back.
+        $history = [];
+        $historyNotice = '';
         $error = 'Paste or upload some text first — there is nothing to check yet.';
     } elseif (chars($text) > (int) cfg('max_chars', 60000)) {
         $error = 'That is longer than this tool handles. Trim it to about ' . number_format((int) cfg('max_chars', 60000)) . ' characters and try again.';

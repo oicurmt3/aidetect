@@ -44,7 +44,7 @@ Kimi and GLM.
 Each button:
 
 1. copies this prompt plus the current text to the clipboard:
-   > Rewrite this to make more human-like and less AI-like, and make it flow better.
+   > Rewrite the text below to make it more human-like and less AI-like, and make it flow better. Rewrite this text using the anti-AI principles according to https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing and https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection :
 2. opens the chosen service in a new tab.
 
 Short prompts are prefilled in the service’s URL where it supports that; long

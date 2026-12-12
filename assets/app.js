@@ -386,7 +386,7 @@
                     return;
                 }
                 var label = link.getAttribute('data-share-label') || 'the AI';
-                var prompt = 'Rewrite this to make more human-like and less AI-like, and make it flow better.\n\n' + source;
+                var prompt = 'Rewrite the text below to make it more human-like and less AI-like, and make it flow better. Rewrite this text using the anti-AI principles according to https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing and https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection :\n\n' + source;
                 var targetUrl = link.href;
                 var prefilled = false;
                 // Short prompts can travel in the URL; long texts are clipboard-only.

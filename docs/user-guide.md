@@ -149,8 +149,8 @@ still too complex. The rewrite is loaded into the checker automatically, with:
 
 - a banner naming the target;
 - the original and new AI-signal scores;
-- a reader-level card with the score, a copy button and a link back to the
-  current text in the text box.
+- a reader-level card with the score and a link back to the current text in
+  the text box.
 
 The text box is the single working copy: the rewrite is already loaded there.
 The result card does not repeat the whole text.
@@ -197,6 +197,7 @@ error explains why.
 - A file replaces pasted text; only plain text/Markdown is accepted.
 - Use **Clear / new check** for a blank form and a new session.
 - **Version history** lists earlier versions; **Restore** loads one back.
+- **Copy text / Copy rewrite** sits next to the text field label.
 - **Copy summary** copies a text report to the clipboard.
 
 ## 12. Keyboard and accessibility

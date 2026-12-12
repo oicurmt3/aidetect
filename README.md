@@ -91,7 +91,8 @@ simplified, based on the words changed.
 Uni). It asks DeepSeek to keep the facts and citations while matching that
 reading level. For the age levels the server also makes a rough readability
 check and retries once if the draft is still too complex. The rewritten
-version is loaded into the checker with a score comparison and a copy button.
+version is loaded into the checker with a score comparison. **Copy text /
+Copy rewrite** sits next to the text-field label.
 
 Successful rewrites are loaded into the checker automatically, with a banner
 showing the score before and after and a **Version history** link. The history

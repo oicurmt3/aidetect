@@ -572,7 +572,7 @@ render_head('Detector', 'detector');
     <p class="kicker">The best AI detector (and humaniser) on the internet to detect and reduce AI slop</p>
     <h1>Does this text sound like AI?</h1>
     <p class="lede">
-        Paste or upload an article to detect if it is AI and then to rewrite the article to remove all signs of AI and make it read like it was from a real human.
+        Paste or upload an article to detect if it contains AI - Apply fixes to remove signs of AI and make it read like it was from a real human.
     </p>
     <div class="hero-note">
         <strong>Signals, not proof.</strong>

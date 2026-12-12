@@ -42,6 +42,7 @@ $shareTargets = [
     ['label' => 'Grok', 'url' => 'https://grok.com/', 'title' => 'Open Grok', 'param' => 'q'],
     ['label' => 'Perplexity', 'url' => 'https://www.perplexity.ai/search', 'title' => 'Open Perplexity', 'param' => 'q'],
     ['label' => 'Gemini', 'url' => 'https://gemini.google.com/app', 'title' => 'Open Gemini', 'param' => ''],
+    ['label' => 'Google AI Mode', 'url' => 'https://www.google.com/search?udm=50', 'title' => 'Open Google AI Mode', 'param' => 'q'],
     ['label' => 'Meta AI', 'url' => 'https://meta.ai/', 'title' => 'Open Meta AI', 'param' => 'prompt'],
     ['label' => 'Copilot', 'url' => 'https://copilot.microsoft.com/', 'title' => 'Open Copilot', 'param' => ''],
     ['label' => 'Mistral', 'url' => 'https://chat.mistral.ai/chat', 'title' => 'Open Mistral', 'param' => 'q'],

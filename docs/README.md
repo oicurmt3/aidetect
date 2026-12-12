@@ -31,7 +31,7 @@ you need the full picture.
 - **Modes:** article (64 rules), comment or reply (61), edit summary (34).
 - **AI:** DeepSeek `deepseek-chat` for simplify, humanise, reader-level rewrite
   and AI fix.
-- **Sharing:** buttons for 12 external AI services; 9 support URL prefill and
+- **Sharing:** buttons for 13 external AI services; 10 support URL prefill and
   3 (Gemini, Copilot, Qwen) use the clipboard fallback, plus a Web Share button.
 - **Version history:** page-carried versions with scores and restore; not stored
   on the server.

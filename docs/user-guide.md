@@ -35,6 +35,23 @@ You can paste into the text box or choose a file:
 Pasted text is limited to **60,000 characters / 12,000 words**. A counter under
 the field shows the current size.
 
+### Send it to another AI
+
+Under the text field, **Send this text to another AI** has buttons for ChatGPT,
+Claude, Grok, Perplexity, Gemini, Meta AI, Copilot, Mistral, Qwen, DeepSeek,
+Kimi and GLM.
+
+Each button:
+
+1. copies this prompt plus the current text to the clipboard:
+   > Rewrite this to make more human-like and less AI-like, and make it flow better.
+2. opens the chosen service in a new tab.
+
+Short prompts are prefilled in the service’s URL where it supports that; long
+texts are copied for you to paste. The app itself does not send anything to
+those services — you open the service and paste there. Their privacy terms
+apply.
+
 ## 4. Run the check
 
 Click **Check the text**. The page reloads to the result section.

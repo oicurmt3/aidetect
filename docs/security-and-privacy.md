@@ -20,6 +20,12 @@ limits.
 There is no database, no analytics, no tracking pixel and no third-party
 JavaScript. Chart.js is self-hosted under `assets/vendor/`.
 
+The **Send this text to another AI** links are normal outbound links. Clicking
+one copies the prompt and current text, then opens the chosen service in a new
+tab. For short prompts the app may put the prompt in that service’s URL; for
+long texts it only copies it. The app itself does not send anything to those
+services. Their own privacy terms apply once you open/paste there.
+
 ## When text leaves the server
 
 Text is sent to DeepSeek only when the user presses:
@@ -165,8 +171,9 @@ for a read-only analysis; it does not write server state.
 
 > The checker runs on the server. Pasted text and uploads are not stored. If
 > you press a rewrite, humanise or AI-fix button, the relevant text is sent to
-> DeepSeek for that one request. There are no analytics or other third-party
-> calls.
+> DeepSeek for that one request. The **Send this text to another AI** buttons
+> only copy text and open an outbound link when you click them. There are no
+> analytics or tracking.
 
 ## Related docs
 

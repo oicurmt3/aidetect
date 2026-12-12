@@ -343,8 +343,70 @@
         }
     })();
 
-    var copyButton = document.querySelector('[data-copy-summary]');
-    if (copyButton) {
+    // Copy the rewrite prompt and open a third-party AI in a new tab.
+    (function () {
+        var shareLinks = document.querySelectorAll('[data-share-ai]');
+        var shareStatus = document.querySelector('[data-share-status]');
+        if (!shareLinks.length || !textarea) { return; }
+
+        function fallbackShareCopy(text) {
+            var box = document.createElement('textarea');
+            box.value = text;
+            box.setAttribute('readonly', '');
+            box.style.position = 'fixed';
+            box.style.left = '-9999px';
+            box.style.top = '0';
+            document.body.appendChild(box);
+            box.select();
+            var copied = false;
+            try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+            document.body.removeChild(box);
+            return copied;
+        }
+
+        function copyShareText(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                return navigator.clipboard.writeText(text)
+                    .then(function () { return true; })
+                    .catch(function () { return fallbackShareCopy(text); });
+            }
+            return Promise.resolve(fallbackShareCopy(text));
+        }
+
+        function setShareStatus(message) {
+            if (shareStatus) { shareStatus.textContent = message; }
+        }
+
+        shareLinks.forEach(function (link) {
+            link.addEventListener('click', function (event) {
+                event.preventDefault();
+                var source = textarea.value || '';
+                if (source.trim() === '') {
+                    setShareStatus('Add some text first, then choose an AI.');
+                    return;
+                }
+                var label = link.getAttribute('data-share-label') || 'the AI';
+                var prompt = 'Rewrite this to make more human-like and less AI-like, and make it flow better.\n\n' + source;
+                var targetUrl = link.href;
+                var prefilled = false;
+                // Short prompts can travel in the URL; long texts are clipboard-only.
+                if (prompt.length <= 1500) {
+                    targetUrl += (targetUrl.indexOf('?') === -1 ? '?' : '&') + 'q=' + encodeURIComponent(prompt);
+                    prefilled = true;
+                }
+                window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                copyShareText(prompt).then(function (copied) {
+                    setShareStatus(copied
+                        ? (prefilled
+                            ? 'Prompt copied and opened in ' + label + '. If it is not prefilled, paste it there.'
+                            : 'Prompt copied. Paste it into ' + label + '.')
+                        : 'Opened ' + label + '. Copy the prompt and text manually.');
+                });
+            });
+        });
+    })();
+
+    var copyButton = document.querySelector('[data-copy-summary]');    if (copyButton) {
         copyButton.addEventListener('click', function () {
             var source = document.getElementById('summary-for-copy');
             if (!source) { return; }

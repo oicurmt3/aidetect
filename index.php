@@ -36,6 +36,20 @@ foreach ($modes as $key => $label) {
     $modeCounts[$key] = $count;
 }
 $autoCount = count(array_filter($book['rules'], static fn (array $r): bool => empty($r['manual'])));
+$shareTargets = [
+    ['label' => 'ChatGPT', 'url' => 'https://chatgpt.com/', 'title' => 'Open ChatGPT'],
+    ['label' => 'Claude', 'url' => 'https://claude.ai/new', 'title' => 'Open Claude'],
+    ['label' => 'Grok', 'url' => 'https://grok.com/', 'title' => 'Open Grok'],
+    ['label' => 'Perplexity', 'url' => 'https://www.perplexity.ai/', 'title' => 'Open Perplexity'],
+    ['label' => 'Gemini', 'url' => 'https://gemini.google.com/app', 'title' => 'Open Gemini'],
+    ['label' => 'Meta AI', 'url' => 'https://www.meta.ai/', 'title' => 'Open Meta AI'],
+    ['label' => 'Copilot', 'url' => 'https://copilot.microsoft.com/', 'title' => 'Open Copilot'],
+    ['label' => 'Mistral', 'url' => 'https://chat.mistral.ai/chat', 'title' => 'Open Mistral'],
+    ['label' => 'Qwen', 'url' => 'https://chat.qwen.ai/', 'title' => 'Open Qwen'],
+    ['label' => 'DeepSeek', 'url' => 'https://chat.deepseek.com/', 'title' => 'Open DeepSeek'],
+    ['label' => 'Kimi', 'url' => 'https://www.kimi.com/', 'title' => 'Open Kimi'],
+    ['label' => 'GLM', 'url' => 'https://chat.z.ai/', 'title' => 'Open GLM'],
+];
 
 $text = '';
 $mode = 'article';
@@ -624,6 +638,30 @@ render_head('Detector', 'detector');
             Checks run on this server. The rewrite, humanise and AI-fix actions
             send the text to DeepSeek; nothing is stored either way.
         </p>
+
+        <div class="share-panel" aria-labelledby="share-title">
+            <h3 id="share-title">Send this text to another AI</h3>
+            <p class="share-help">
+                Copies this prompt and the current text to your clipboard, then opens the model in a new tab:
+                <em>“Rewrite this to make more human-like and less AI-like, and make it flow better.”</em>
+                The prompt is prefilled where the service supports it; otherwise paste it into the chat.
+                Nothing is sent until you open the model.
+            </p>
+            <div class="share-grid">
+                <?php foreach ($shareTargets as $shareTarget): ?>
+                    <a
+                        class="share-btn"
+                        href="<?= e($shareTarget['url']) ?>"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-share-ai
+                        data-share-label="<?= e($shareTarget['label']) ?>"
+                        aria-label="<?= e($shareTarget['title']) ?> in a new tab and copy the rewrite prompt"
+                    ><?= e($shareTarget['label']) ?></a>
+                <?php endforeach; ?>
+            </div>
+            <p class="share-status" data-share-status role="status" aria-live="polite"></p>
+        </div>
 
         <div class="upload-field">
             <label for="upload">Or upload a text file</label>

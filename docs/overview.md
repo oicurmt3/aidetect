@@ -29,6 +29,10 @@ reviewed by a person.
 
 - Three modes: **Article or draft**, **Comment or reply** and **Edit summary**.
 - Paste text or upload a `.txt`, `.md` or `.markdown` file.
+- **Send this text to another AI** buttons under the text area copy the
+  humanising prompt and current text, then open ChatGPT, Claude, Grok,
+  Perplexity, Gemini, Meta AI, Copilot, Mistral, Qwen, DeepSeek, Kimi or GLM.
+  Short prompts may be prefilled in the URL; long texts are copied to paste.
 - 70 automatic rules across content, language, phrases, words, fillers,
   lexicon, slop patterns, style, meta/comment language, markup and citations,
   edit-summary formulas, historical tells and human-writing signals.

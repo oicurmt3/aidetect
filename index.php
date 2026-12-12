@@ -551,7 +551,7 @@ render_head('Detector', 'detector');
             </div>
         </div>
         <?php if ($simplifyAvailable): ?>
-            <p class="rewrite-hint">The rewrite buttons use DeepSeek (and spend API tokens) and may change meaning — check facts before using the result.</p>
+            <p class="rewrite-hint">Check facts before using the result.</p>
         <?php else: ?>
             <p class="rewrite-hint">Rewrites are unavailable: no DeepSeek key is configured on this server.</p>
         <?php endif; ?>

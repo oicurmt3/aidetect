@@ -13,6 +13,11 @@ separately; the current rulebook is **2.0.0**.
 - Share buttons now size to their labels instead of stretching to equal-width
   grid columns.
 
+### Fixed
+
+- Added bottom spacing to the simplifier “no change” alert.
+- Confirmed the simplifier strictness settings reach the DeepSeek prompt.
+
 ## 2026-12-12
 
 ### Added

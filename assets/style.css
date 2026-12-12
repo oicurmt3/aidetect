@@ -693,6 +693,7 @@ textarea:focus {
     font-size: .9rem;
     scroll-margin-top: 96px;
 }
+.simplify-alert { margin-bottom: 1rem; }
 @media (prefers-color-scheme: dark) {
     .alert { background: rgb(180 35 24 / 18%); border-color: rgb(240 139 126 / 35%); color: #ffc9c0; }
 }

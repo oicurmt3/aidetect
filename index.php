@@ -904,7 +904,7 @@ render_head('Detector', 'detector');
     <?php endif; ?>
 
     <?php if ($simplifyError !== ''): ?>
-        <p class="alert" id="simplify" role="alert"><?= e($simplifyError) ?></p>
+        <p class="alert simplify-alert" id="simplify" role="alert"><?= e($simplifyError) ?></p>
     <?php endif; ?>
 
     <?php if ($simplified !== null): ?>

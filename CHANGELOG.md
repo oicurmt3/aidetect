@@ -8,7 +8,10 @@ separately; the current rulebook is **2.0.0**.
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+
+- Share buttons now size to their labels instead of stretching to equal-width
+  grid columns.
 
 ## 2026-12-12
 

@@ -403,12 +403,15 @@ code {
     background: var(--surface-2);
 }
 .share-panel h3 { margin: 0 0 .3rem; font-family: var(--sans); font-size: .88rem; }
-.share-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: .4rem; margin-top: .6rem; }
+.share-grid { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
 .share-btn {
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: space-between;
     gap: .35rem;
+    width: auto;
+    white-space: nowrap;
     padding: .42rem .55rem;
     border: 1px solid var(--line);
     border-radius: 7px;

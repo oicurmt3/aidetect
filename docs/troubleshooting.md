@@ -170,6 +170,18 @@ Message: “Could not write data/settings.json.”
 - The table fallback should still show the data.
 - Very short samples intentionally do not produce a useful rhythm chart.
 
+## Share button or AI share links do not work
+
+- **Share** uses the device/browser Web Share API when available. If it is not
+  available, the app copies the prompt and text instead.
+- If the Web Share sheet opens and you cancel it, no fallback copy is made.
+- Clipboard access can be blocked by browser permissions; select the text and
+  copy it manually if the status says so.
+- The 12 AI links always open the service in a new tab. Short prompts may be
+  prefilled in the URL; long texts are only copied, so paste them into the chat.
+- Outbound links may be blocked by a pop-up blocker or corporate network.
+- These are external services with their own privacy terms.
+
 ## Version history is missing or restore fails
 
 - The history is carried by the page’s hidden fields, not stored on the server.

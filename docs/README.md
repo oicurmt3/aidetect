@@ -31,6 +31,8 @@ you need the full picture.
 - **Modes:** article (64 rules), comment or reply (61), edit summary (34).
 - **AI:** DeepSeek `deepseek-chat` for simplify, humanise, reader-level rewrite
   and AI fix.
+- **Sharing:** buttons for 12 external AI services, plus a Web Share/clipboard
+  button.
 - **Version history:** page-carried versions with scores and restore; not stored
   on the server.
 - **Limits:** 60,000 characters / 12,000 words per check; 512 KB text upload;

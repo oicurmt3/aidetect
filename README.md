@@ -116,9 +116,10 @@ before and after, and any rules still flagged.
 A CA bundle ships in `inc/cacert.pem`; PHP on Windows usually has none. On
 the host, the system CA store also works.
 
-**Cost and abuse:** every rewrite or humanise spends tokens on your DeepSeek
-account. If this is deployed publicly, add rate limiting or put the actions
-behind an admin check. The local app has neither.
+**Cost and abuse:** every rewrite, humanise or AI-fix action spends tokens on
+your DeepSeek account. The reader-level action may make a second call for the
+readability retry. If this is deployed publicly, add rate limiting or put the
+actions behind an admin check. The local app has neither.
 
 ## Admin
 
@@ -266,7 +267,7 @@ tests/patterns.php     positive/negative tests for the new pattern rules
 data/.htaccess         denies direct access to admin state
 data/settings.json     admin state (created at runtime, git-ignored)
 assets/style.css       all styling (light/dark, responsive)
-assets/app.js          character counter, mode hint, copy summary
+assets/app.js          counter, dialogs, chart, share/copy, admin controls
 assets/favicon.svg     favicon
 assets/vendor/chart.umd.min.js  Chart.js 4.4.9 (MIT), self-hosted
 assets/vendor/CHARTJS-LICENSE.md Chart.js licence
@@ -287,10 +288,10 @@ Admin settings store only detection/simplifier settings, rule overrides and
 custom rule definitions in `data/settings.json`, never submitted text. Admin
 login uses a session cookie; the public checker does not.
 
-If you press a rewrite, humanise or AI-fix button, that text is sent to
-DeepSeek for that one request. It is not stored here. There are no analytics
-or tracking. The **Send this text to another AI** buttons only copy text and
-open an outbound link when you click them.
+If you press a rewrite, humanise, reader-level or AI-fix button, that text is
+sent to DeepSeek for that one request. It is not stored here. There are no
+analytics or tracking. The **Send this text to another AI** buttons only copy
+text and open an outbound link when you click them.
 
 The admin area stores rule overrides and custom rules in
 `data/settings.json` (no submitted text). Admin login uses one session cookie.

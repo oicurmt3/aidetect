@@ -49,9 +49,11 @@ render_head('About', 'about');
             AI can review a rule’s patterns and propose improvements.
         </p>
         <p>
-            There is also a rewrite button: it asks DeepSeek to remove decorative
-            adjectives and adverbs, and to replace inflated verbs with plain
-            ones, while preserving facts and citations.
+            There are three rewrite controls: <strong>simplify</strong>,
+            <strong>humanise</strong> and <strong>reader level</strong>. They ask
+            DeepSeek to remove decorative language, reduce AI-style patterns, or
+            match a target reading level, while preserving facts and citations.
+            Each successful rewrite is added to a scored version history.
         </p>
     </section>
 
@@ -106,10 +108,11 @@ render_head('About', 'about');
             PHP’s temporary upload and are not written to disk by this app.
         </p>
         <p>
-            If you use the <strong>rewrite</strong>, <strong>humanise</strong> or
-            <strong>AI fix</strong> button, that text is sent to DeepSeek for that
-            one request. It is not stored here. No account, no cookies, no
-            analytics, and no tracking on the public checker.
+            If you use a <strong>simplify</strong>, <strong>humanise</strong>,
+            <strong>reader-level</strong> or <strong>AI fix</strong> button, that
+            text is sent to DeepSeek for that one request. It is not stored here.
+            No account, no cookies, no analytics, and no tracking on the public
+            checker.
         </p>
         <p>
             The <strong>Send this text to another AI</strong> buttons copy the
@@ -147,7 +150,15 @@ render_head('About', 'about');
         </p>
         <p>
             A model can still change meaning. Read the result against the original
-            before using it.
+            before using it. Every result keeps a version history with each
+            version’s score; you can restore an earlier one from that list.
+        </p>
+        <p>
+            Under the text field, share buttons copy the anti-AI rewrite prompt
+            and current text and open ChatGPT, Claude, Grok, Perplexity, Gemini,
+            Meta AI, Copilot, Mistral, Qwen, DeepSeek, Kimi or GLM. The
+            <strong>Share</strong> button opens your device’s share sheet where
+            supported, or copies the prompt as a fallback.
         </p>
     </section>
 
@@ -182,8 +193,8 @@ render_head('About', 'about');
             with Wikipedia or the Wikimedia Foundation.
         </p>
         <p class="small muted">
-            Built as a plain PHP app: one form, one analyser, no build step and
-            no third-party libraries.
+            Built as a plain PHP app: one form, one analyser, no build step.
+            Chart.js is vendored locally rather than loaded from a CDN.
         </p>
     </section>
 </div>

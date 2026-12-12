@@ -102,7 +102,7 @@ data/
 
 assets/
   style.css             all styling (light/dark, responsive)
-  app.js                counter, mode hint, dialogs, chart, admin controls
+  app.js                counter, dialogs, chart, share/copy, admin controls
   favicon.svg
   vendor/chart.umd.min.js
   vendor/CHARTJS-LICENSE.md

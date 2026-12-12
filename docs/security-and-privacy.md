@@ -170,10 +170,10 @@ for a read-only analysis; it does not write server state.
 ## Privacy summary for users
 
 > The checker runs on the server. Pasted text and uploads are not stored. If
-> you press a rewrite, humanise or AI-fix button, the relevant text is sent to
-> DeepSeek for that one request. The **Send this text to another AI** buttons
-> only copy text and open an outbound link when you click them. There are no
-> analytics or tracking.
+> you press a simplify, humanise, reader-level or AI-fix button, the relevant
+> text is sent to DeepSeek for that one request. The **Send this text to another AI**
+> buttons only copy text and open an outbound link when you click them. There
+> are no analytics or tracking.
 
 ## Related docs
 

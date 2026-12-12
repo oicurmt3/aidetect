@@ -376,11 +376,13 @@ code {
 
 .field-head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: .6rem 1rem;
     margin-bottom: .4rem;
 }
+.field-tools { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
 
 .field-head label {
     font-weight: 600;
@@ -582,7 +584,6 @@ textarea:focus {
     max-height: 520px;
     overflow-y: auto;
 }
-.rewrite-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 .rewrite-note { margin: .7rem 0 0; font-size: .76rem; color: var(--faint); }
 .rewrite-location { margin: .75rem 0 0; padding: .6rem .75rem; border-left: 3px solid var(--cat-teal); background: var(--surface-2); font-size: .82rem; color: var(--muted); }
 .rewrite-location strong { color: var(--ink); }

@@ -578,9 +578,12 @@ render_head('Detector', 'detector');
 
         <div class="field-head">
             <label for="text"><?= $rewriteApplied !== '' || count($history) > 1 ? 'Current text (edit or check again)' : 'Text to check' ?></label>
-            <span class="counter" data-counter aria-live="polite">
-                <?= number_format($wordCount) ?> words · <?= number_format($charCount) ?> characters
-            </span>
+            <div class="field-tools">
+                <span class="counter" data-counter aria-live="polite">
+                    <?= number_format($wordCount) ?> words · <?= number_format($charCount) ?> characters
+                </span>
+                <button class="btn ghost small" type="button" data-copy-target="text" <?= trim($text) === '' ? 'disabled' : '' ?>><?= $rewriteApplied !== '' || count($history) > 1 ? 'Copy rewrite' : 'Copy text' ?></button>
+            </div>
         </div>
         <textarea
             id="text"
@@ -891,9 +894,6 @@ render_head('Detector', 'detector');
                 <strong>This rewrite is now the current text.</strong>
                 <a href="#text">View and edit it in the text box</a>.
             </div>
-            <div class="rewrite-actions">
-                <button class="btn ghost small" type="button" data-copy-target="text">Copy rewrite</button>
-            </div>
             <?php if ($remainingFindings !== []): ?>
                 <p class="rewrite-note">
                     <strong>Still flagged in this rewrite:</strong> <?= e(implode('; ', $remainingFindings)) ?>.
@@ -949,9 +949,6 @@ render_head('Detector', 'detector');
                 <strong>This rewrite is now the current text.</strong>
                 <a href="#text">View and edit it in the text box</a>.
             </div>
-            <div class="rewrite-actions">
-                <button class="btn ghost small" type="button" data-copy-target="text">Copy rewrite</button>
-            </div>
             <p class="rewrite-note">
                 This is a machine rewrite and can change meaning. Check names, numbers,
                 quotations and citations against the original before using it.
@@ -980,9 +977,6 @@ render_head('Detector', 'detector');
             <div class="rewrite-location">
                 <strong>This rewrite is now the current text.</strong>
                 <a href="#text">View and edit it in the text box</a>.
-            </div>
-            <div class="rewrite-actions">
-                <button class="btn ghost small" type="button" data-copy-target="text">Copy rewrite</button>
             </div>
             <p class="rewrite-note">
                 This is a machine rewrite for a reading level, not a guarantee of comprehension.

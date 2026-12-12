@@ -47,11 +47,13 @@ Each button:
    > Rewrite the text below to make it more human-like and less AI-like, and make it flow better, using the anti-AI principles according to https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing and https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection. At the end, ask me: “Would you like me to 1. expand this, or 2. shorten this?”
 2. opens the chosen service in a new tab.
 
-Short prompts are prefilled in the service’s URL where it supports that; long
-texts are copied for you to paste. **Share** opens your device’s share sheet
-where Web Share is supported, and otherwise copies the prompt and text to the
-clipboard. The prompt can be edited in **Admin → Settings → Share to AI
-prompt**; the current text is appended after it. The app itself does not send anything to those services — you open
+Short prompts are prefilled in the service’s URL where it supports that:
+ChatGPT, Claude, Grok, Perplexity, Meta AI, Mistral, DeepSeek, Kimi and GLM.
+Gemini, Copilot and Qwen open without a prefill, so the prompt is copied for
+you to paste. Long texts are copied for every service. **Share** opens your
+device’s share sheet where Web Share is supported, and otherwise copies the
+prompt and text to the clipboard. The prompt can be edited in **Admin → Settings
+→ Share to AI prompt**; the current text is appended after it. The app itself does not send anything to those services — you open
 the service and paste there. Their privacy terms apply.
 
 ## 4. Run the check

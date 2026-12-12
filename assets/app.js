@@ -436,10 +436,11 @@
                 var label = link.getAttribute('data-share-label') || 'the AI';
                 var prompt = buildSharePrompt(source);
                 var targetUrl = link.href;
+                var prefillParam = link.getAttribute('data-share-param') || '';
                 var prefilled = false;
-                // Short prompts can travel in the URL; long texts are clipboard-only.
-                if (prompt.length <= 1500) {
-                    targetUrl += (targetUrl.indexOf('?') === -1 ? '?' : '&') + 'q=' + encodeURIComponent(prompt);
+                // Short prompts can travel in the URL when the service supports it.
+                if (prefillParam !== '' && prompt.length <= 1500) {
+                    targetUrl += (targetUrl.indexOf('?') === -1 ? '?' : '&') + prefillParam + '=' + encodeURIComponent(prompt);
                     prefilled = true;
                 }
                 window.open(targetUrl, '_blank', 'noopener,noreferrer');

@@ -37,18 +37,18 @@ foreach ($modes as $key => $label) {
 }
 $autoCount = count(array_filter($book['rules'], static fn (array $r): bool => empty($r['manual'])));
 $shareTargets = [
-    ['label' => 'ChatGPT', 'url' => 'https://chatgpt.com/', 'title' => 'Open ChatGPT'],
-    ['label' => 'Claude', 'url' => 'https://claude.ai/new', 'title' => 'Open Claude'],
-    ['label' => 'Grok', 'url' => 'https://grok.com/', 'title' => 'Open Grok'],
-    ['label' => 'Perplexity', 'url' => 'https://www.perplexity.ai/', 'title' => 'Open Perplexity'],
-    ['label' => 'Gemini', 'url' => 'https://gemini.google.com/app', 'title' => 'Open Gemini'],
-    ['label' => 'Meta AI', 'url' => 'https://www.meta.ai/', 'title' => 'Open Meta AI'],
-    ['label' => 'Copilot', 'url' => 'https://copilot.microsoft.com/', 'title' => 'Open Copilot'],
-    ['label' => 'Mistral', 'url' => 'https://chat.mistral.ai/chat', 'title' => 'Open Mistral'],
-    ['label' => 'Qwen', 'url' => 'https://chat.qwen.ai/', 'title' => 'Open Qwen'],
-    ['label' => 'DeepSeek', 'url' => 'https://chat.deepseek.com/', 'title' => 'Open DeepSeek'],
-    ['label' => 'Kimi', 'url' => 'https://www.kimi.com/', 'title' => 'Open Kimi'],
-    ['label' => 'GLM', 'url' => 'https://chat.z.ai/', 'title' => 'Open GLM'],
+    ['label' => 'ChatGPT', 'url' => 'https://chatgpt.com/', 'title' => 'Open ChatGPT', 'param' => 'q'],
+    ['label' => 'Claude', 'url' => 'https://claude.ai/new', 'title' => 'Open Claude', 'param' => 'q'],
+    ['label' => 'Grok', 'url' => 'https://grok.com/', 'title' => 'Open Grok', 'param' => 'q'],
+    ['label' => 'Perplexity', 'url' => 'https://www.perplexity.ai/search', 'title' => 'Open Perplexity', 'param' => 'q'],
+    ['label' => 'Gemini', 'url' => 'https://gemini.google.com/app', 'title' => 'Open Gemini', 'param' => ''],
+    ['label' => 'Meta AI', 'url' => 'https://meta.ai/', 'title' => 'Open Meta AI', 'param' => 'prompt'],
+    ['label' => 'Copilot', 'url' => 'https://copilot.microsoft.com/', 'title' => 'Open Copilot', 'param' => ''],
+    ['label' => 'Mistral', 'url' => 'https://chat.mistral.ai/chat', 'title' => 'Open Mistral', 'param' => 'q'],
+    ['label' => 'Qwen', 'url' => 'https://chat.qwen.ai/', 'title' => 'Open Qwen', 'param' => ''],
+    ['label' => 'DeepSeek', 'url' => 'https://chat.deepseek.com/', 'title' => 'Open DeepSeek', 'param' => 'q'],
+    ['label' => 'Kimi', 'url' => 'https://www.kimi.com/', 'title' => 'Open Kimi', 'param' => 'q'],
+    ['label' => 'GLM', 'url' => 'https://chat.z.ai/', 'title' => 'Open GLM', 'param' => 'q'],
 ];
 
 $text = '';
@@ -647,6 +647,7 @@ render_head('Detector', 'detector');
                         rel="noopener noreferrer"
                         data-share-ai
                         data-share-label="<?= e($shareTarget['label']) ?>"
+                        data-share-param="<?= e($shareTarget['param'] ?? '') ?>"
                         aria-label="<?= e($shareTarget['title']) ?> in a new tab and copy the rewrite prompt"
                     ><?= e($shareTarget['label']) ?></a>
                 <?php endforeach; ?>

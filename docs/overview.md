@@ -32,7 +32,9 @@ reviewed by a person.
 - **Send this text to another AI** buttons under the text area copy the
   humanising prompt and current text, then open ChatGPT, Claude, Grok,
   Perplexity, Gemini, Meta AI, Copilot, Mistral, Qwen, DeepSeek, Kimi or GLM.
-  Short prompts may be prefilled in the URL; long texts are copied to paste.
+  Short prompts can be prefilled for ChatGPT, Claude, Grok, Perplexity, Meta AI,
+  Mistral, DeepSeek, Kimi and GLM; Gemini, Copilot and Qwen open without prefill,
+  so the prompt is copied to paste.
   **Share** opens the device share sheet where supported, otherwise it copies
   the combined prompt to the clipboard.
 - 70 automatic rules across content, language, phrases, words, fillers,

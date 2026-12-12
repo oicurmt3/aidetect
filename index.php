@@ -50,7 +50,8 @@ $audience = (string) $audienceKeys[$audienceIndex];
 $error = '';
 $result = null;
 $originalResult = null;
-$originalText = '';
+$history = [];
+$historyNotice = '';
 $simplified = null;
 $simplifiedResult = null;
 $simplifyChanges = null;
@@ -200,6 +201,76 @@ function text_word_changes(string $before, string $after): array
     ];
 }
 
+/** Decode a version-history field posted back by the page. */
+function history_decode(string $raw): array
+{
+    $decoded = json_decode($raw, true);
+    if (!is_array($decoded)) {
+        return [];
+    }
+    $out = [];
+    foreach (array_slice($decoded, 0, 10) as $entry) {
+        if (!is_array($entry) || !is_string($entry['text'] ?? null)) {
+            continue;
+        }
+        $text = str_replace(["\r\n", "\r"], "\n", (string) $entry['text']);
+        if (trim($text) === '' || chars($text) > (int) cfg('max_chars', 60000)) {
+            continue;
+        }
+        $mode = (string) ($entry['mode'] ?? 'article');
+        if (!in_array($mode, ['article', 'comment', 'summary'], true)) {
+            $mode = 'article';
+        }
+        $out[] = [
+            'label' => mb_substr(trim((string) ($entry['label'] ?? 'Version')), 0, 80, 'UTF-8'),
+            'text' => $text,
+            'score' => max(0, min(100, (int) ($entry['score'] ?? 0))),
+            'words' => max(0, (int) ($entry['words'] ?? word_count($text))),
+            'mode' => $mode,
+        ];
+    }
+    return $out;
+}
+
+function history_payload(array $history): string
+{
+    $json = json_encode(
+        array_values($history),
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
+    );
+    return is_string($json) ? $json : '[]';
+}
+
+function history_input(array $history): string
+{
+    return '<textarea name="history" hidden>' . e(history_payload($history)) . '</textarea>';
+}
+
+/** Add or update a version; the first version is kept when the log is full. */
+function history_add(array $history, string $label, string $text, int $score, int $words, string $mode): array
+{
+    $text = str_replace(["\r\n", "\r"], "\n", $text);
+    if (trim($text) === '') {
+        return $history;
+    }
+    $entry = [
+        'label' => mb_substr(trim($label), 0, 80, 'UTF-8') ?: 'Version',
+        'text' => $text,
+        'score' => max(0, min(100, $score)),
+        'words' => max(0, $words),
+        'mode' => $mode,
+    ];
+    if ($history !== [] && end($history)['text'] === $text) {
+        $history[count($history) - 1] = $entry;
+        return $history;
+    }
+    $history[] = $entry;
+    if (count($history) > 10) {
+        array_splice($history, 1, 1);
+    }
+    return $history;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = post_string('action', 20);
     $mode = post_string('mode');
@@ -213,6 +284,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $text = post_string('text');
     $text = str_replace(["\r\n", "\r"], "\n", $text);
+    $history = history_decode(post_string('history'));
+    $historyEvent = mb_substr(post_string('history_event', 20), 0, 20, 'UTF-8');
+    $isRestore = $action === 'restore';
+    $restoreIndex = (int) post_string('restore_index');
+    $restoreError = '';
+    if ($isRestore) {
+        if (!isset($history[$restoreIndex])) {
+            $restoreError = 'That version is no longer available. Reload the page and try again.';
+        } else {
+            $entry = $history[$restoreIndex];
+            $text = $entry['text'];
+            $mode = $entry['mode'];
+            $history = array_slice($history, 0, $restoreIndex + 1);
+            $historyNotice = 'Restored “' . $entry['label'] . '”. Later versions were removed from this log.';
+        }
+    }
 
     $file = $_FILES['upload'] ?? null;
     if (is_array($file) && (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
@@ -229,8 +316,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $isSimplify = $action === 'simplify';
     $isHumanise = $action === 'humanise';
     $isAudience = $action === 'audience';
+    $isAnalyse = !$isSimplify && !$isHumanise && !$isAudience && !$isRestore;
 
-    if ($uploadError !== '') {
+    if ($isRestore && $restoreError !== '') {
+        $error = $restoreError;
+    } elseif ($uploadError !== '') {
         $error = $uploadError;
     } elseif ($trimmed === '') {
         $error = 'Paste or upload some text first — there is nothing to check yet.';
@@ -241,7 +331,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $result = analyse_text($text, $mode);
         $originalResult = $result;
-        $originalText = $text;
+        $currentEntry = [
+            'label' => 'Original',
+            'text' => $text,
+            'score' => (int) $result['score'],
+            'words' => (int) $result['words'],
+            'mode' => $mode,
+        ];
+
+        if ($isRestore) {
+            if ($history !== []) {
+                $last = count($history) - 1;
+                $history[$last]['score'] = (int) $result['score'];
+                $history[$last]['words'] = (int) $result['words'];
+            }
+        } elseif ($isAnalyse && $historyEvent !== 'ai_fix') {
+            if ($history === [] || end($history)['text'] !== $text) {
+                $history = [$currentEntry];
+            } else {
+                $last = count($history) - 1;
+                $history[$last]['score'] = (int) $result['score'];
+                $history[$last]['words'] = (int) $result['words'];
+            }
+        } else {
+            $history = array_values(array_filter(
+                $history,
+                static fn (array $entry): bool => ($entry['mode'] ?? '') === $mode
+            ));
+            if ($history === []) {
+                $history = [$currentEntry];
+            } elseif ($historyEvent !== 'ai_fix' && end($history)['text'] !== $text) {
+                $history = history_add($history, 'Edited text', $text, (int) $result['score'], (int) $result['words'], $mode);
+            } else {
+                $last = count($history) - 1;
+                $history[$last]['score'] = (int) $result['score'];
+                $history[$last]['words'] = (int) $result['words'];
+            }
+        }
 
         if ($isSimplify) {
             if (!$simplifyAvailable) {
@@ -373,6 +499,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
+
+        if (!$isRestore) {
+            if ($rewriteApplied === 'simplify') {
+                $history = history_add($history, 'Simplified', $text, (int) $result['score'], (int) $result['words'], $mode);
+            } elseif ($rewriteApplied === 'humanise') {
+                $history = history_add($history, 'Humanised', $text, (int) $result['score'], (int) $result['words'], $mode);
+            } elseif ($rewriteApplied === 'audience') {
+                $label = 'Reader level: ' . ($audienceLevels[$appliedAudience]['title'] ?? $appliedAudience);
+                $history = history_add($history, $label, $text, (int) $result['score'], (int) $result['words'], $mode);
+            } elseif ($historyEvent === 'ai_fix' && $history !== [] && end($history)['text'] !== $text) {
+                $history = history_add($history, 'AI fix', $text, (int) $result['score'], (int) $result['words'], $mode);
+            }
+        }
     }
 } else {
     $sample = get_one_of('sample', array_keys(sample_choices()), '');
@@ -411,6 +550,8 @@ render_head('Detector', 'detector');
 <section class="panel checker" id="check" aria-labelledby="check-heading">
     <h2 id="check-heading" class="sr-only">Check some text</h2>
     <form method="post" action="./#results" id="check-form" enctype="multipart/form-data">
+        <?= history_input($history) ?>
+        <input type="hidden" name="history_event" value="">
         <fieldset class="mode-field" aria-describedby="mode-help">
             <legend>What kind of text is this?</legend>
             <p id="mode-help" class="mode-intro">
@@ -436,7 +577,7 @@ render_head('Detector', 'detector');
         </fieldset>
 
         <div class="field-head">
-            <label for="text"><?= $rewriteApplied !== '' ? 'Current text (edit or check again)' : 'Text to check' ?></label>
+            <label for="text"><?= $rewriteApplied !== '' || count($history) > 1 ? 'Current text (edit or check again)' : 'Text to check' ?></label>
             <span class="counter" data-counter aria-live="polite">
                 <?= number_format($wordCount) ?> words · <?= number_format($charCount) ?> characters
             </span>
@@ -580,15 +721,10 @@ render_head('Detector', 'detector');
         <div class="rewrite-applied" role="status">
             <p>
                 <strong>Showing the <?= $rewriteApplied === 'simplify' ? 'simplified' : ($rewriteApplied === 'humanise' ? 'humanised' : 'reader-level') ?> version<?= $rewriteApplied === 'audience' && isset($audienceLevels[$appliedAudience]) ? ' for ' . e($audienceLevels[$appliedAudience]['title']) : '' ?>.</strong>
-                Original AI signal <strong><?= (int) $originalResult['score'] ?></strong>
+                Previous AI signal <strong><?= (int) $originalResult['score'] ?></strong>
                 → <strong><?= (int) $result['score'] ?></strong>.
             </p>
-            <form method="post" action="./#results">
-                <input type="hidden" name="action" value="analyse">
-                <input type="hidden" name="mode" value="<?= e($mode) ?>">
-                <textarea name="text" hidden><?= e($originalText) ?></textarea>
-                <button class="btn ghost small" type="submit">Show original</button>
-            </form>
+            <a class="btn ghost small" href="#history">Version history</a>
         </div>
     <?php endif; ?>
 
@@ -612,6 +748,7 @@ render_head('Detector', 'detector');
                 <form method="post" action="./#simplify" class="inline-action">
                     <input type="hidden" name="action" value="simplify">
                     <input type="hidden" name="mode" value="<?= e($mode) ?>">
+                    <?= history_input($history) ?>
                     <textarea name="text" hidden><?= e($text) ?></textarea>
                     <button class="btn primary small" type="submit" <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>>Remove adjectives &amp; simplify verbs</button>
                 </form>
@@ -619,6 +756,7 @@ render_head('Detector', 'detector');
             <form method="post" action="./#humanise" class="humanise-inline">
                 <input type="hidden" name="action" value="humanise">
                 <input type="hidden" name="mode" value="<?= e($mode) ?>">
+                <?= history_input($history) ?>
                 <textarea name="text" hidden><?= e($text) ?></textarea>
                 <label for="result-strength">Humanise</label>
                 <input
@@ -640,9 +778,59 @@ render_head('Detector', 'detector');
         </div>
     </div>
 
+    <?php if ($history !== []): ?>
+        <section class="card version-card" id="history" aria-labelledby="history-title">
+            <div class="section-head">
+                <h3 id="history-title">Version history</h3>
+                <p class="section-note">Each rewrite and its AI-signal score. Restore an earlier version to continue from it.</p>
+            </div>
+            <?php if ($historyNotice !== ''): ?>
+                <p class="version-notice" role="status"><?= e($historyNotice) ?></p>
+            <?php endif; ?>
+            <form method="post" action="./#history" class="version-form">
+                <?= history_input($history) ?>
+                <input type="hidden" name="action" value="restore">
+                <input type="hidden" name="mode" value="<?= e($mode) ?>">
+                <ol class="version-list">
+                    <?php
+                    $historyCount = count($history);
+                    foreach ($history as $historyIndex => $historyEntry):
+                        $isCurrent = $historyIndex === $historyCount - 1;
+                        $historyBand = score_band((int) $historyEntry['score']);
+                        $delta = $historyIndex > 0 ? (int) $historyEntry['score'] - (int) $history[$historyIndex - 1]['score'] : null;
+                        ?>
+                        <li class="version-item<?= $isCurrent ? ' is-current' : '' ?>">
+                            <span class="version-marker" aria-hidden="true"></span>
+                            <div class="version-body">
+                                <div class="version-top">
+                                    <strong class="version-label"><?= e($historyEntry['label']) ?></strong>
+                                    <span class="version-score"><?= (int) $historyEntry['score'] ?>/100</span>
+                                </div>
+                                <p class="version-meta">
+                                    <?= e($historyBand['label']) ?>
+                                    · <?= number_format((int) $historyEntry['words']) ?> words
+                                    <?php if ($delta !== null && $delta !== 0): ?>
+                                        · <span class="version-delta <?= $delta > 0 ? 'is-worse' : 'is-better' ?>"><?= $delta > 0 ? '+' : '' ?><?= $delta ?></span>
+                                    <?php endif; ?>
+                                </p>
+                            </div>
+                            <?php if ($isCurrent): ?>
+                                <span class="version-current">Current</span>
+                            <?php else: ?>
+                                <button class="btn ghost small" type="submit" name="restore_index" value="<?= (int) $historyIndex ?>">Restore</button>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            </form>
+            <p class="version-note">This history is carried in the page only; it is not stored on the server. Restoring an earlier version removes later steps.</p>
+        </section>
+    <?php endif; ?>
+
     <form method="post" action="./#audience-result-form" class="audience-panel audience-panel-result" id="audience-result-form">
         <input type="hidden" name="action" value="audience">
         <input type="hidden" name="mode" value="<?= e($mode) ?>">
+        <?= history_input($history) ?>
         <textarea name="text" hidden><?= e($text) ?></textarea>
         <div class="audience-head">
             <label for="result-audience">Make this read like…</label>
@@ -718,7 +906,7 @@ render_head('Detector', 'detector');
                 The score shown is this page’s checks run on the rewrite, not proof of authorship.
                 The model was told not to invent facts; verify every name, number and citation.
                 A humanised draft is still machine-assisted — disclose it where required.
-                This version is already loaded in the checker above; use “Show original” to go back.
+                This version is already loaded in the checker above; use the version history to go back.
             </p>        </section>
     <?php endif; ?>
 

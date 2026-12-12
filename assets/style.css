@@ -589,6 +589,34 @@ textarea:focus {
 .rewrite-location a { color: var(--accent); }
 #text { scroll-margin-top: 96px; }
 
+.version-card { scroll-margin-top: 96px; }
+.version-form { margin: 0; }
+.version-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.version-item {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    gap: .6rem;
+    align-items: center;
+    padding: .55rem .65rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-2);
+}
+.version-item.is-current { border-color: var(--accent); background: var(--accent-soft); }
+.version-marker { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line-strong); }
+.version-item.is-current .version-marker { background: var(--accent); border-color: var(--accent); }
+.version-body { min-width: 0; }
+.version-top { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
+.version-label { font-size: .84rem; }
+.version-score { font-family: var(--serif); font-size: .95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.version-meta { margin: .15rem 0 0; font-size: .72rem; color: var(--faint); }
+.version-delta { font-weight: 700; }
+.version-delta.is-worse { color: var(--cat-red); }
+.version-delta.is-better { color: var(--cat-teal); }
+.version-current { font-size: .7rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.version-notice { margin: 0 0 .6rem; padding: .55rem .7rem; border-left: 3px solid var(--cat-teal); background: var(--cat-teal-soft); font-size: .8rem; color: var(--ink); }
+.version-note { margin: .65rem 0 0; font-size: .74rem; color: var(--faint); }
+
 .samples {
     display: flex;
     align-items: center;
@@ -1605,6 +1633,9 @@ textarea:focus {
     .humanise-inline { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .4rem; }
     .humanise-inline input[type="range"] { width: 100%; min-width: 0; }
     .humanise-inline .btn { grid-column: 1 / -1; width: 100%; }
+    .version-item { grid-template-columns: 12px minmax(0, 1fr); }
+    .version-item .btn,
+    .version-current { grid-column: 2; justify-self: start; margin-top: .2rem; }
     .results { padding-top: 1rem; }
     .admin-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; }
     .cat-row { grid-template-columns: 10px 1fr auto; }

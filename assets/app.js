@@ -336,6 +336,8 @@
                 }
                 mainText.value = chars.slice(0, start).join('') + input.value + chars.slice(end).join('');
                 closeDialog();
+                var historyEvent = form ? form.querySelector('[name="history_event"]') : null;
+                if (historyEvent) { historyEvent.value = 'ai_fix'; }
                 if (form && typeof form.requestSubmit === 'function') { form.requestSubmit(); }
             });
         }

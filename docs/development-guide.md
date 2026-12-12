@@ -70,7 +70,7 @@ commit either value and never print them in logs.
 ## File layout
 
 ```text
-index.php               public form, upload, analyse, simplify, humanise
+index.php               public form, upload, analyse, simplify, humanise, history
 admin.php               auth, settings, rules, custom rules, AI coach, backup
 fix.php                 JSON endpoint for one AI-fixed fragment
 rules.php               public rulebook
@@ -131,6 +131,9 @@ screenshots/            handover previews
 5. The result page uses `render_marked_text()` and finding helpers.
 6. If simplify or humanise was requested, the rewrite is analysed and replaces
    the main text before rendering.
+7. Version history is decoded from the hidden `history` field and written back
+   after each successful rewrite. `action=restore` truncates the list and
+   re-analyses the selected version. The history is never stored server-side.
 
 ### Admin
 

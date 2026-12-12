@@ -94,8 +94,11 @@ check and retries once if the draft is still too complex. The rewritten
 version is loaded into the checker with a score comparison and a copy button.
 
 Successful rewrites are loaded into the checker automatically, with a banner
-showing the score before and after and a **Show original** link. The result
-page then shows the rewritten text and its remaining highlights.
+showing the score before and after and a **Version history** link. The history
+lists each step with its score and keeps the original at the top; restoring an
+earlier version drops the later steps. The history is carried in the page’s
+POST data, not stored on the server. The result page then shows the rewritten
+text and its remaining highlights.
 
 The simplifier, humaniser and reader-level prompts preserve names, numbers,
 quotations, citations and markup, and are told not to invent facts. The

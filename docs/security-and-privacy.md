@@ -12,6 +12,7 @@ limits.
 | Uploaded file | PHP temporary upload, read once | Not written by the app; PHP removes the temp file |
 | Check results | Rendered HTML only | Not stored |
 | Admin settings | `data/settings.json` | Until changed/deleted |
+| Page version history | Hidden POST fields in the result page | Page only; not stored |
 | Admin session | PHP session cookie | Browser session |
 | DeepSeek key | Environment or `inc/config.local.php` | Never printed |
 | Admin password | Environment or `inc/config.local.php` | Never printed |

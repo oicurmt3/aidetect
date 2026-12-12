@@ -125,7 +125,7 @@ Click **Remove adjectives & simplify verbs**.
   simplified. The counts are based on the words that changed and are
   approximate, not a part-of-speech parser.
 - A banner shows **Showing the simplified version** with the original and new
-  scores and a **Show original** button.
+  scores and a **Version history** link.
 
 Check names, numbers, quotations and citations before using the result.
 
@@ -159,7 +159,23 @@ This is a comprehension aid, not a guarantee that a 5-year-old will understand
 it. Check names, numbers and quotations against the original. The same slider
 is available below the result so you can try another level.
 
-## 9. Humanise
+## 9. Version history
+
+Every result page has a **Version history** card:
+
+- **Original** is the text that was first checked.
+- Each successful rewrite adds a version: **Simplified**, **Humanised**,
+  **Reader level: …** or **AI fix**.
+- Every version shows its **AI-signal score**, band, word count and score
+  change from the previous version.
+- The current version is marked **Current**.
+- **Restore** loads an earlier version back into the text box and re-checks it.
+- Restoring an earlier version removes the later steps from the log.
+
+History is carried in the page only, through hidden form fields. It is not
+stored on the server, and **Clear / new check** drops it.
+
+## 10. Humanise
 
 Choose a strength with the slider (0–100, step 5), then click **Humanise**.
 
@@ -176,14 +192,14 @@ rewrite does not improve the score. A rewrite is **only shown if it beats the
 original** score, then fired-rule count; otherwise the original is kept and an
 error explains why.
 
-## 10. Upload and reset
+## 11. Upload and reset
 
 - A file replaces pasted text; only plain text/Markdown is accepted.
 - Use **Clear / new check** for a blank form and a new session.
-- **Show original** after a rewrite returns to the pre-rewrite result.
+- **Version history** lists earlier versions; **Restore** loads one back.
 - **Copy summary** copies a text report to the clipboard.
 
-## 11. Keyboard and accessibility
+## 12. Keyboard and accessibility
 
 - The form uses native labels, fieldsets and buttons.
 - Highlights are focusable and respond to Enter.
@@ -192,7 +208,7 @@ error explains why.
 - Light/dark styling follows the operating system preference.
 - A skip link jumps to the main content.
 
-## 12. What the tool cannot do
+## 13. What the tool cannot do
 
 - It cannot prove AI authorship.
 - It cannot check whether a citation supports a claim.
@@ -204,7 +220,7 @@ error explains why.
 Manual/context checks are listed on the rulebook page for a person to review;
 they do not affect the score.
 
-## 13. Privacy at the point of use
+## 14. Privacy at the point of use
 
 - The checker runs on the server.
 - Pasted text and uploads are not stored.

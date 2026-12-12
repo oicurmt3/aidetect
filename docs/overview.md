@@ -42,6 +42,9 @@ reviewed by a person.
   DeepSeek.
 - **AI fix** inside the phrase editor, with a Before/After sentence preview,
   alternatives and the detector score before and after.
+- **Version history** on each result: every rewrite, its score and a
+  **Restore** button. Restoring an earlier version drops later steps. The log
+  is carried in the page’s POST data, not stored on the server.
 - Copy-summary button and a reset control for a new check.
 
 ### Admin area

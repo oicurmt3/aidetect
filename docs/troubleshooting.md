@@ -170,6 +170,17 @@ Message: “Could not write data/settings.json.”
 - The table fallback should still show the data.
 - Very short samples intentionally do not produce a useful rhythm chart.
 
+## Version history is missing or restore fails
+
+- The history is carried by the page’s hidden fields, not stored on the server.
+  Reloading a clean checker starts a new history.
+- **Clear / new check** deliberately drops the history.
+- Restoring an earlier version removes later versions from the log.
+- If the page says the version is no longer available, reload and try again;
+  the page state is stale.
+- A check with edited text starts a new Original; a check with unchanged text
+  preserves the current history.
+
 ## Scores look wrong
 
 - The score is a weighted signal, not a probability.

@@ -13,12 +13,14 @@ Go to <https://sandgroper.net/aidetect/> (or your local URL, normally
 | Mode | Use it for | Automatic rules |
 | --- | --- | --- |
 | **Article or draft** | Prose, drafts, user pages, documentation | 64 |
-| **Talk comment** | Discussion/talk-page comments, replies | 61 |
+| **Comment or reply** | Discussion/talk-page comments, replies | 61 |
 | **Edit summary** | Short descriptions of an edit | 34 |
 
 The mode changes which rules run. A comment check adds conversational and
 customer-service-tone checks; a summary check adds canned edit-summary
-formulas.
+formulas. Pick the closest match — the score formula itself does not change.
+The card counts are the number of automatic rules for that mode and can change
+if an admin adds a custom rule.
 
 ## 3. Add text
 

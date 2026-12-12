@@ -8,9 +8,9 @@
     var maxChars = textarea ? Number(textarea.getAttribute('maxlength')) || 60000 : 60000;
 
     var hints = {
-        article: 'Prose, a draft, a user page — the full rulebook.',
-        comment: 'Adds customer-service tone and comment conventions.',
-        summary: 'Adds the canned formulas AI uses to describe edits.'
+        article: 'Article mode: general prose rules.',
+        comment: 'Comment mode: adds talk-page and customer-service rules.',
+        summary: 'Summary mode: adds edit-summary formulas.'
     };
 
     function countWords(value) {

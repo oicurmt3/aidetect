@@ -11,13 +11,18 @@ require __DIR__ . '/inc/upload.php';
 $book = rulebook();
 $modes = [
     'article' => 'Article or draft',
-    'comment' => 'Talk comment',
+    'comment' => 'Comment or reply',
     'summary' => 'Edit summary',
 ];
 $modeHints = [
-    'article' => 'Prose, a draft, a user page — the full rulebook.',
-    'comment' => 'Adds customer-service tone and comment conventions.',
-    'summary' => 'Adds the canned formulas AI uses to describe edits.',
+    'article' => 'Article mode: general prose rules.',
+    'comment' => 'Comment mode: adds talk-page and customer-service rules.',
+    'summary' => 'Summary mode: adds edit-summary formulas.',
+];
+$modeNotes = [
+    'article' => 'prose, drafts and documentation',
+    'comment' => 'talk pages and replies',
+    'summary' => 'short notes about a change',
 ];
 
 $modeCounts = [];
@@ -388,8 +393,12 @@ render_head('Detector', 'detector');
 <section class="panel checker" id="check" aria-labelledby="check-heading">
     <h2 id="check-heading" class="sr-only">Check some text</h2>
     <form method="post" action="./#results" id="check-form" enctype="multipart/form-data">
-        <fieldset class="mode-field">
-            <legend>What are you checking?</legend>
+        <fieldset class="mode-field" aria-describedby="mode-help">
+            <legend>What kind of text is this?</legend>
+            <p id="mode-help" class="mode-intro">
+                Different text types use different rules. Pick the closest match.
+                This changes which rules run, not how the score is calculated.
+            </p>
             <div class="segmented">
                 <?php foreach ($modes as $key => $label): ?>
                     <input
@@ -401,11 +410,11 @@ render_head('Detector', 'detector');
                     >
                     <label for="mode-<?= e($key) ?>">
                         <span class="seg-label"><?= e($label) ?></span>
-                        <span class="seg-count"><?= (int) $modeCounts[$key] ?> checks</span>
+                        <span class="seg-note"><?= (int) $modeCounts[$key] ?> rules · <?= e($modeNotes[$key]) ?></span>
                     </label>
                 <?php endforeach; ?>
             </div>
-            <p class="mode-hint" data-mode-hint><?= e($modeHints[$mode]) ?></p>
+            <p class="mode-hint" data-mode-hint aria-live="polite"><?= e($modeHints[$mode]) ?></p>
         </fieldset>
 
         <div class="field-head">

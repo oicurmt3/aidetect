@@ -365,7 +365,8 @@ code {
 }
 
 .seg-label { display: block; font-weight: 600; font-size: .93rem; line-height: 1.25; }
-.seg-count { display: block; font-size: .74rem; color: var(--faint); margin-top: .15rem; }
+.seg-note { display: block; font-size: .72rem; color: var(--faint); margin-top: .22rem; line-height: 1.35; }
+.mode-intro { margin: .35rem 0 .7rem; font-size: .84rem; color: var(--muted); max-width: 70ch; }
 
 .mode-hint {
     margin: .55rem 0 0;
@@ -1568,7 +1569,7 @@ textarea:focus {
     .site-nav a { padding: .42rem .5rem; font-size: .86rem; }
     .segmented { grid-template-columns: 1fr; }
     .segmented label { text-align: left; padding: .5rem .7rem; }
-    .seg-count { display: inline; margin-left: .4rem; }
+    .seg-note { font-size: .7rem; }
     .form-actions { align-items: flex-start; flex-direction: column; gap: .65rem; }
     .form-actions > .btn,
     .form-actions > .samples { width: 100%; }

@@ -202,7 +202,7 @@ fallback. Very short or one-sentence samples do not produce a useful chart.
 | Mode | Adds |
 | --- | --- |
 | Article | Full article/prose rulebook |
-| Talk comment | Comment conventions, customer-service tone, conversational formulas |
+| Comment or reply | Comment conventions, customer-service tone, conversational formulas |
 | Edit summary | Canned edit-summary formulas and short-summary patterns |
 
 A rule only runs if the mode is in its `modes` list.

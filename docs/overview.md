@@ -27,7 +27,7 @@ reviewed by a person.
 
 ### Public checker
 
-- Three modes: **Article or draft**, **Talk comment** and **Edit summary**.
+- Three modes: **Article or draft**, **Comment or reply** and **Edit summary**.
 - Paste text or upload a `.txt`, `.md` or `.markdown` file.
 - 70 automatic rules across content, language, phrases, words, fillers,
   lexicon, slop patterns, style, meta/comment language, markup and citations,

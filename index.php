@@ -571,12 +571,7 @@ render_head('Detector', 'detector');
     <p class="kicker">The best AI detector (and humaniser) on the internet to detect and reduce AI slop</p>
     <h1>Does this text sound like AI?</h1>
     <p class="lede">
-        Paste or upload an article, draft, talk comment or edit summary. This tool runs
-        every sign of AI writing that can be checked automatically from
-        Wikipedia’s <em>Signs of AI writing</em> guide, a 100-phrase frequency
-        study, a 15-word frequency list, a 32-phrase filler/buzzword list, a
-        curated AI lexicon and the 120-pattern <em>AI Slop</em> list, highlights
-        each match, and tells you which rule fired.
+        Paste or upload an article to detect if it is AI and then to rewrite the article to remove all signs of AI and make it read like it was from a real human.
     </p>
     <div class="hero-note">
         <strong>Signals, not proof.</strong>

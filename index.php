@@ -806,10 +806,9 @@ render_head('Detector', 'detector');
             </p>
             <p class="confidence-note"><?= e($result['confidence_note']) ?></p>
         </div>
-    </div>
 
     <?php if ($history !== []): ?>
-        <section class="card version-card" id="history" aria-labelledby="history-title">
+        <section class="version-card score-history" id="history" aria-labelledby="history-title">
             <div class="section-head">
                 <h3 id="history-title">Version history</h3>
                 <p class="section-note">Each rewrite and its AI-signal score. Restore an earlier version to continue from it.</p>
@@ -892,6 +891,7 @@ render_head('Detector', 'detector');
             <p class="version-note">This history is carried in the page only; it is not stored on the server. Restoring an earlier version removes later steps.</p>
         </section>
     <?php endif; ?>
+    </div>
 
     <?php if ($audienceError !== ''): ?>
         <p class="alert" id="audience-error" role="alert"><?= e($audienceError) ?></p>

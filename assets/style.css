@@ -619,6 +619,13 @@ textarea:focus {
 #text { scroll-margin-top: 96px; }
 
 .version-card { scroll-margin-top: 96px; }
+.score-history {
+    flex: 1 0 100%;
+    width: 100%;
+    margin: 0;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--line-strong);
+}
 .version-form { margin: 0; }
 .version-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
 .version-item {
@@ -704,6 +711,7 @@ textarea:focus {
     --ring: var(--good);
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: clamp(1.2rem, 4vw, 2.4rem);
     background: var(--surface);
     border: 1px solid var(--line);

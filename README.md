@@ -18,10 +18,10 @@ Under the text field, **Send this text to another AI** buttons copy a
 humanising prompt plus the current text and open the chosen service — ChatGPT,
 Claude, Grok, Perplexity, Gemini, Meta AI, Copilot, Mistral, Qwen, DeepSeek,
 Kimi or GLM. Short prompts can be prefilled for ChatGPT, Claude, Grok,
-Perplexity, Meta AI, Mistral, DeepSeek, Kimi and GLM; Gemini, Copilot and Qwen
-open without prefill, so the prompt is copied to paste. **Share** opens the
-device share sheet where supported, otherwise it copies the combined prompt to
-the clipboard.
+Perplexity, Meta AI, Mistral, DeepSeek, Kimi, Qwen and GLM; Gemini and Copilot open
+without prefill, so the prompt is copied to paste. **Share** opens the device
+share sheet where supported, otherwise it copies the combined prompt to the
+clipboard.
 
 An **admin area** at `/admin.php` controls detection sensitivity, simplifier
 strictness for adjective removal and verb simplification, the share-to-AI

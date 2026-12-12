@@ -45,7 +45,7 @@ $shareTargets = [
     ['label' => 'Meta AI', 'url' => 'https://meta.ai/', 'title' => 'Open Meta AI', 'param' => 'prompt'],
     ['label' => 'Copilot', 'url' => 'https://copilot.microsoft.com/', 'title' => 'Open Copilot', 'param' => ''],
     ['label' => 'Mistral', 'url' => 'https://chat.mistral.ai/chat', 'title' => 'Open Mistral', 'param' => 'q'],
-    ['label' => 'Qwen', 'url' => 'https://chat.qwen.ai/', 'title' => 'Open Qwen', 'param' => ''],
+    ['label' => 'Qwen', 'url' => 'https://www.qianwen.com/', 'title' => 'Open Qwen', 'param' => 'q'],
     ['label' => 'DeepSeek', 'url' => 'https://chat.deepseek.com/', 'title' => 'Open DeepSeek', 'param' => 'q'],
     ['label' => 'Kimi', 'url' => 'https://www.kimi.com/', 'title' => 'Open Kimi', 'param' => 'q'],
     ['label' => 'GLM', 'url' => 'https://chat.z.ai/', 'title' => 'Open GLM', 'param' => 'q'],

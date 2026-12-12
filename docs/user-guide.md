@@ -48,12 +48,12 @@ Each button:
 2. opens the chosen service in a new tab.
 
 Short prompts are prefilled in the service’s URL where it supports that:
-ChatGPT, Claude, Grok, Perplexity, Meta AI, Mistral, DeepSeek, Kimi and GLM.
-Gemini, Copilot and Qwen open without a prefill, so the prompt is copied for
-you to paste. Long texts are copied for every service. **Share** opens your
-device’s share sheet where Web Share is supported, and otherwise copies the
-prompt and text to the clipboard. The prompt can be edited in **Admin → Settings
-→ Share to AI prompt**; the current text is appended after it. The app itself does not send anything to those services — you open
+ChatGPT, Claude, Grok, Perplexity, Meta AI, Mistral, DeepSeek, Kimi, Qwen and GLM.
+Gemini and Copilot open without a prefill, so the prompt is copied for you to
+paste. Long texts are copied for every service. **Share** opens your device’s
+share sheet where Web Share is supported, and otherwise copies the prompt and
+text to the clipboard. The prompt can be edited in **Admin → Settings → Share
+to AI prompt**; the current text is appended after it. The app itself does not send anything to those services — you open
 the service and paste there. Their privacy terms apply.
 
 ## 4. Run the check

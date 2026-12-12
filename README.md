@@ -19,7 +19,8 @@ humanising prompt plus the current text and open the chosen service — ChatGPT,
 Claude, Grok, Perplexity, Gemini, Meta AI, Copilot, Mistral, Qwen, DeepSeek,
 Kimi or GLM. Short prompts can be prefilled for ChatGPT, Claude, Grok,
 Perplexity, Meta AI, Mistral, DeepSeek, Kimi and GLM; Gemini, Copilot and Qwen
-open without prefill, so the prompt is copied to paste. **Share** opens the
+open without prefill, so the prompt is copied to paste. Qwen uses the
+international `chat.qwen.ai`. **Share** opens the
 device share sheet where supported, otherwise it copies the combined prompt to
 the clipboard.
 

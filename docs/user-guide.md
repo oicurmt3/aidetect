@@ -50,11 +50,13 @@ Each button:
 Short prompts are prefilled in the service’s URL where it supports that:
 ChatGPT, Claude, Grok, Perplexity, Meta AI, Mistral, DeepSeek, Kimi and GLM.
 Gemini, Copilot and Qwen open without a prefill, so the prompt is copied for
-you to paste. Long texts are copied for every service. **Share** opens your
-device’s share sheet where Web Share is supported, and otherwise copies the
-prompt and text to the clipboard. The prompt can be edited in **Admin → Settings
-→ Share to AI prompt**; the current text is appended after it. The app itself does not send anything to those services — you open
-the service and paste there. Their privacy terms apply.
+you to paste. Qwen uses the international `chat.qwen.ai`, not the Chinese
+`qianwen.com` site. Long texts are copied for every service. **Share** opens
+your device’s share sheet where Web Share is supported, and otherwise copies
+the prompt and text to the clipboard. The prompt can be edited in
+**Admin → Settings → Share to AI prompt**; the current text is appended after it.
+The app itself does not send anything to those services — you open the service
+and paste there. Their privacy terms apply.
 
 ## 4. Run the check
 
@@ -182,7 +184,7 @@ the result is the control for trying another level.
 
 ## 9. Version history
 
-Every result page has a **Version history** card:
+Every result page has a **Version history** section inside the score panel:
 
 - **Original** is the text that was first checked.
 - Each successful rewrite adds a version: **Simplified**, **Humanised**,

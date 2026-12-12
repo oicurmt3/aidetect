@@ -150,15 +150,18 @@ render_head('About', 'about');
         </p>
         <p>
             A model can still change meaning. Read the result against the original
-            before using it. Every result keeps a version history with each
-            version’s score; you can restore an earlier one from that list.
+            before using it. Every result’s score panel includes a version history
+            with each version’s score; you can restore an earlier one from that list.
         </p>
         <p>
             Under the text field, share buttons copy the anti-AI rewrite prompt
             and current text and open ChatGPT, Claude, Grok, Perplexity, Gemini,
-            Meta AI, Copilot, Mistral, Qwen, DeepSeek, Kimi or GLM. The
-            <strong>Share</strong> button opens your device’s share sheet where
-            supported, or copies the prompt as a fallback.
+            Meta AI, Copilot, Mistral, Qwen, DeepSeek, Kimi or GLM. Short prompts
+            can be prefilled for ChatGPT, Claude, Grok, Perplexity, Meta AI,
+            Mistral, DeepSeek, Kimi or GLM. Gemini, Copilot and Qwen open with the
+            prompt copied to paste; Qwen is the international
+            <code>chat.qwen.ai</code>. The <strong>Share</strong> button opens your
+            device’s share sheet where supported, or copies the prompt as a fallback.
         </p>
     </section>
 

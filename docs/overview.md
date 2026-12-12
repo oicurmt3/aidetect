@@ -34,7 +34,7 @@ reviewed by a person.
   Perplexity, Gemini, Meta AI, Copilot, Mistral, Qwen, DeepSeek, Kimi or GLM.
   Short prompts can be prefilled for ChatGPT, Claude, Grok, Perplexity, Meta AI,
   Mistral, DeepSeek, Kimi and GLM; Gemini, Copilot and Qwen open without prefill,
-  so the prompt is copied to paste.
+  so the prompt is copied to paste. Qwen uses the international `chat.qwen.ai`.
   **Share** opens the device share sheet where supported, otherwise it copies
   the combined prompt to the clipboard.
 - 70 automatic rules across content, language, phrases, words, fillers,
@@ -50,9 +50,9 @@ reviewed by a person.
   DeepSeek.
 - **AI fix** inside the phrase editor, with a Before/After sentence preview,
   alternatives and the detector score before and after.
-- **Version history** on each result: every rewrite, its score and a
-  **Restore** button. Restoring an earlier version drops later steps. The log
-  is carried in the page’s POST data, not stored on the server.
+- **Version history** inside each result’s score panel: every rewrite, its score
+  and a **Restore** button. Restoring an earlier version drops later steps. The
+  log is carried in the page’s POST data, not stored on the server.
 - **Copy text / Copy rewrite** next to the field and a reset control for a new check.
 
 ### Admin area

@@ -50,6 +50,7 @@ The full documentation set lives in [`docs/`](docs/README.md):
 - [Security and privacy](docs/security-and-privacy.md) — data handling and threat model
 - [API reference](docs/api-reference.md) — `fix.php` and route contracts
 - [Troubleshooting](docs/troubleshooting.md) — common failures and fixes
+- [Changelog](CHANGELOG.md) — dated development history
 
 
 ## Run it

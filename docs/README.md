@@ -20,6 +20,7 @@ you need the full picture.
 | [Security and privacy](security-and-privacy.md) | Data handling, secrets, CSRF, uploads, third-party API use and threat model |
 | [API reference](api-reference.md) | `fix.php` JSON contract and the app’s public/admin routes |
 | [Troubleshooting](troubleshooting.md) | Common failures and how to diagnose them |
+| [Changelog](../CHANGELOG.md) | Dated development history and notable changes |
 
 ## Current at a glance
 

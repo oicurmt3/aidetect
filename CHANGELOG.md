@@ -1,0 +1,93 @@
+# Changelog
+
+Notable changes to **AI Writing Detector**.
+
+The project does not use tagged releases. Entries are grouped by the dates of
+the original development commits, newest first. Rulebook versions are tracked
+separately; the current rulebook is **2.0.0**.
+
+## Unreleased
+
+Nothing yet.
+
+## 2026-12-12
+
+### Added
+
+- Google AI Mode share button using `google.com/search?udm=50&q=…`.
+- Editable **share-to-AI prompt** in Admin → Settings, saved in
+  `data/settings.json` and included in settings export/import.
+- **Web Share** button using the device share sheet, with clipboard fallback.
+- **Version history** with scored Original and rewrite entries, deltas,
+  restore, and humaniser strength/findings.
+- Reader-level rewrite with a six-stop age/level slider and readability retry.
+- Clear/new-check controls and mobile layout improvements.
+- Share prompt with anti-AI references and the expand-or-shorten follow-up.
+- Full project documentation set under `docs/`.
+
+### Changed
+
+- Version history now sits inside the result score panel.
+- Copy-prompt control became the final **Share** button in the share grid.
+- Perplexity uses `/search?q=…`; Meta AI uses `?prompt=…`.
+- Qwen uses the international `chat.qwen.ai` with clipboard fallback, never the
+  Chinese `qianwen.com` site.
+- Gemini and Copilot open without URL prefill and rely on the clipboard.
+- Hero kicker and description updated; documentation and About page refreshed.
+
+### Fixed
+
+- Share URLs for Perplexity and Meta AI.
+- Qwen international URL after an incorrect Chinese-site redirect.
+- Scroll offsets under the sticky header.
+- Copy actions and rewrite results staying in one place.
+
+### Removed
+
+- Duplicate result-page audience form.
+- Duplicate copy, simplify and humanise controls from the score panel.
+- Arbitrary text-selection rewrite experiment.
+- Copy-summary button and stale result-page actions.
+- Rules-page attribution footer and home-page methodology footnote.
+
+## 2026-12-11
+
+### Added
+
+- File uploads for `.txt`, `.md` and `.markdown` files.
+- Repetition, jargon and placeholder checks.
+- Sentence-rhythm bubble chart with accessible table fallback.
+- Admin settings export/import with a validated preview and rulebook snapshot.
+- Admin category counts for checked and total rules.
+- AI-fix before/after preview, alternative suggestions, no-change detection and
+  score-aware retries.
+- Humaniser targeting of current findings, with worse rewrites rejected.
+- Successful rewrites applied to the checked text, with adjective/verb counts.
+- Phrase-level AI rewrite from highlighted text.
+
+### Changed
+
+- AI rule builder decides whether to improve an existing rule or create a new
+  one, and shows real pattern data.
+- About, footer and hero sections use the full site container.
+- Submit button values are preserved while showing the busy state.
+
+### Fixed
+
+- AI-only pattern hits counted correctly.
+- Duplicate/incorrect rule counts in the admin overview.
+
+## 2026-12-10
+
+### Added
+
+- Initial plain-PHP AI-writing detector with the Wikipedia **Signs of AI
+  writing** rulebook and supplied frequency lists.
+- Automatic AI-writing rules, manual context checks, three text modes and
+  weighted 0–100 scoring with highlights.
+- DeepSeek simplify, humanise and phrase-fix actions.
+- Admin settings for sensitivity and rule overrides, custom words/phrases and
+  regex rules.
+- Editable highlights with hover advice and phrase replacement.
+- AI rule drafting and rule coach for built-in and custom rules.
+- Live deployment documentation and screenshot.

@@ -344,6 +344,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($candidateText === '' || $candidateText === trim($text)) {
                         $audienceError = 'The reader-level rewrite returned no change. Try another level.';
                     } else {
+                        $firstProfile = audience_readability_profile($candidateText);
+                        $firstStyleHits = audience_style_hits($candidateText);
+                        $feedback = trim(audience_readability_feedback($candidateText, $audience) . "\n" . audience_style_feedback($candidateText));
+                        if ($feedback !== '') {
+                            $retry = deepseek_audience($text, $audience, $feedback);
+                            if ($retry['ok']) {
+                                $retryText = trim($retry['text']);
+                                if ($retryText !== '' && $retryText !== trim($text) && $retryText !== $candidateText) {
+                                    $retryProfile = audience_readability_profile($retryText);
+                                    $retryStyleHits = audience_style_hits($retryText);
+                                    $betterReadability = $retryProfile['grade'] < $firstProfile['grade']
+                                        || ($retryProfile['grade'] === $firstProfile['grade'] && $retryProfile['sentence_words'] < $firstProfile['sentence_words']);
+                                    if ($retryStyleHits < $firstStyleHits || ($retryStyleHits === $firstStyleHits && $betterReadability)) {
+                                        $candidateText = $retryText;
+                                    }
+                                }
+                            }
+                        }
                         $audienceResult = analyse_text($candidateText, $mode);
                         $appliedAudience = $audience;
                         $text = $candidateText;

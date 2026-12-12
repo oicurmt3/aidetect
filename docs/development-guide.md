@@ -252,6 +252,11 @@ it does not beat the original. **AI fix** is score-aware and rejects candidates
 that do not improve the detector result. **Reader-level rewrite** uses
 `deepseek_audience()` and the six levels in `audience_levels()` (5, 10, 15, 20,
 Pro, Uni); it is not score-gated because the goal is readability.
+`audience_readability_profile()` makes a rough Flesch-grade estimate and
+`audience_readability_feedback()` triggers one simplification retry for the
+age levels. `audience_style_feedback()` catches empty phrases such as
+“valuable insight” or “comprehensive overview”. The prompt is applied before
+the retry and no rewrite is stored.
 
 Never add a browser-side API key or call DeepSeek directly from JavaScript.
 

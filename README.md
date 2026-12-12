@@ -89,8 +89,9 @@ simplified, based on the words changed.
 
 **Reader-level rewrite** uses a six-stop age/level slider (5, 10, 15, 20, Pro,
 Uni). It asks DeepSeek to keep the facts and citations while matching that
-reading level. The rewritten version is loaded into the checker with a score
-comparison and a copy button.
+reading level. For the age levels the server also makes a rough readability
+check and retries once if the draft is still too complex. The rewritten
+version is loaded into the checker with a score comparison and a copy button.
 
 Successful rewrites are loaded into the checker automatically, with a banner
 showing the score before and after and a **Show original** link. The result

@@ -110,6 +110,9 @@ score does not fall.
   when you move it; if it does not, hard-refresh the page.
 - The rewrite is not score-gated, so a higher detector score can appear. That
   is expected for a readability rewrite; check the facts before applying.
+- For 5/10/15/20 the server estimates readability and may retry once. The
+  result can still miss the target for technical or name-heavy text; try
+  another level or edit the result.
 
 ## Humanise says the rewrite was not better
 

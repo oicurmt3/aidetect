@@ -303,8 +303,127 @@ function audience_levels(): array
     ];
 }
 
+/** Rough readability profile for English text. */
+function audience_readability_profile(string $text): array
+{
+    $trimmed = trim($text);
+    if ($trimmed === '') {
+        return ['grade' => 0.0, 'ease' => 100.0, 'sentence_words' => 0.0, 'words' => 0, 'sentences' => 0];
+    }
+
+    $sentences = preg_split('~(?<=[.!?])\s+~u', $trimmed, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    preg_match_all('~[A-Za-z][A-Za-z\'’-]*~u', $trimmed, $matches);
+    $words = array_values(array_filter($matches[0] ?? [], static fn (string $word): bool => $word !== ''));
+    $wordCount = count($words);
+    if ($wordCount === 0) {
+        return ['grade' => 0.0, 'ease' => 100.0, 'sentence_words' => 0.0, 'words' => 0, 'sentences' => count($sentences)];
+    }
+
+    $syllables = 0;
+    foreach ($words as $word) {
+        $clean = strtolower((string) preg_replace('~[^a-z]~i', '', $word));
+        if ($clean === '') {
+            continue;
+        }
+        $groups = preg_match_all('~[aeiouy]+~', $clean);
+        $groups = max(1, (int) $groups);
+        if ($groups > 1 && str_ends_with($clean, 'e') && !str_ends_with($clean, 'le')) {
+            $groups--;
+        }
+        $syllables += max(1, $groups);
+    }
+
+    $sentenceCount = max(1, count($sentences));
+    $sentenceWords = $wordCount / $sentenceCount;
+    $syllablesPerWord = $syllables / $wordCount;
+    $grade = 0.39 * $sentenceWords + 11.8 * $syllablesPerWord - 15.59;
+    $ease = 206.835 - 1.015 * $sentenceWords - 84.6 * $syllablesPerWord;
+
+    return [
+        'grade' => max(0.0, round($grade, 1)),
+        'ease' => round(max(0.0, min(100.0, $ease)), 1),
+        'sentence_words' => round($sentenceWords, 1),
+        'words' => $wordCount,
+        'sentences' => count($sentences),
+    ];
+}
+
+/** A readable-level retry message, or '' when the draft is close enough. */
+function audience_readability_feedback(string $text, string $audience): string
+{
+    $targets = [
+        '5' => ['grade' => 2.5, 'sentence' => 12.0],
+        '10' => ['grade' => 6.5, 'sentence' => 17.0],
+        '15' => ['grade' => 9.5, 'sentence' => 22.0],
+        '20' => ['grade' => 12.5, 'sentence' => 25.0],
+    ];
+    if (!isset($targets[$audience])) {
+        return '';
+    }
+
+    $profile = audience_readability_profile($text);
+    $target = $targets[$audience];
+    if ($profile['grade'] <= $target['grade'] + 1.0 && $profile['sentence_words'] <= $target['sentence'] + 2.0) {
+        return '';
+    }
+
+    return 'The previous rewrite was measured at grade ' . $profile['grade']
+        . ' with ' . $profile['sentence_words'] . ' words per sentence. '
+        . 'The target is grade ' . $target['grade'] . ' or lower and about '
+        . $target['sentence'] . ' words per sentence or fewer. '
+        . 'Rewrite again more simply: shorter sentences, common concrete words, one idea per sentence. '
+        . 'Keep every fact and citation.';
+}
+
+/** Empty phrases the audience rewrite should remove. */
+function audience_empty_phrases(): array
+{
+    return [
+        'valuable insight',
+        'useful insight',
+        'comprehensive overview',
+        'full overview',
+        'nuanced understanding',
+        'careful understanding',
+        'useful evidence',
+        'it is important to note',
+        'plays a crucial role',
+        'serves as a testament',
+        'landscape of',
+        'realm of',
+    ];
+}
+
+/** How many empty phrases remain in a draft. */
+function audience_style_hits(string $text): int
+{
+    $lower = mb_strtolower($text, 'UTF-8');
+    $hits = 0;
+    foreach (audience_empty_phrases() as $phrase) {
+        $hits += substr_count($lower, $phrase);
+    }
+    return $hits;
+}
+
+/** Retry instructions for a draft that still contains empty phrases. */
+function audience_style_feedback(string $text): string
+{
+    $lower = mb_strtolower($text, 'UTF-8');
+    $found = [];
+    foreach (audience_empty_phrases() as $phrase) {
+        if (str_contains($lower, $phrase)) {
+            $found[] = '"' . $phrase . '"';
+        }
+    }
+    if ($found === []) {
+        return '';
+    }
+    return 'The previous rewrite still contains empty phrases: ' . implode(', ', array_slice($found, 0, 6))
+        . '. Replace each with the specific claim, or cut it. Do not add a fact.';
+}
+
 /** Rewrite text for a target reader level. */
-function deepseek_audience(string $text, string $audience): array
+function deepseek_audience(string $text, string $audience, string $feedback = ''): array
 {
     $config = deepseek_config();
     $limit = max(500, (int) ($config['max_chars'] ?? 6000));
@@ -335,15 +454,17 @@ Rules:
 - Do not add facts, examples, opinions, commentary or invented explanations.
 - Keep the meaning. If a technical term is necessary, keep it and explain it only in plain words already implied by the text.
 - Use the target level consistently:
-  - 5: very short sentences (aim for about 10 words or fewer), concrete everyday nouns and verbs, no jargon or corporate words. Avoid abstract nouns such as evidence, insight, understanding, overview and behaviour when a concrete wording is possible. Do not make it childish or silly.
-  - 10: short-to-medium sentences (about 18 words or fewer), simple words, concrete examples only when already implied.
-  - 15: clear teenage prose, ordinary vocabulary, no needless formality.
-  - 20: plain adult prose, ordinary vocabulary, no padding.
-  - Pro: concise professional prose for a peer; precise technical terms are allowed but corporate jargon is not.
-  - Uni: clear university-level prose; formal only where useful, no inflated vocabulary.
-- Prefer active, concrete verbs. Remove filler and decorative adjectives where the target level calls for it.
+  - 5: write like a picture book for a very young child. Use one idea per sentence and aim for 8 words or fewer. Prefer short, concrete words. Do not use hard abstract words such as discovery, understand, evidence, data, report, field, consumer, behaviour, insight, overview, process, concept or significant; say what happened in plainer words instead. For example, "the discovery changed the field" can become "someone found something new. It changed the work." If a technical term is unavoidable, keep it and explain it in the same sentence with words a five-year-old knows. Do not make it childish or silly.
+  - 10: write for a primary-school reader. Use short sentences (about 14 words or fewer), concrete words and one idea at a time. Explain an unavoidable term in plain words.
+  - 15: write for a teenager. Use clear sentences (about 20 words or fewer), ordinary vocabulary and no needless formality or slang.
+  - 20: write for a general adult reader, like a good newspaper explainer. Use plain words and varied sentence lengths, with no padding.
+  - Pro: write a tight briefing for a busy professional peer. Lead with the point, cut hedging and throat-clearing, and use strong verbs. Aim for about 20 words per sentence. Keep technical terms where they are precise; remove corporate jargon and empty phrases such as valuable insight, comprehensive overview and nuanced understanding.
+  - Uni: write a clear seminar explanation for a university-educated reader. Formal where useful, precise rather than inflated, with discipline terms explained. Aim for about 24 words per sentence and remove empty evaluative phrases.
+- At every level, remove empty phrases such as "it is important to note", "valuable insight", "comprehensive overview", "nuanced understanding", "plays a crucial role", "serves as a testament" and "landscape of". If one carries a specific claim, state the claim instead.- Use common replacements where they fit: utilize→use, demonstrate→show, facilitate→help, approximately→about, sufficient→enough, commence→start, terminate→end, individuals→people, additional→more, numerous→many, prior to→before, in order to→to.
+- Remove filler and decorative adjectives at every level. Prefer active, concrete verbs.
 - Do not replace a word with a different fact or a vague approximation. When in doubt, keep the original meaning.
 - Return only the rewritten text. No preamble, no explanation, no code fences.
+{$feedback}
 PROMPT;
 
     return deepseek_request($system, $text, min(8000, max(1200, (int) ceil(chars($text) / 2))), 0.35);

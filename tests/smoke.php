@@ -30,6 +30,12 @@ check(
     $audienceKeys === ['5', '10', '15', '20', 'pro', 'uni'],
     implode(', ', $audienceKeys)
 );
+$simpleProfile = audience_readability_profile('The cat sat on the mat. The dog ran.');
+check(
+    'simple text has a low readability grade',
+    $simpleProfile['grade'] < 6,
+    'grade ' . $simpleProfile['grade']
+);
 
 echo "Sample scores\n";
 $expectations = [

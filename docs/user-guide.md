@@ -143,8 +143,9 @@ Use **Make this read like…** with the age/level slider:
 | Uni | a university-educated reader |
 
 Click **Rewrite for this reader**. DeepSeek rewrites for that level while
-preserving facts, quotations, citations and markup. The rewrite is loaded into
-the checker automatically, with:
+preserving facts, quotations, citations and markup. For the four age levels the
+server also makes a rough readability check and retries once if the draft is
+still too complex. The rewrite is loaded into the checker automatically, with:
 
 - a banner naming the target;
 - the original and new AI-signal scores;

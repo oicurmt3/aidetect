@@ -448,8 +448,11 @@
                         prefilled = true;
                     }
                 }
+                // Start the clipboard write while this page still has focus, then
+                // open the tab immediately so the popup is still tied to the click.
+                var copyPromise = copyShareText(prompt);
                 window.open(targetUrl, '_blank', 'noopener,noreferrer');
-                copyShareText(prompt).then(function (copied) {
+                copyPromise.then(function (copied) {
                     setShareStatus(copied
                         ? (prefilled
                             ? 'Prompt copied and opened in ' + label + '. If it is not prefilled, paste it there.'

@@ -17,6 +17,8 @@ separately; the current rulebook is **2.0.0**.
 
 ### Fixed
 
+- Share links now start the clipboard write before opening the external tab, so
+  clipboard-only services do not inherit stale clipboard text.
 - Share links now prefill normal article-length text; the old 1,500-character
   prompt cap silently disabled prefill for almost every real article. The URL
   is now checked against an 8,000-character encoded limit instead.

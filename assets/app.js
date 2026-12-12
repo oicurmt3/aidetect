@@ -438,10 +438,15 @@
                 var targetUrl = link.href;
                 var prefillParam = link.getAttribute('data-share-param') || '';
                 var prefilled = false;
-                // Short prompts can travel in the URL when the service supports it.
-                if (prefillParam !== '' && prompt.length <= 1500) {
-                    targetUrl += (targetUrl.indexOf('?') === -1 ? '?' : '&') + prefillParam + '=' + encodeURIComponent(prompt);
-                    prefilled = true;
+                // Keep the full URL within a safe length for the destination.
+                if (prefillParam !== '') {
+                    var encodedPrompt = encodeURIComponent(prompt);
+                    var separator = targetUrl.indexOf('?') === -1 ? '?' : '&';
+                    var candidate = targetUrl + separator + prefillParam + '=' + encodedPrompt;
+                    if (candidate.length <= 8000) {
+                        targetUrl = candidate;
+                        prefilled = true;
+                    }
                 }
                 window.open(targetUrl, '_blank', 'noopener,noreferrer');
                 copyShareText(prompt).then(function (copied) {

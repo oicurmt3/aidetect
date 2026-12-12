@@ -157,12 +157,12 @@ render_head('About', 'about');
             Under the text field, share buttons copy the anti-AI rewrite prompt
             and current text and open ChatGPT, Claude, Grok, Perplexity, Gemini,
             Google AI Mode, Meta AI, Copilot, Mistral, Qwen, DeepSeek, Kimi or GLM.
-            Short prompts can be prefilled for ChatGPT, Claude, Grok, Perplexity,
-            Google AI Mode, Meta AI, Mistral, DeepSeek, Kimi or GLM. Gemini,
-            Copilot and Qwen open with the prompt copied to paste; Qwen is the
-            international <code>chat.qwen.ai</code>. The <strong>Share</strong>
-            button opens your device’s share sheet where supported, or copies the
-            prompt as a fallback.
+            Prompts that fit within an 8,000-character encoded URL can be
+            prefilled for ChatGPT, Claude, Grok, Perplexity, Google AI Mode,
+            Meta AI, Mistral, DeepSeek, Kimi or GLM. Gemini, Copilot and Qwen
+            open with the prompt copied to paste; Qwen is the international
+            <code>chat.qwen.ai</code>. The <strong>Share</strong> button opens your
+            device’s share sheet where supported, or copies the prompt as a fallback.
         </p>
     </section>
 

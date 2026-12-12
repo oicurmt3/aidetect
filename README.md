@@ -17,12 +17,12 @@ read once, never written to disk and analysed through the same rulebook.
 Under the text field, **Send this text to another AI** buttons copy a
 humanising prompt plus the current text and open the chosen service — ChatGPT,
 Claude, Grok, Perplexity, Gemini, Google AI Mode, Meta AI, Copilot, Mistral, Qwen, DeepSeek,
-Kimi or GLM. Short prompts can be prefilled for ChatGPT, Claude, Grok,
-Perplexity, Google AI Mode, Meta AI, Mistral, DeepSeek, Kimi and GLM; Gemini,
-Copilot and Qwen open without prefill, so the prompt is copied to paste. Qwen uses
-the international `chat.qwen.ai`. **Share** opens the
-device share sheet where supported, otherwise it copies the combined prompt to
-the clipboard.
+Kimi or GLM. Prompts that fit within an 8,000-character encoded URL can be
+prefilled for ChatGPT, Claude, Grok, Perplexity, Google AI Mode, Meta AI,
+Mistral, DeepSeek, Kimi and GLM; Gemini, Copilot and Qwen open without prefill,
+so the prompt is copied to paste. Qwen uses the international `chat.qwen.ai`.
+**Share** opens the device share sheet where supported, otherwise it copies the
+combined prompt to the clipboard.
 
 An **admin area** at `/admin.php` controls detection sensitivity, simplifier
 strictness for adjective removal and verb simplification, the share-to-AI

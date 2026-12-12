@@ -15,6 +15,9 @@ separately; the current rulebook is **2.0.0**.
 
 ### Fixed
 
+- Share links now prefill normal article-length text; the old 1,500-character
+  prompt cap silently disabled prefill for almost every real article. The URL
+  is now checked against an 8,000-character encoded limit instead.
 - Added bottom spacing to the simplifier “no change” alert.
 - Confirmed the simplifier strictness settings reach the DeepSeek prompt.
 - Submitting an empty textarea now clears the page-carried version history

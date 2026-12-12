@@ -32,10 +32,10 @@ reviewed by a person.
 - **Send this text to another AI** buttons under the text area copy the
   humanising prompt and current text, then open ChatGPT, Claude, Grok,
   Perplexity, Gemini, Google AI Mode, Meta AI, Copilot, Mistral, Qwen, DeepSeek,
-  Kimi or GLM. Short prompts can be prefilled for ChatGPT, Claude, Grok,
-  Perplexity, Google AI Mode, Meta AI, Mistral, DeepSeek, Kimi and GLM; Gemini,
-  Copilot and Qwen open without prefill, so the prompt is copied to paste. Qwen
-  uses the international `chat.qwen.ai`.
+  Kimi or GLM. Prompts that fit within an 8,000-character encoded URL can be
+  prefilled for ChatGPT, Claude, Grok, Perplexity, Google AI Mode, Meta AI,
+  Mistral, DeepSeek, Kimi and GLM; Gemini, Copilot and Qwen open without prefill,
+  so the prompt is copied to paste. Qwen uses the international `chat.qwen.ai`.
   **Share** opens the device share sheet where supported, otherwise it copies
   the combined prompt to the clipboard.
 - 70 automatic rules across content, language, phrases, words, fillers,

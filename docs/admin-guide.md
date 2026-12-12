@@ -35,6 +35,11 @@ These are passed to the DeepSeek simplifier prompt. Higher values ask for more
 aggressive removal/rewriting. They guide the model; they are not a hard filter.
 The public result card shows the active values.
 
+**Share to AI prompt** edits the prompt copied by the external AI service
+buttons, **Share** and the copy actions. It is up to 2,000 characters; the
+current text is appended after a blank line. An empty value is rejected and the
+saved default is used if the stored value is missing.
+
 The settings page also displays counts of base rules, overrides, custom rules
 and AI improvements.
 
@@ -91,8 +96,8 @@ otherwise it prefills a new-rule draft for review.
 **Export** downloads `aidetect-settings-YYYYMMDD-HHMMSS.json` containing:
 
 - `format`, `version`, `exported_at`, `rulebook_version`;
-- `settings`: sensitivity, simplifier strictness, rule overrides, custom rules,
-  AI improvements;
+- `settings`: sensitivity, simplifier strictness, share prompt, rule overrides,
+  custom rules, AI improvements;
 - `rulebook_snapshot`: every effective rule, including disabled built-ins,
   current weights, guidance, native patterns and AI-added patterns.
 
@@ -102,9 +107,9 @@ It never contains the DeepSeek key, the admin password or submitted text.
 titles. Then choose:
 
 - **Replace current settings** — use the imported settings;
-- **Merge into current settings** — keep the current sensitivity and
-  simplifier strictness, replace matching rule/custom-rule entries and AI
-  improvements.
+- **Merge into current settings** — keep the current sensitivity,
+  simplifier strictness and share prompt, replace matching rule/custom-rule
+  entries and AI improvements.
 
 Nothing changes until you confirm. The snapshot is informational; import
 applies only the settings/custom rules because base rules live in code.
@@ -119,6 +124,7 @@ contains only:
   "sensitivity": 50,
   "simplify_adjectives": 50,
   "simplify_verbs": 50,
+  "share_prompt": "Rewrite the text below …",
   "rules": {},
   "custom_rules": [],
   "ai_rules": {}

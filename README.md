@@ -22,8 +22,9 @@ to paste. **Share** opens the device share sheet where supported, otherwise it
 copies the combined prompt to the clipboard.
 
 An **admin area** at `/admin.php` controls detection sensitivity, simplifier
-strictness for adjective removal and verb simplification, rule toggles and
-weights, custom words/phrases, regex rules and an AI rule builder. Analysed text is interactive: hover a highlight for details, click
+strictness for adjective removal and verb simplification, the share-to-AI
+prompt, rule toggles and weights, custom words/phrases, regex rules and an AI
+rule builder. Analysed text is interactive: hover a highlight for details, click
 to replace that phrase, or ask DeepSeek to fix just that fragment.
 
 It is deliberately honest about what it is: a reading aid, not a polygraph.
@@ -133,6 +134,8 @@ Set the password in one of these places:
 The admin area can:
 
 - change **detection sensitivity** (the score curve), default 50;
+- edit the **share-to-AI prompt** used by the external service buttons and
+  **Share**, up to 2,000 characters;
 - disable built-in rules and change their weights;
 - add literal words/phrases as a custom rule;
 - add custom PCRE rules;
@@ -155,8 +158,9 @@ layer beside the structural check.
 ### Export and import
 
 **Admin → Export / import** downloads a JSON file containing the sensitivity,
-simplifier strictness, rule overrides, custom rules and AI improvements. It
-never contains the DeepSeek key, the admin password or submitted text.
+simplifier strictness, share prompt, rule overrides, custom rules and AI
+improvements. It never contains the DeepSeek key, the admin password or
+submitted text.
 
 The file also includes `rulebook_snapshot`: a complete read-only snapshot of
 every effective rule, including disabled built-ins, current weights, guidance,
@@ -166,8 +170,9 @@ custom rules, because the built-in definitions live in the code.
 
 Importing shows a preview with counts and custom-rule titles first. You then
 choose **Replace current settings** or **Merge into current settings**;
-nothing changes until you confirm. Merge keeps the current sensitivity and
-simplifier strictness and replaces matching rule/custom-rule entries.
+nothing changes until you confirm. Merge keeps the current sensitivity,
+simplifier strictness and share prompt, and replaces matching rule/custom-rule
+entries.
 
 ## Interactive highlights
 
@@ -284,9 +289,9 @@ inc/.htaccess          denies direct access to includes
 The pasted text is checked in memory and discarded when the request ends.
 Nothing is written to disk or a database.
 
-Admin settings store only detection/simplifier settings, rule overrides and
-custom rule definitions in `data/settings.json`, never submitted text. Admin
-login uses a session cookie; the public checker does not.
+Admin settings store only detection/simplifier settings, the share prompt,
+rule overrides and custom rule definitions in `data/settings.json`, never
+submitted text. Admin login uses a session cookie; the public checker does not.
 
 If you press a rewrite, humanise, reader-level or AI-fix button, that text is
 sent to DeepSeek for that one request. It is not stored here. There are no

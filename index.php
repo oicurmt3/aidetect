@@ -77,6 +77,7 @@ $rewriteApplied = '';
 $simplifyAvailable = deepseek_available();
 $simplifyAdjectiveStrength = setting_simplify_adjectives();
 $simplifyVerbStrength = setting_simplify_verbs();
+$sharePrompt = setting_share_prompt();
 $audienceResult = null;
 $audienceError = '';
 $appliedAudience = '';
@@ -636,6 +637,7 @@ render_head('Detector', 'detector');
 
         <div class="share-panel" aria-labelledby="share-title">
             <h3 id="share-title">Send this text to another AI</h3>
+            <textarea id="share-prompt" hidden><?= e($sharePrompt) ?></textarea>
             <div class="share-grid">
                 <?php foreach ($shareTargets as $shareTarget): ?>
                     <a

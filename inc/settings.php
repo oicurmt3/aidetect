@@ -4,8 +4,8 @@ declare(strict_types=1);
 /**
  * Small JSON settings store for the admin area.
  *
- * It stores only rule overrides, custom rules, the sensitivity value and the
- * simplifier strictness values.
+ * It stores only rule overrides, custom rules, the sensitivity value, the
+ * simplifier strictness values and the share prompt.
  * It never stores submitted text. The data folder is denied by .htaccess.
  */
 
@@ -14,12 +14,29 @@ function settings_path(): string
     return dirname(__DIR__) . '/data/settings.json';
 }
 
+/** Default prompt used by the external-AI share buttons. */
+function default_share_prompt(): string
+{
+    return 'Rewrite the text below to make it more human-like and less AI-like, and make it flow better, using the anti-AI principles according to https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing and https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection. At the end, ask me: "Would you like me to 1. expand this, or 2. shorten this?"';
+}
+
+/** Normalise a stored or posted share prompt. */
+function clean_share_prompt(mixed $value): string
+{
+    $prompt = is_string($value) ? trim($value) : '';
+    if ($prompt === '') {
+        $prompt = default_share_prompt();
+    }
+    return mb_substr($prompt, 0, 2000, 'UTF-8');
+}
+
 function settings_defaults(): array
 {
     return [
         'sensitivity' => 50,
         'simplify_adjectives' => 50,
         'simplify_verbs' => 50,
+        'share_prompt' => default_share_prompt(),
         'rules' => [],
         'custom_rules' => [],
         'ai_rules' => [],
@@ -50,6 +67,7 @@ function load_settings(): array
     $settings['sensitivity'] = max(0, min(100, (int) $settings['sensitivity']));
     $settings['simplify_adjectives'] = max(0, min(100, (int) ($settings['simplify_adjectives'] ?? 50)));
     $settings['simplify_verbs'] = max(0, min(100, (int) ($settings['simplify_verbs'] ?? 50)));
+    $settings['share_prompt'] = clean_share_prompt($settings['share_prompt'] ?? '');
     if (!is_array($settings['rules'])) {
         $settings['rules'] = [];
     }
@@ -75,6 +93,7 @@ function save_settings(array $settings): bool
     $settings['sensitivity'] = max(0, min(100, (int) $settings['sensitivity']));
     $settings['simplify_adjectives'] = max(0, min(100, (int) ($settings['simplify_adjectives'] ?? 50)));
     $settings['simplify_verbs'] = max(0, min(100, (int) ($settings['simplify_verbs'] ?? 50)));
+    $settings['share_prompt'] = clean_share_prompt($settings['share_prompt'] ?? '');
     $json = json_encode($settings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
     if (!is_string($json)) {
         return false;
@@ -111,6 +130,12 @@ function setting_simplify_adjectives(): int
 function setting_simplify_verbs(): int
 {
     return max(0, min(100, (int) (load_settings()['simplify_verbs'] ?? 50)));
+}
+
+/** Prompt copied and prefilled by the external-AI share controls. */
+function setting_share_prompt(): string
+{
+    return clean_share_prompt(load_settings()['share_prompt'] ?? '');
 }
 
 /** Merge admin rule overrides and custom rules into the base rulebook. */

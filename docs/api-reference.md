@@ -124,7 +124,7 @@ curl -sS https://sandgroper.net/aidetect/fix.php \
 
 | Query | Tab |
 | --- | --- |
-| `?tab=settings` | Sensitivity and simplifier strictness |
+| `?tab=settings` | Sensitivity, simplifier strictness and share prompt |
 | `?tab=rules` | Rule toggles and weights |
 | `?tab=custom` | Literal/custom rules, AI rule builder |
 | `?tab=ai` | AI rule coach |
@@ -134,8 +134,9 @@ All writes are `POST` with:
 
 - `csrf` token;
 - an `action` value such as `save_settings`, `save_simplify_settings`,
-  `save_rules`, `add_custom`, `add_words`, `save_ai_rule`, `export_settings`,
-  `preview_import`, `apply_import`, `reset_rules` or `delete_custom`.
+  `save_share_prompt`, `save_rules`, `add_custom`, `add_words`, `save_ai_rule`,
+  `export_settings`, `preview_import`, `apply_import`, `reset_rules` or
+  `delete_custom`.
 
 Admin POSTs require the admin session. They redirect after successful writes
 (PRG: POST → redirect → GET), so a refresh does not repeat the write.
@@ -152,6 +153,7 @@ Admin POSTs require the admin session. They redirect after successful writes
     "sensitivity": 50,
     "simplify_adjectives": 50,
     "simplify_verbs": 50,
+    "share_prompt": "Rewrite the text below …",
     "rules": {},
     "custom_rules": [],
     "ai_rules": {}

@@ -146,6 +146,9 @@ function admin_validate_import_settings(array $input, array $baseRules, array $c
         'sensitivity' => max(0, min(100, (int) ($raw['sensitivity'] ?? 50))),
         'simplify_adjectives' => max(0, min(100, (int) ($raw['simplify_adjectives'] ?? 50))),
         'simplify_verbs' => max(0, min(100, (int) ($raw['simplify_verbs'] ?? 50))),
+        'share_prompt' => function_exists('clean_share_prompt')
+            ? clean_share_prompt($raw['share_prompt'] ?? '')
+            : '',
         'rules' => [],
         'custom_rules' => [],
         'ai_rules' => [],

@@ -379,7 +379,12 @@
         }
 
         function buildSharePrompt(source) {
-            return 'Rewrite the text below to make it more human-like and less AI-like, and make it flow better, using the anti-AI principles according to https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing and https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection. At the end, ask me: "Would you like me to 1. expand this, or 2. shorten this?"\n\n' + source;
+            var promptSource = document.getElementById('share-prompt');
+            var prompt = promptSource ? promptSource.value.trim() : '';
+            if (prompt === '') {
+                prompt = 'Rewrite the text below to make it more human-like and less AI-like, and make it flow better, using the anti-AI principles according to https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing and https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection. At the end, ask me: "Would you like me to 1. expand this, or 2. shorten this?"';
+            }
+            return prompt + '\n\n' + source;
         }
 
         if (shareCopyButton) {

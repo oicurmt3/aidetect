@@ -50,7 +50,8 @@ Each button:
 Short prompts are prefilled in the service’s URL where it supports that; long
 texts are copied for you to paste. **Share** opens your device’s share sheet
 where Web Share is supported, and otherwise copies the prompt and text to the
-clipboard. The app itself does not send anything to those services — you open
+clipboard. The prompt can be edited in **Admin → Settings → Share to AI
+prompt**; the current text is appended after it. The app itself does not send anything to those services — you open
 the service and paste there. Their privacy terms apply.
 
 ## 4. Run the check

@@ -91,6 +91,18 @@ if ($isAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && $action !== 'login') {
                 exit;
             }
             $error = 'Could not write data/settings.json. Check that the data folder is writable.';
+        } elseif ($action === 'save_share_prompt') {
+            $sharePrompt = trim(post_string('share_prompt', 2000));
+            if ($sharePrompt === '') {
+                $error = 'The share prompt cannot be empty.';
+            } else {
+                $settings['share_prompt'] = $sharePrompt;
+                if (save_settings($settings)) {
+                    header('Location: admin.php?tab=settings&saved=1');
+                    exit;
+                }
+                $error = 'Could not write data/settings.json. Check that the data folder is writable.';
+            }
         } elseif ($action === 'export_settings') {
             $json = json_encode(admin_export_payload(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if (!is_string($json)) {
@@ -638,6 +650,19 @@ render_head('Admin', 'admin');
                     <output data-strength-out><?= (int) ($settings['simplify_verbs'] ?? 50) ?>/100</output>
                 </div>
                 <button class="btn primary" type="submit">Save simplifier settings</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>Share to AI prompt</h2>
+            <p>Used by the external AI share buttons, <strong>Share</strong> and copy actions. The current text is appended after this prompt.</p>
+            <form method="post" class="admin-form">
+                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="save_share_prompt">
+                <label for="share-prompt">Prompt</label>
+                <textarea id="share-prompt" name="share_prompt" rows="7" maxlength="2000" spellcheck="true"><?= e((string) ($settings['share_prompt'] ?? default_share_prompt())) ?></textarea>
+                <p class="field-help">Up to 2,000 characters. The prompt is copied and, for short text, may be placed in the model’s URL.</p>
+                <button class="btn primary" type="submit">Save share prompt</button>
             </form>
         </section>
     <?php elseif ($tab === 'rules'): ?>

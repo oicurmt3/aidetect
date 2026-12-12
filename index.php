@@ -642,14 +642,10 @@ render_head('Detector', 'detector');
         <div class="share-panel" aria-labelledby="share-title">
             <h3 id="share-title">Send this text to another AI</h3>
             <p class="share-help">
-                Copies this prompt and the current text to your clipboard, then opens the model in a new tab:
-                <em>“Rewrite the text below to make it more human-like and less AI-like, and make it flow better, using the anti-AI principles according to https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing and https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection. At the end, ask me: ‘Would you like me to 1. expand this, or 2. shorten this?’”</em>
+                Copies the anti-AI rewrite prompt and the current text to your clipboard, then opens the model in a new tab.
                 The prompt is prefilled where the service supports it; otherwise paste it into the chat.
                 Nothing is sent until you open the model.
             </p>
-            <div class="share-copy-row">
-                <button class="btn ghost small" type="button" data-copy-share-prompt>Copy prompt + text</button>
-            </div>
             <div class="share-grid">
                 <?php foreach ($shareTargets as $shareTarget): ?>
                     <a
@@ -662,6 +658,12 @@ render_head('Detector', 'detector');
                         aria-label="<?= e($shareTarget['title']) ?> in a new tab and copy the rewrite prompt"
                     ><?= e($shareTarget['label']) ?></a>
                 <?php endforeach; ?>
+                <button
+                    class="share-btn share-copy-btn"
+                    type="button"
+                    data-copy-share-prompt
+                    aria-label="Copy the rewrite prompt and current text"
+                >Copy prompt + text</button>
             </div>
             <p class="share-status" data-share-status role="status" aria-live="polite"></p>
         </div>

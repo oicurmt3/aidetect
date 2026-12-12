@@ -568,7 +568,7 @@ $wordCount = word_count($text);
 render_head('Detector', 'detector');
 ?>
 <section class="hero">
-    <p class="kicker">A field guide, made checkable</p>
+    <p class="kicker">The best AI detector (and humaniser) on the internet to detect and reduce AI slop</p>
     <h1>Does this text sound like AI?</h1>
     <p class="lede">
         Paste or upload an article, draft, talk comment or edit summary. This tool runs

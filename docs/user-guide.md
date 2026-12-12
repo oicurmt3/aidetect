@@ -220,7 +220,6 @@ error explains why.
 - Use **Clear / new check** for a blank form and a new session.
 - **Version history** lists earlier versions; **Restore** loads one back.
 - **Copy text / Copy rewrite** sits next to the text field label.
-- **Copy summary** copies a text report to the clipboard.
 
 ## 12. Keyboard and accessibility
 

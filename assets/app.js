@@ -454,37 +454,6 @@
         });
     })();
 
-    var copyButton = document.querySelector('[data-copy-summary]');
-    if (copyButton) {
-        copyButton.addEventListener('click', function () {
-            var source = document.getElementById('summary-for-copy');
-            if (!source) { return; }
-            var text = source.textContent || '';
-            var done = function () {
-                var old = copyButton.textContent;
-                copyButton.textContent = 'Copied';
-                setTimeout(function () { copyButton.textContent = old; }, 1600);
-            };
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).then(done).catch(fallback);
-            } else {
-                fallback();
-            }
-
-            function fallback() {
-                var box = document.createElement('textarea');
-                box.value = text;
-                box.setAttribute('readonly', '');
-                box.style.position = 'fixed';
-                box.style.opacity = '0';
-                document.body.appendChild(box);
-                box.select();
-                try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ }
-                document.body.removeChild(box);
-            }
-        });
-    }
-
     document.querySelectorAll('[data-copy-target]').forEach(function (button) {
         button.addEventListener('click', function () {
             var target = document.getElementById(button.getAttribute('data-copy-target'));

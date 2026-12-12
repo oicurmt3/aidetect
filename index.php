@@ -805,39 +805,6 @@ render_head('Detector', 'detector');
                 · confidence: <strong><?= e($result['confidence']) ?></strong>
             </p>
             <p class="confidence-note"><?= e($result['confidence_note']) ?></p>
-            <div class="score-actions">
-                <button class="btn ghost small" type="button" data-copy-summary>Copy summary</button>
-                <a class="btn ghost small" href="rules.php">See all the rules</a>
-                <form method="post" action="./#simplify" class="inline-action">
-                    <input type="hidden" name="action" value="simplify">
-                    <input type="hidden" name="mode" value="<?= e($mode) ?>">
-                    <?= history_input($history) ?>
-                    <textarea name="text" hidden><?= e($text) ?></textarea>
-                    <button class="btn primary small" type="submit" <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>>Remove adjectives &amp; simplify verbs</button>
-                </form>
-            </div>
-            <form method="post" action="./#humanise" class="humanise-inline">
-                <input type="hidden" name="action" value="humanise">
-                <input type="hidden" name="mode" value="<?= e($mode) ?>">
-                <?= history_input($history) ?>
-                <textarea name="text" hidden><?= e($text) ?></textarea>
-                <label for="result-strength">Humanise</label>
-                <input
-                    type="range"
-                    id="result-strength"
-                    name="strength"
-                    min="0"
-                    max="100"
-                    step="5"
-                    value="<?= (int) $strength ?>"
-                    data-strength
-                    aria-describedby="result-strength-help"
-                >
-                <output for="result-strength" data-strength-out><?= (int) $strength ?>/100</output>
-                <button class="btn primary small" type="submit" <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>>Humanise</button>
-                <span id="result-strength-help" class="sr-only">Higher values rewrite more of the text to reduce AI-style patterns.</span>
-            </form>
-            <p id="summary-for-copy" class="sr-only"><?= e(report_summary($result)) ?></p>
         </div>
     </div>
 

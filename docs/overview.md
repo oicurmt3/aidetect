@@ -51,7 +51,7 @@ reviewed by a person.
 - **Version history** on each result: every rewrite, its score and a
   **Restore** button. Restoring an earlier version drops later steps. The log
   is carried in the page’s POST data, not stored on the server.
-- Copy-summary button and a reset control for a new check.
+- **Copy text / Copy rewrite** next to the field and a reset control for a new check.
 
 ### Admin area
 

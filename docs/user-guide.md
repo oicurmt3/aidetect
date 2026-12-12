@@ -175,8 +175,8 @@ The text box is the single working copy: the rewrite is already loaded there.
 The result card does not repeat the whole text.
 
 This is a comprehension aid, not a guarantee that a 5-year-old will understand
-it. Check names, numbers and quotations against the original. The same slider
-is available below the result so you can try another level.
+it. Check names, numbers and quotations against the original. The slider above
+the result is the control for trying another level.
 
 ## 9. Version history
 

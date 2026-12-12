@@ -748,7 +748,7 @@ render_head('Detector', 'detector');
                     type="submit"
                     name="action"
                     value="audience"
-                    formaction="./#audience-result-form"
+                    formaction="./#results"
                     <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
                 >Rewrite for this reader</button>
                 <p id="audience-help" class="humanise-help">Rewrites for the selected reading level. It keeps facts and citations in place; check them before using it.</p>
@@ -925,36 +925,6 @@ render_head('Detector', 'detector');
             <p class="version-note">This history is carried in the page only; it is not stored on the server. Restoring an earlier version removes later steps.</p>
         </section>
     <?php endif; ?>
-
-    <form method="post" action="./#audience-result-form" class="audience-panel audience-panel-result" id="audience-result-form">
-        <input type="hidden" name="action" value="audience">
-        <input type="hidden" name="mode" value="<?= e($mode) ?>">
-        <?= history_input($history) ?>
-        <textarea name="text" hidden><?= e($text) ?></textarea>
-        <div class="audience-head">
-            <label for="result-audience">Make this read like…</label>
-            <output for="result-audience" data-audience-out><?= e($audienceLevels[$audience]['title']) ?></output>
-        </div>
-        <input
-            type="range"
-            id="result-audience"
-            name="audience"
-            min="0"
-            max="5"
-            step="1"
-            value="<?= (int) $audienceIndex ?>"
-            data-audience
-            data-audience-labels="<?= e(json_encode(array_column($audienceLevels, 'title'), JSON_UNESCAPED_UNICODE)) ?>"
-            aria-describedby="result-audience-help"
-        >
-        <div class="audience-scale" aria-hidden="true">
-            <span>5</span><span>10</span><span>15</span><span>20</span><span>Pro</span><span>Uni</span>
-        </div>
-        <div class="audience-actions">
-            <button class="btn primary" type="submit" <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>>Rewrite for this reader</button>
-            <p id="result-audience-help" class="humanise-help">Try another reading level without leaving the result.</p>
-        </div>
-    </form>
 
     <?php if ($audienceError !== ''): ?>
         <p class="alert" id="audience-error" role="alert"><?= e($audienceError) ?></p>

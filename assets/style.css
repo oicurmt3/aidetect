@@ -571,7 +571,7 @@ textarea:focus {
 .rewrite-card {
     scroll-margin-top: 96px;
 }
-.audience-panel-result { margin: 1rem 0 1.2rem; scroll-margin-top: 96px; }
+
 .rewrite-applied {
     display: flex;
     align-items: center;

@@ -641,11 +641,6 @@ render_head('Detector', 'detector');
 
         <div class="share-panel" aria-labelledby="share-title">
             <h3 id="share-title">Send this text to another AI</h3>
-            <p class="share-help">
-                Copies the anti-AI rewrite prompt and the current text to your clipboard, then opens the model in a new tab.
-                The prompt is prefilled where the service supports it; otherwise paste it into the chat.
-                Nothing is sent until you open the model.
-            </p>
             <div class="share-grid">
                 <?php foreach ($shareTargets as $shareTarget): ?>
                     <a

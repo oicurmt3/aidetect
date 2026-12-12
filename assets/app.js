@@ -418,6 +418,17 @@
         update();
     });
 
+    // The audience form posts to an anchor at the retry form. When a rewrite
+    // succeeded, continue to the card that actually contains the result.
+    (function () {
+        if (window.location.hash !== '#audience-result-form') { return; }
+        var card = document.getElementById('audience-result');
+        if (!card) { return; }
+        window.requestAnimationFrame(function () {
+            card.scrollIntoView({ block: 'start' });
+        });
+    })();
+
     // Show a busy state on the rewrite submit buttons while DeepSeek works.
     document.querySelectorAll('form').forEach(function (form) {
         var hidden = form.querySelector('input[name="action"][value="simplify"], input[name="action"][value="humanise"]');

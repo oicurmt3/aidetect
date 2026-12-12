@@ -526,7 +526,7 @@ render_head('Detector', 'detector');
                     type="submit"
                     name="action"
                     value="audience"
-                    formaction="./#audience-panel"
+                    formaction="./#audience-result-form"
                     <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
                 >Rewrite for this reader</button>
                 <p id="audience-help" class="humanise-help">Rewrites for the selected reading level. It keeps facts and citations in place; check them before using it.</p>

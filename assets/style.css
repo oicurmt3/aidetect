@@ -301,7 +301,7 @@ code {
     box-shadow: var(--shadow);
     padding: clamp(1.1rem, 3vw, 1.75rem);
     margin: 0 0 2rem;
-    scroll-margin-top: 80px;
+    scroll-margin-top: 96px;
 }
 
 .checker h2 { margin: 0; }
@@ -534,7 +534,10 @@ textarea:focus {
 .audience-panel input[type="range"] { width: 100%; margin: .65rem 0 .25rem; accent-color: var(--accent); cursor: pointer; }
 .audience-scale { display: flex; justify-content: space-between; font-size: .72rem; color: var(--faint); font-variant-numeric: tabular-nums; }
 .audience-actions { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-top: .7rem; }
-.audience-panel-result { margin: 1rem 0 0; }
+.rewrite-card {
+    scroll-margin-top: 96px;
+}
+.audience-panel-result { margin: 1rem 0 0; scroll-margin-top: 96px; }
 
 .rewrite-applied {
     display: flex;
@@ -612,6 +615,7 @@ textarea:focus {
     background: #fbebe8;
     color: #7a1d13;
     font-size: .9rem;
+    scroll-margin-top: 96px;
 }
 @media (prefers-color-scheme: dark) {
     .alert { background: rgb(180 35 24 / 18%); border-color: rgb(240 139 126 / 35%); color: #ffc9c0; }
@@ -621,7 +625,7 @@ textarea:focus {
 
 .results {
     margin: 0 0 3rem;
-    scroll-margin-top: 80px;
+    scroll-margin-top: 96px;
 }
 
 .results-heading { margin: 0 0 1.1rem; }

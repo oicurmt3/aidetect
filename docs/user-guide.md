@@ -39,7 +39,7 @@ the field shows the current size.
 
 Under the text field, **Send this text to another AI** has buttons for ChatGPT,
 Claude, Grok, Perplexity, Gemini, Google AI Mode, Meta AI, Copilot, Mistral,
-Qwen, DeepSeek, Kimi and GLM.
+Qwen, DeepSeek, Kimi, GLM, Liquid AI, LongCat and Arcee.
 
 Each button:
 
@@ -50,9 +50,10 @@ Each button:
 Prompts are prefilled in the service’s URL when the full link fits within a safe
 8,000-character encoded limit:
 ChatGPT, Claude, Grok, Perplexity, Google AI Mode, Meta AI, Mistral, DeepSeek,
-Kimi and GLM. Gemini, Copilot and Qwen open without a prefill, so the prompt is copied for
-you to paste. Qwen uses the international `chat.qwen.ai`, not the Chinese
-`qianwen.com` site. Longer texts are copied for every service. **Share** opens
+Kimi and GLM. Gemini, Copilot, Qwen, Liquid AI, LongCat and Arcee open without
+a prefill, so the prompt is copied for you to paste. Qwen uses the international
+`chat.qwen.ai`, not the Chinese `qianwen.com` site. Longer texts are copied for
+every service. **Share** opens
 your device’s share sheet where Web Share is supported, and otherwise copies
 the prompt and text to the clipboard. The prompt can be edited in
 **Admin → Settings → Share to AI prompt**; the current text is appended after it.

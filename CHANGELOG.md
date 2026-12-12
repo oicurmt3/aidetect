@@ -10,6 +10,8 @@ separately; the current rulebook is **2.0.0**.
 
 ### Changed
 
+- Added share buttons for Liquid AI, LongCat and Arcee. All three open with the
+  prompt copied to the clipboard because they do not reliably prefill by URL.
 - Share buttons now size to their labels instead of stretching to equal-width
   grid columns.
 

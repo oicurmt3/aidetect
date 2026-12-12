@@ -177,12 +177,12 @@ Message: “Could not write data/settings.json.”
 - If the Web Share sheet opens and you cancel it, no fallback copy is made.
 - Clipboard access can be blocked by browser permissions; select the text and
   copy it manually if the status says so.
-- The 13 AI links always open the service in a new tab. Prompts that fit within
+- The 16 AI links always open the service in a new tab. Prompts that fit within
   an 8,000-character encoded URL are prefilled; longer texts are only copied,
   so paste them into the chat.
-- **Gemini, Copilot and Qwen do not support URL prefill**, so they always open
-  without the prompt and rely on the clipboard. Qwen uses `chat.qwen.ai`, not
-  the Chinese `qianwen.com` site.
+- **Gemini, Copilot, Qwen, Liquid AI, LongCat and Arcee do not support URL
+  prefill**, so they always open without the prompt and rely on the clipboard.
+  Qwen uses `chat.qwen.ai`, not the Chinese `qianwen.com` site.
 - Outbound links may be blocked by a pop-up blocker or corporate network.
 - These are external services with their own privacy terms.
 

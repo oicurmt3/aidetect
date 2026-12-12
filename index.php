@@ -50,6 +50,9 @@ $shareTargets = [
     ['label' => 'DeepSeek', 'url' => 'https://chat.deepseek.com/', 'title' => 'Open DeepSeek', 'param' => 'q'],
     ['label' => 'Kimi', 'url' => 'https://www.kimi.com/', 'title' => 'Open Kimi', 'param' => 'q'],
     ['label' => 'GLM', 'url' => 'https://chat.z.ai/', 'title' => 'Open GLM', 'param' => 'q'],
+    ['label' => 'Liquid AI', 'url' => 'https://playground.liquid.ai/chat', 'title' => 'Open Liquid AI', 'param' => ''],
+    ['label' => 'LongCat', 'url' => 'https://longcat.ai/chat/', 'title' => 'Open LongCat', 'param' => ''],
+    ['label' => 'Arcee', 'url' => 'https://platform.arcee.ai/playground', 'title' => 'Open Arcee', 'param' => ''],
 ];
 
 $text = '';

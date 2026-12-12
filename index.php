@@ -643,7 +643,7 @@ render_head('Detector', 'detector');
             <h3 id="share-title">Send this text to another AI</h3>
             <p class="share-help">
                 Copies this prompt and the current text to your clipboard, then opens the model in a new tab:
-                <em>“Rewrite the text below to make it more human-like and less AI-like, and make it flow better. Rewrite this text using the anti-AI principles according to https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing and https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection :”</em>
+                <em>“Rewrite the text below to make it more human-like and less AI-like, and make it flow better, using the anti-AI principles according to https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing and https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection. At the end, ask me: ‘Would you like me to 1. expand this, or 2. shorten this?’”</em>
                 The prompt is prefilled where the service supports it; otherwise paste it into the chat.
                 Nothing is sent until you open the model.
             </p>

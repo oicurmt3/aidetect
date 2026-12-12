@@ -227,6 +227,12 @@ function history_decode(string $raw): array
             'score' => max(0, min(100, (int) ($entry['score'] ?? 0))),
             'words' => max(0, (int) ($entry['words'] ?? word_count($text))),
             'mode' => $mode,
+            'type' => mb_substr((string) ($entry['type'] ?? ''), 0, 20, 'UTF-8'),
+            'strength' => max(0, min(100, (int) ($entry['strength'] ?? 0))),
+            'remaining' => array_slice(array_values(array_filter(
+                (array) ($entry['remaining'] ?? []),
+                static fn ($value): bool => is_string($value) && trim($value) !== ''
+            )), 0, 6),
         ];
     }
     return $out;
@@ -247,7 +253,7 @@ function history_input(array $history): string
 }
 
 /** Add or update a version; the first version is kept when the log is full. */
-function history_add(array $history, string $label, string $text, int $score, int $words, string $mode): array
+function history_add(array $history, string $label, string $text, int $score, int $words, string $mode, array $extra = []): array
 {
     $text = str_replace(["\r\n", "\r"], "\n", $text);
     if (trim($text) === '') {
@@ -259,6 +265,12 @@ function history_add(array $history, string $label, string $text, int $score, in
         'score' => max(0, min(100, $score)),
         'words' => max(0, $words),
         'mode' => $mode,
+        'type' => mb_substr((string) ($extra['type'] ?? ''), 0, 20, 'UTF-8'),
+        'strength' => max(0, min(100, (int) ($extra['strength'] ?? 0))),
+        'remaining' => array_slice(array_values(array_filter(
+            (array) ($extra['remaining'] ?? []),
+            static fn ($value): bool => is_string($value) && trim($value) !== ''
+        )), 0, 6),
     ];
     if ($history !== [] && end($history)['text'] === $text) {
         $history[count($history) - 1] = $entry;
@@ -337,6 +349,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'score' => (int) $result['score'],
             'words' => (int) $result['words'],
             'mode' => $mode,
+            'type' => 'original',
+            'strength' => 0,
+            'remaining' => [],
         ];
 
         if ($isRestore) {
@@ -361,7 +376,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($history === []) {
                 $history = [$currentEntry];
             } elseif ($historyEvent !== 'ai_fix' && end($history)['text'] !== $text) {
-                $history = history_add($history, 'Edited text', $text, (int) $result['score'], (int) $result['words'], $mode);
+                $history = history_add($history, 'Edited text', $text, (int) $result['score'], (int) $result['words'], $mode, ['type' => 'edited']);
             } else {
                 $last = count($history) - 1;
                 $history[$last]['score'] = (int) $result['score'];
@@ -502,14 +517,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (!$isRestore) {
             if ($rewriteApplied === 'simplify') {
-                $history = history_add($history, 'Simplified', $text, (int) $result['score'], (int) $result['words'], $mode);
+                $history = history_add($history, 'Simplified', $text, (int) $result['score'], (int) $result['words'], $mode, ['type' => 'simplify']);
             } elseif ($rewriteApplied === 'humanise') {
-                $history = history_add($history, 'Humanised', $text, (int) $result['score'], (int) $result['words'], $mode);
+                $remaining = [];
+                foreach (($humanisedResult['findings'] ?? []) as $remainingFinding) {
+                    if (empty($remainingFinding['is_human'])) {
+                        $remaining[] = (string) $remainingFinding['title'];
+                    }
+                }
+                $history = history_add($history, 'Humanised', $text, (int) $result['score'], (int) $result['words'], $mode, [
+                    'type' => 'humanise',
+                    'strength' => (int) $strength,
+                    'remaining' => $remaining,
+                ]);
             } elseif ($rewriteApplied === 'audience') {
                 $label = 'Reader level: ' . ($audienceLevels[$appliedAudience]['title'] ?? $appliedAudience);
-                $history = history_add($history, $label, $text, (int) $result['score'], (int) $result['words'], $mode);
+                $history = history_add($history, $label, $text, (int) $result['score'], (int) $result['words'], $mode, ['type' => 'audience']);
             } elseif ($historyEvent === 'ai_fix' && $history !== [] && end($history)['text'] !== $text) {
-                $history = history_add($history, 'AI fix', $text, (int) $result['score'], (int) $result['words'], $mode);
+                $history = history_add($history, 'AI fix', $text, (int) $result['score'], (int) $result['words'], $mode, ['type' => 'ai_fix']);
             }
         }
     }
@@ -801,8 +826,14 @@ render_head('Detector', 'detector');
                         $isCurrent = $historyIndex === $historyCount - 1;
                         $historyBand = score_band((int) $historyEntry['score']);
                         $delta = $historyIndex > 0 ? (int) $historyEntry['score'] - (int) $history[$historyIndex - 1]['score'] : null;
+                        $entryType = (string) ($historyEntry['type'] ?? '');
+                        $isHumaniseEntry = $entryType === 'humanise';
+                        $previousEntry = $historyIndex > 0 ? $history[$historyIndex - 1] : null;
+                        $previousWords = $previousEntry !== null ? (int) $previousEntry['words'] : null;
+                        $previousScore = $previousEntry !== null ? (int) $previousEntry['score'] : null;
+                        $remainingFindings = array_slice((array) ($historyEntry['remaining'] ?? []), 0, 4);
                         ?>
-                        <li class="version-item<?= $isCurrent ? ' is-current' : '' ?>">
+                        <li class="version-item<?= $isCurrent ? ' is-current' : '' ?>"<?= $isCurrent && $isHumaniseEntry && $humaniseError === '' ? ' id="humanise"' : '' ?>>
                             <span class="version-marker" aria-hidden="true"></span>
                             <div class="version-body">
                                 <div class="version-top">
@@ -816,6 +847,36 @@ render_head('Detector', 'detector');
                                         · <span class="version-delta <?= $delta > 0 ? 'is-worse' : 'is-better' ?>"><?= $delta > 0 ? '+' : '' ?><?= $delta ?></span>
                                     <?php endif; ?>
                                 </p>
+                                <?php if ($isHumaniseEntry && $isCurrent): ?>
+                                    <div class="version-details">
+                                        <p class="version-strength">
+                                            DeepSeek humaniser · strength <?= (int) ($historyEntry['strength'] ?? 0) ?>/100
+                                            (<?= e(humanise_label((int) ($historyEntry['strength'] ?? 0))) ?>)
+                                        </p>
+                                        <?php if ($previousWords !== null && $previousScore !== null): ?>
+                                            <p class="version-stats">
+                                                <?= number_format($previousWords) ?> words → <strong><?= number_format((int) $historyEntry['words']) ?></strong> words
+                                                · AI signal <strong><?= $previousScore ?></strong> → <strong><?= (int) $historyEntry['score'] ?></strong>
+                                            </p>
+                                        <?php endif; ?>
+                                        <?php if ($remainingFindings !== []): ?>
+                                            <p class="rewrite-note">
+                                                <strong>Still flagged in this rewrite:</strong> <?= e(implode('; ', $remainingFindings)) ?>.
+                                                The humaniser targets style; citation, markup and structural checks can remain.
+                                            </p>
+                                        <?php else: ?>
+                                            <p class="rewrite-note"><strong>No automated rule now fires on this rewrite.</strong></p>
+                                        <?php endif; ?>
+                                        <p class="rewrite-note">
+                                            The score shown is this page’s checks run on the rewrite, not proof of authorship.
+                                            The model was told not to invent facts; verify every name, number and citation.
+                                            A humanised draft is still machine-assisted — disclose it where required.
+                                        </p>
+                                        <p class="rewrite-note"><a href="#text">View and edit the current text</a>.</p>
+                                    </div>
+                                <?php elseif ($isHumaniseEntry && ($historyEntry['strength'] ?? 0) > 0): ?>
+                                    <p class="version-meta">Humaniser strength <?= (int) $historyEntry['strength'] ?>/100</p>
+                                <?php endif; ?>
                             </div>
                             <?php if ($isCurrent): ?>
                                 <span class="version-current">Current</span>
@@ -866,48 +927,6 @@ render_head('Detector', 'detector');
 
     <?php if ($humaniseError !== ''): ?>
         <p class="alert" id="humanise" role="alert"><?= e($humaniseError) ?></p>
-    <?php endif; ?>
-
-    <?php if ($humanised !== null && $humanisedResult !== null): ?>
-        <?php
-        $humanisedWords = word_count($humanised['text']);
-        $humanisedChange = $originalResult['words'] > 0 ? (int) round((1 - $humanisedWords / $originalResult['words']) * 100) : 0;
-        $remainingFindings = [];
-        foreach ($humanisedResult['findings'] as $remainingFinding) {
-            if (empty($remainingFinding['is_human'])) {
-                $remainingFindings[] = (string) $remainingFinding['title'];
-            }
-        }
-        $remainingFindings = array_slice($remainingFindings, 0, 4);
-        ?>
-        <section class="card rewrite-card humanise-card" id="humanise" aria-labelledby="humanise-title">
-            <div class="section-head">
-                <h3 id="humanise-title">Humanised version</h3>
-                <p class="section-note">DeepSeek humaniser · strength <?= (int) $strength ?>/100 (<?= e(humanise_label((int) $strength)) ?>)</p>
-            </div>
-            <p class="rewrite-stats">
-                <?= number_format((int) $originalResult['words']) ?> words → <strong><?= number_format($humanisedWords) ?></strong> words
-                <?php if ($humanisedChange > 0): ?>(<?= $humanisedChange ?>% shorter)<?php elseif ($humanisedChange < 0): ?>(<?= abs($humanisedChange) ?>% longer)<?php endif; ?>
-                · AI signal <strong><?= (int) $originalResult['score'] ?></strong> → <strong><?= (int) $humanisedResult['score'] ?></strong>
-            </p>
-            <div class="rewrite-location">
-                <strong>This rewrite is now the current text.</strong>
-                <a href="#text">View and edit it in the text box</a>.
-            </div>
-            <?php if ($remainingFindings !== []): ?>
-                <p class="rewrite-note">
-                    <strong>Still flagged in this rewrite:</strong> <?= e(implode('; ', $remainingFindings)) ?>.
-                    The humaniser targets style; citation, markup and structural checks can remain.
-                </p>
-            <?php else: ?>
-                <p class="rewrite-note"><strong>No automated rule now fires on this rewrite.</strong></p>
-            <?php endif; ?>
-            <p class="rewrite-note">
-                The score shown is this page’s checks run on the rewrite, not proof of authorship.
-                The model was told not to invent facts; verify every name, number and citation.
-                A humanised draft is still machine-assisted — disclose it where required.
-                This version is already loaded in the checker above; use the version history to go back.
-            </p>        </section>
     <?php endif; ?>
 
     <?php if ($simplifyError !== ''): ?>

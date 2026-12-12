@@ -520,7 +520,6 @@ textarea:focus {
 .humanise-inline label { font-weight: 600; }
 .humanise-inline input[type="range"] { width: 110px; accent-color: var(--accent); }
 .humanise-inline output { font-size: .74rem; font-variant-numeric: tabular-nums; min-width: 4.5rem; }
-.humanise-card { border-top-color: var(--cat-teal); }
 
 .audience-panel {
     margin-top: 1rem;
@@ -540,7 +539,6 @@ textarea:focus {
     scroll-margin-top: 96px;
 }
 .audience-panel-result { margin: 1rem 0 1.2rem; scroll-margin-top: 96px; }
-
 .rewrite-applied {
     display: flex;
     align-items: center;
@@ -602,6 +600,7 @@ textarea:focus {
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--surface-2);
+    scroll-margin-top: 96px;
 }
 .version-item.is-current { border-color: var(--accent); background: var(--accent-soft); }
 .version-marker { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line-strong); }
@@ -611,6 +610,10 @@ textarea:focus {
 .version-label { font-size: .84rem; }
 .version-score { font-family: var(--serif); font-size: .95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .version-meta { margin: .15rem 0 0; font-size: .72rem; color: var(--faint); }
+.version-details { margin-top: .55rem; padding-top: .55rem; border-top: 1px dashed var(--line-strong); }
+.version-strength { margin: 0 0 .2rem; font-size: .74rem; color: var(--muted); }
+.version-stats { margin: 0 0 .45rem; font-size: .78rem; color: var(--ink); }
+.version-details .rewrite-note { margin-top: .35rem; }
 .version-delta { font-weight: 700; }
 .version-delta.is-worse { color: var(--cat-red); }
 .version-delta.is-better { color: var(--cat-teal); }

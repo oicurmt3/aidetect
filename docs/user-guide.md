@@ -171,6 +171,9 @@ Every result page has a **Version history** card:
 - The current version is marked **Current**.
 - **Restore** loads an earlier version back into the text box and re-checks it.
 - Restoring an earlier version removes the later steps from the log.
+- When the current version is **Humanised**, its history entry also shows the
+  humaniser strength, word/score change, any rules still flagged, and the
+  machine-assisted warning.
 
 History is carried in the page only, through hidden form fields. It is not
 stored on the server, and **Clear / new check** drops it.

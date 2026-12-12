@@ -103,7 +103,8 @@ text and its remaining highlights.
 
 The simplifier, humaniser and reader-level prompts preserve names, numbers,
 quotations, citations and markup, and are told not to invent facts. The
-humanised card also shows the detector’s score before and after.
+current humanised history entry also shows the strength, the detector’s score
+before and after, and any rules still flagged.
 
 A CA bundle ships in `inc/cacert.pem`; PHP on Windows usually has none. On
 the host, the system CA store also works.

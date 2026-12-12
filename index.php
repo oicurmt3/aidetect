@@ -663,7 +663,7 @@ render_head('Detector', 'detector');
                     type="button"
                     data-copy-share-prompt
                     aria-label="Copy the rewrite prompt and current text"
-                >Copy prompt + text</button>
+                >Share</button>
             </div>
             <p class="share-status" data-share-status role="status" aria-live="polite"></p>
         </div>

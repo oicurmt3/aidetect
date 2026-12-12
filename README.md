@@ -18,8 +18,7 @@ Under the text field, **Send this text to another AI** buttons copy a
 humanising prompt plus the current text and open the chosen service — ChatGPT,
 Claude, Grok, Perplexity, Gemini, Meta AI, Copilot, Mistral, Qwen, DeepSeek,
 Kimi or GLM. Short prompts may be prefilled in the URL; long texts are copied
-to paste. **Copy prompt + text** copies the combined prompt without opening a
-service.
+to paste. **Share** copies the combined prompt without opening a service.
 
 An **admin area** at `/admin.php` controls detection sensitivity, simplifier
 strictness for adjective removal and verb simplification, rule toggles and

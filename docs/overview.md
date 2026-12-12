@@ -33,7 +33,8 @@ reviewed by a person.
   humanising prompt and current text, then open ChatGPT, Claude, Grok,
   Perplexity, Gemini, Meta AI, Copilot, Mistral, Qwen, DeepSeek, Kimi or GLM.
   Short prompts may be prefilled in the URL; long texts are copied to paste.
-  **Share** copies the combined prompt without opening a service.
+  **Share** opens the device share sheet where supported, otherwise it copies
+  the combined prompt to the clipboard.
 - 70 automatic rules across content, language, phrases, words, fillers,
   lexicon, slop patterns, style, meta/comment language, markup and citations,
   edit-summary formulas, historical tells and human-writing signals.

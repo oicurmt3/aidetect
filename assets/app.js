@@ -347,7 +347,7 @@
     (function () {
         var shareLinks = document.querySelectorAll('[data-share-ai]');
         var shareStatus = document.querySelector('[data-share-status]');
-        var shareCopyButton = document.querySelector('[data-copy-share-prompt]');
+        var shareCopyButton = document.querySelector('[data-web-share]');
         if (!shareLinks.length || !textarea) { return; }
 
         function fallbackShareCopy(text) {
@@ -389,11 +389,34 @@
                     setShareStatus('Add some text first.');
                     return;
                 }
-                copyShareText(buildSharePrompt(source)).then(function (copied) {
-                    setShareStatus(copied
-                        ? 'Prompt and text copied. Paste it into any AI.'
-                        : 'Could not copy automatically. Select the text and copy manually.');
-                });
+                var prompt = buildSharePrompt(source);
+                var copyFallback = function () {
+                    copyShareText(prompt).then(function (copied) {
+                        setShareStatus(copied
+                            ? 'Prompt and text copied. Paste it into any AI.'
+                            : 'Could not copy automatically. Select the text and copy manually.');
+                    });
+                };
+                if (typeof navigator.share === 'function') {
+                    try {
+                        navigator.share({
+                            title: 'Rewrite this text',
+                            text: prompt
+                        }).then(function () {
+                            setShareStatus('Shared.');
+                        }).catch(function (error) {
+                            if (error && error.name === 'AbortError') {
+                                setShareStatus('Share cancelled.');
+                                return;
+                            }
+                            copyFallback();
+                        });
+                    } catch (error) {
+                        copyFallback();
+                    }
+                } else {
+                    copyFallback();
+                }
             });
         }
 

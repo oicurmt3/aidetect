@@ -114,6 +114,8 @@ render_head('About', 'about');
         <p>
             The <strong>Send this text to another AI</strong> buttons copy the
             prompt and current text, then open the chosen service in a new tab.
+            The <strong>Share</strong> button opens your device’s share sheet
+            where supported, or copies the prompt and text as a fallback.
             Short prompts may be prefilled in that service’s URL; long texts are
             copied for you to paste. Nothing is sent automatically by this page.
             Those services have their own privacy terms.

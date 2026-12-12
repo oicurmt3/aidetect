@@ -656,8 +656,8 @@ render_head('Detector', 'detector');
                 <button
                     class="share-btn share-copy-btn"
                     type="button"
-                    data-copy-share-prompt
-                    aria-label="Copy the rewrite prompt and current text"
+                    data-web-share
+                    aria-label="Share the rewrite prompt and current text"
                 >Share</button>
             </div>
             <p class="share-status" data-share-status role="status" aria-live="polite"></p>

@@ -1555,17 +1555,44 @@ textarea:focus {
 }
 
 @media (max-width: 560px) {
-    .head-inner { align-items: flex-start; flex-direction: column; gap: .35rem; padding: .6rem 0; }
-    .site-nav { width: 100%; }
-    .site-nav a { padding: .35rem .55rem; }
+    .head-inner {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: .25rem;
+        padding-top: .5rem;
+        padding-bottom: .5rem;
+    }
+    .brand { font-size: 1rem; }
+    .brand-mark { width: 28px; height: 28px; }
+    .site-nav { width: 100%; gap: .1rem; }
+    .site-nav a { padding: .42rem .5rem; font-size: .86rem; }
     .segmented { grid-template-columns: 1fr; }
     .segmented label { text-align: left; padding: .5rem .7rem; }
     .seg-count { display: inline; margin-left: .4rem; }
-    .form-actions { align-items: flex-start; flex-direction: column; }
+    .form-actions { align-items: flex-start; flex-direction: column; gap: .65rem; }
+    .form-actions > .btn,
+    .form-actions > .samples { width: 100%; }
+    .humanise-actions .btn,
+    .audience-actions .btn { width: 100%; }
+    .score-actions { display: grid; grid-template-columns: 1fr; gap: .45rem; }
+    .score-actions .btn,
+    .score-actions form,
+    .score-actions form .btn { width: 100%; }
+    .humanise-inline { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .4rem; }
+    .humanise-inline input[type="range"] { width: 100%; min-width: 0; }
+    .humanise-inline .btn { grid-column: 1 / -1; width: 100%; }
+    .results { padding-top: 1rem; }
+    .admin-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; }
     .cat-row { grid-template-columns: 10px 1fr auto; }
     .cat-track { grid-column: 2 / 4; grid-row: 2; }
     .cat-score { grid-row: 1; grid-column: 3; }
     .hero { padding-top: 1.8rem; }
+}
+
+@media (max-width: 380px) {
+    .site-nav { gap: 0; }
+    .site-nav a { padding-left: .4rem; padding-right: .4rem; font-size: .82rem; }
+    .form-actions .samples-label { display: block; margin-bottom: .2rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

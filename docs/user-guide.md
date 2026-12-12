@@ -149,7 +149,11 @@ still too complex. The rewrite is loaded into the checker automatically, with:
 
 - a banner naming the target;
 - the original and new AI-signal scores;
-- a reader-level card with the full rewrite and a copy button.
+- a reader-level card with the score, a copy button and a link back to the
+  current text in the text box.
+
+The text box is the single working copy: the rewrite is already loaded there.
+The result card does not repeat the whole text.
 
 This is a comprehension aid, not a guarantee that a 5-year-old will understand
 it. Check names, numbers and quotations against the original. The same slider

@@ -376,7 +376,7 @@
         button.addEventListener('click', function () {
             var target = document.getElementById(button.getAttribute('data-copy-target'));
             if (!target) { return; }
-            var text = target.textContent || '';
+            var text = (typeof target.value === 'string') ? target.value : (target.textContent || '');
             var old = button.textContent;
             var done = function () {
                 button.textContent = 'Copied';

@@ -436,7 +436,7 @@ render_head('Detector', 'detector');
         </fieldset>
 
         <div class="field-head">
-            <label for="text">Text to check</label>
+            <label for="text"><?= $rewriteApplied !== '' ? 'Current text (edit or check again)' : 'Text to check' ?></label>
             <span class="counter" data-counter aria-live="polite">
                 <?= number_format($wordCount) ?> words · <?= number_format($charCount) ?> characters
             </span>
@@ -699,9 +699,12 @@ render_head('Detector', 'detector');
                 <?php if ($humanisedChange > 0): ?>(<?= $humanisedChange ?>% shorter)<?php elseif ($humanisedChange < 0): ?>(<?= abs($humanisedChange) ?>% longer)<?php endif; ?>
                 · AI signal <strong><?= (int) $originalResult['score'] ?></strong> → <strong><?= (int) $humanisedResult['score'] ?></strong>
             </p>
-            <div class="rewrite-text" id="humanised-text"><?= e($humanised['text']) ?></div>
+            <div class="rewrite-location">
+                <strong>This rewrite is now the current text.</strong>
+                <a href="#text">View and edit it in the text box</a>.
+            </div>
             <div class="rewrite-actions">
-                <button class="btn ghost small" type="button" data-copy-target="humanised-text">Copy rewrite</button>
+                <button class="btn ghost small" type="button" data-copy-target="text">Copy rewrite</button>
             </div>
             <?php if ($remainingFindings !== []): ?>
                 <p class="rewrite-note">
@@ -754,9 +757,12 @@ render_head('Detector', 'detector');
                     <p class="field-help">Admin strictness: adjectives/adverbs <?= (int) $simplifyAdjectiveStrength ?>/100, verbs <?= (int) $simplifyVerbStrength ?>/100.</p>
                 </div>
             <?php endif; ?>
-            <div class="rewrite-text" id="simplified-text"><?= e($simplified['text']) ?></div>
+            <div class="rewrite-location">
+                <strong>This rewrite is now the current text.</strong>
+                <a href="#text">View and edit it in the text box</a>.
+            </div>
             <div class="rewrite-actions">
-                <button class="btn ghost small" type="button" data-copy-target="simplified-text">Copy rewrite</button>
+                <button class="btn ghost small" type="button" data-copy-target="text">Copy rewrite</button>
             </div>
             <p class="rewrite-note">
                 This is a machine rewrite and can change meaning. Check names, numbers,
@@ -783,9 +789,12 @@ render_head('Detector', 'detector');
                 <?php if ($audienceChange > 0): ?>(<?= $audienceChange ?>% shorter)<?php elseif ($audienceChange < 0): ?>(<?= abs($audienceChange) ?>% longer)<?php endif; ?>
                 · AI signal <strong><?= (int) $originalResult['score'] ?></strong> → <strong><?= (int) $audienceResult['score'] ?></strong>
             </p>
-            <div class="rewrite-text" id="audience-text"><?= e($text) ?></div>
+            <div class="rewrite-location">
+                <strong>This rewrite is now the current text.</strong>
+                <a href="#text">View and edit it in the text box</a>.
+            </div>
             <div class="rewrite-actions">
-                <button class="btn ghost small" type="button" data-copy-target="audience-text">Copy rewrite</button>
+                <button class="btn ghost small" type="button" data-copy-target="text">Copy rewrite</button>
             </div>
             <p class="rewrite-note">
                 This is a machine rewrite for a reading level, not a guarantee of comprehension.

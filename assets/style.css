@@ -584,6 +584,10 @@ textarea:focus {
 }
 .rewrite-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 .rewrite-note { margin: .7rem 0 0; font-size: .76rem; color: var(--faint); }
+.rewrite-location { margin: .75rem 0 0; padding: .6rem .75rem; border-left: 3px solid var(--cat-teal); background: var(--surface-2); font-size: .82rem; color: var(--muted); }
+.rewrite-location strong { color: var(--ink); }
+.rewrite-location a { color: var(--accent); }
+#text { scroll-margin-top: 96px; }
 
 .samples {
     display: flex;

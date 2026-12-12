@@ -48,9 +48,10 @@ Each button:
 2. opens the chosen service in a new tab.
 
 Short prompts are prefilled in the service’s URL where it supports that; long
-texts are copied for you to paste. The app itself does not send anything to
-those services — you open the service and paste there. Their privacy terms
-apply.
+texts are copied for you to paste. Use **Copy prompt + text** to copy the
+prompt and text without opening a service. The app itself does not send
+anything to those services — you open the service and paste there. Their
+privacy terms apply.
 
 ## 4. Run the check
 

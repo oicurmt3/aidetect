@@ -647,6 +647,9 @@ render_head('Detector', 'detector');
                 The prompt is prefilled where the service supports it; otherwise paste it into the chat.
                 Nothing is sent until you open the model.
             </p>
+            <div class="share-copy-row">
+                <button class="btn ghost small" type="button" data-copy-share-prompt>Copy prompt + text</button>
+            </div>
             <div class="share-grid">
                 <?php foreach ($shareTargets as $shareTarget): ?>
                     <a

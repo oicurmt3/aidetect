@@ -404,6 +404,7 @@ code {
 }
 .share-panel h3 { margin: 0 0 .3rem; font-family: var(--sans); font-size: .88rem; }
 .share-help { margin: 0; font-size: .76rem; color: var(--faint); line-height: 1.5; }
+.share-copy-row { margin-top: .55rem; }
 .share-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: .4rem; margin-top: .6rem; }
 .share-btn {
     display: flex;

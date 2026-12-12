@@ -347,6 +347,7 @@
     (function () {
         var shareLinks = document.querySelectorAll('[data-share-ai]');
         var shareStatus = document.querySelector('[data-share-status]');
+        var shareCopyButton = document.querySelector('[data-copy-share-prompt]');
         if (!shareLinks.length || !textarea) { return; }
 
         function fallbackShareCopy(text) {
@@ -377,6 +378,25 @@
             if (shareStatus) { shareStatus.textContent = message; }
         }
 
+        function buildSharePrompt(source) {
+            return 'Rewrite the text below to make it more human-like and less AI-like, and make it flow better. Rewrite this text using the anti-AI principles according to https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing and https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection :\n\n' + source;
+        }
+
+        if (shareCopyButton) {
+            shareCopyButton.addEventListener('click', function () {
+                var source = textarea.value || '';
+                if (source.trim() === '') {
+                    setShareStatus('Add some text first.');
+                    return;
+                }
+                copyShareText(buildSharePrompt(source)).then(function (copied) {
+                    setShareStatus(copied
+                        ? 'Prompt and text copied. Paste it into any AI.'
+                        : 'Could not copy automatically. Select the text and copy manually.');
+                });
+            });
+        }
+
         shareLinks.forEach(function (link) {
             link.addEventListener('click', function (event) {
                 event.preventDefault();
@@ -386,7 +406,7 @@
                     return;
                 }
                 var label = link.getAttribute('data-share-label') || 'the AI';
-                var prompt = 'Rewrite the text below to make it more human-like and less AI-like, and make it flow better. Rewrite this text using the anti-AI principles according to https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing and https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection :\n\n' + source;
+                var prompt = buildSharePrompt(source);
                 var targetUrl = link.href;
                 var prefilled = false;
                 // Short prompts can travel in the URL; long texts are clipboard-only.
@@ -406,7 +426,8 @@
         });
     })();
 
-    var copyButton = document.querySelector('[data-copy-summary]');    if (copyButton) {
+    var copyButton = document.querySelector('[data-copy-summary]');
+    if (copyButton) {
         copyButton.addEventListener('click', function () {
             var source = document.getElementById('summary-for-copy');
             if (!source) { return; }

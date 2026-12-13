@@ -1,5 +1,5 @@
 /* Service worker: offline shell + installability for the PWA. */
-const CACHE = 'aidetect-v1';
+const CACHE = 'aidetect-v2';
 const ASSETS = [
   './',
   'manifest.json',

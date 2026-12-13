@@ -733,7 +733,8 @@ if ('serviceWorker' in navigator) {
 // When text arrives via Web Share Target, focus it in the textarea.
 (function () {
     var sharedTextarea = document.getElementById('text');
-    if (!sharedTextarea || !/\btext=/.test(window.location.search)) {
+    var sharedMarker = document.querySelector('[data-shared-prefill]');
+    if (!sharedTextarea || (!/\btext=/.test(window.location.search) && !sharedMarker)) {
         return;
     }
     window.addEventListener('load', function () {

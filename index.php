@@ -58,6 +58,16 @@ $shareTargets = [
 
 $text = '';
 $mode = 'article';
+$sharedIncoming = isset($_GET['share'], $_POST['text'])
+    && $_GET['share'] === '1'
+    && $_SERVER['REQUEST_METHOD'] === 'POST'
+    && is_string($_POST['text']);
+if ($sharedIncoming) {
+    $sharedText = str_replace(["\r\n", "\r"], "\n", trim((string) $_POST['text']));
+    if ($sharedText !== '') {
+        $text = mb_substr($sharedText, 0, (int) cfg('max_chars', 60000), 'UTF-8');
+    }
+}
 $strength = 50;
 $audienceLevels = audience_levels();
 $audienceKeys = array_keys($audienceLevels);
@@ -305,7 +315,7 @@ function history_add(array $history, string $label, string $text, int $score, in
     return $history;
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
     $action = post_string('action', 20);
     $mode = post_string('mode');
     if (!isset($modes[$mode])) {
@@ -591,7 +601,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         }
     }
-} else {
+} elseif (!$sharedIncoming) {
     // Text shared from the phone's share sheet via the PWA Web Share Target.
     $sharedText = isset($_GET['text']) && is_string($_GET['text']) ? $_GET['text'] : '';
     if (trim($sharedText) !== '') {
@@ -677,6 +687,9 @@ render_head('Detector', 'detector');
             aria-describedby="text-help"
             spellcheck="false"
         ><?= e($text) ?></textarea>
+        <?php if ($sharedIncoming): ?>
+            <input type="hidden" data-shared-prefill value="1">
+        <?php endif; ?>
         <p id="text-help" class="field-help">
             Up to <?= number_format((int) cfg('max_chars', 60000)) ?> characters.
             Checks run on this server. The rewrite, humanise and AI-fix actions

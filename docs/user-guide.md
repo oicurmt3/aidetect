@@ -201,13 +201,17 @@ Use **Make this read like…** with the age/level slider:
 
 Click **Rewrite for this reader**. DeepSeek rewrites for that level while
 preserving facts, quotations, citations and markup. For the four age levels the
-server also makes a rough readability check and retries once if the draft is
-still too complex. The rewrite is loaded into the checker automatically, with:
+server also makes a rough readability check and retries up to twice if the draft
+is still too complex. The rewrite is loaded into the checker automatically, with:
 
 - a banner naming the target;
 - the original and new AI-signal scores;
-- a reader-level card with the score and a link back to the current text in
-  the text box.
+- a reader-level card with the score, an approximate readability grade and
+  words-per-sentence, and a link back to the current text in the text box.
+
+If an age rewrite is still above its target grade, the card says so instead of
+pretending it matched the level. The grade is a rough automated estimate, not a
+guarantee of comprehension.
 
 The text box is the single working copy: the rewrite is already loaded there.
 The result card does not repeat the whole text.

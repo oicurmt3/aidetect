@@ -546,24 +546,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                     if ($candidateText === '' || $candidateText === trim($text)) {
                         $audienceError = 'The reader-level rewrite returned no change. Try another level.';
                     } else {
-                        $firstProfile = audience_readability_profile($candidateText);
-                        $firstStyleHits = audience_style_hits($candidateText);
-                        $feedback = trim(audience_readability_feedback($candidateText, $audience) . "\n" . audience_style_feedback($candidateText));
-                        if ($feedback !== '') {
+                        $bestText = $candidateText;
+                        $bestProfile = audience_readability_profile($bestText);
+                        $bestStyleHits = audience_style_hits($bestText);
+
+                        // Retry up to twice, keeping only a version that is
+                        // actually simpler (lower grade/shorter sentences) or
+                        // cleaner (fewer remaining empty phrases).
+                        for ($audienceAttempt = 0; $audienceAttempt < 2; $audienceAttempt++) {
+                            $feedback = trim(audience_readability_feedback($bestText, $audience) . "\n" . audience_style_feedback($bestText));
+                            if ($feedback === '') {
+                                break;
+                            }
                             $retry = deepseek_audience($text, $audience, $feedback);
-                            if ($retry['ok']) {
-                                $retryText = trim($retry['text']);
-                                if ($retryText !== '' && $retryText !== trim($text) && $retryText !== $candidateText) {
-                                    $retryProfile = audience_readability_profile($retryText);
-                                    $retryStyleHits = audience_style_hits($retryText);
-                                    $betterReadability = $retryProfile['grade'] < $firstProfile['grade']
-                                        || ($retryProfile['grade'] === $firstProfile['grade'] && $retryProfile['sentence_words'] < $firstProfile['sentence_words']);
-                                    if ($retryStyleHits < $firstStyleHits || ($retryStyleHits === $firstStyleHits && $betterReadability)) {
-                                        $candidateText = $retryText;
-                                    }
-                                }
+                            if (!$retry['ok']) {
+                                break;
+                            }
+                            $retryText = trim($retry['text']);
+                            if ($retryText === '' || $retryText === trim($text) || $retryText === $bestText) {
+                                break;
+                            }
+                            $retryProfile = audience_readability_profile($retryText);
+                            $retryStyleHits = audience_style_hits($retryText);
+                            $betterReadability = $retryProfile['grade'] < $bestProfile['grade']
+                                || ($retryProfile['grade'] === $bestProfile['grade'] && $retryProfile['sentence_words'] < $bestProfile['sentence_words']);
+                            if ($retryStyleHits < $bestStyleHits || ($retryStyleHits === $bestStyleHits && $betterReadability)) {
+                                $bestText = $retryText;
+                                $bestProfile = $retryProfile;
+                                $bestStyleHits = $retryStyleHits;
+                            } else {
+                                break;
                             }
                         }
+
+                        $candidateText = $bestText;
                         $audienceResult = analyse_text($candidateText, $mode);
                         $appliedAudience = $audience;
                         $text = $candidateText;
@@ -1022,6 +1038,8 @@ render_head('Detector', 'detector');
             ? (int) round((1 - $audienceWords / (int) $originalResult['words']) * 100)
             : 0;
         $audienceMeta = $audienceLevels[$appliedAudience] ?? $audienceLevels['20'];
+        $audienceProfile = audience_readability_profile($text);
+        $audienceTarget = $audienceMeta['grade'] ?? null;
         ?>
         <section class="card rewrite-card" id="audience-result" aria-labelledby="audience-title">
             <div class="section-head">
@@ -1032,7 +1050,12 @@ render_head('Detector', 'detector');
                 <?= number_format((int) $originalResult['words']) ?> words → <strong><?= number_format($audienceWords) ?></strong> words
                 <?php if ($audienceChange > 0): ?>(<?= $audienceChange ?>% shorter)<?php elseif ($audienceChange < 0): ?>(<?= abs($audienceChange) ?>% longer)<?php endif; ?>
                 · AI signal <strong><?= (int) $originalResult['score'] ?></strong> → <strong><?= (int) $audienceResult['score'] ?></strong>
+                · Readability: grade <strong><?= number_format((float) $audienceProfile['grade'], 1) ?></strong>
+                · <?= number_format((float) $audienceProfile['sentence_words'], 1) ?> words per sentence
             </p>
+            <?php if ($audienceTarget !== null && (float) $audienceProfile['grade'] > (float) $audienceTarget + 1.0): ?>
+                <p class="alert">This version is still above the target grade of <?= number_format((float) $audienceTarget, 1) ?>; it was simplified, but the remaining content is too advanced for that reader level.</p>
+            <?php endif; ?>
             <div class="rewrite-location">
                 <strong>This rewrite is now the current text.</strong>
                 <a href="#text">View and edit it in the text box</a>.

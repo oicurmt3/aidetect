@@ -14,6 +14,8 @@ separately; the current rulebook is **2.0.0**.
   prompt copied to the clipboard because they do not reliably prefill by URL.
 - Share buttons now size to their labels instead of stretching to equal-width
   grid columns.
+- Reader-level rewrite now retries up to twice, uses stronger young-reader
+  wording, and shows an approximate readability grade with an off-target warning.
 
 ### Fixed
 

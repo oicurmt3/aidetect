@@ -274,21 +274,29 @@ function audience_levels(): array
             'short' => '5',
             'title' => 'a 5-year-old',
             'note' => 'Very simple words and short sentences.',
+            'grade' => 2.5,
+            'sentence' => 12.0,
         ],
         '10' => [
             'short' => '10',
             'title' => 'a 10-year-old',
             'note' => 'Simple, direct language for a younger reader.',
+            'grade' => 6.5,
+            'sentence' => 17.0,
         ],
         '15' => [
             'short' => '15',
             'title' => 'a 15-year-old',
             'note' => 'Clear teen-level prose without needless jargon.',
+            'grade' => 9.5,
+            'sentence' => 22.0,
         ],
         '20' => [
             'short' => '20',
             'title' => 'a 20-year-old',
             'note' => 'Plain adult prose with ordinary vocabulary.',
+            'grade' => 12.5,
+            'sentence' => 25.0,
         ],
         'pro' => [
             'short' => 'Pro',
@@ -348,6 +356,42 @@ function audience_readability_profile(string $text): array
     ];
 }
 
+/** Hard abstract/fancy words that should not survive a young-reader rewrite. */
+function audience_hard_words(string $audience): array
+{
+    if ($audience === '5') {
+        return [
+            'discovery', 'understand', 'understanding', 'evidence', 'data', 'report', 'field',
+            'consumer', 'behaviour', 'behavior', 'insight', 'overview', 'process', 'concept',
+            'significant', 'culture', 'cultural', 'society', 'inclusive', 'institution',
+            'restoration', 'restore', 'restored', 'heritage', 'residencies', 'residency',
+            'exhibitions', 'exhibition', 'cornerstone', 'pivotal', 'enduring', 'investment',
+            'underscore', 'underscoring', 'underscored', 'multifaceted', 'vital', 'notably',
+        ];
+    }
+    if ($audience === '10') {
+        return [
+            'pivotal', 'cornerstone', 'heritage', 'restoration', 'residencies',
+            'multifaceted', 'underscore', 'underscoring', 'underscored', 'enduring',
+            'institution', 'comprehensive', 'nuanced', 'cultural investment',
+        ];
+    }
+    return [];
+}
+
+/** Hard words from the blacklist that still appear in a draft. */
+function audience_remaining_hard_words(string $text, string $audience): array
+{
+    $lower = mb_strtolower($text, 'UTF-8');
+    $found = [];
+    foreach (audience_hard_words($audience) as $word) {
+        if (str_contains($lower, $word)) {
+            $found[] = $word;
+        }
+    }
+    return array_values(array_unique($found));
+}
+
 /** A readable-level retry message, or '' when the draft is close enough. */
 function audience_readability_feedback(string $text, string $audience): string
 {
@@ -363,16 +407,24 @@ function audience_readability_feedback(string $text, string $audience): string
 
     $profile = audience_readability_profile($text);
     $target = $targets[$audience];
-    if ($profile['grade'] <= $target['grade'] + 1.0 && $profile['sentence_words'] <= $target['sentence'] + 2.0) {
+    $hard = audience_remaining_hard_words($text, $audience);
+    if ($profile['grade'] <= $target['grade'] + 1.0
+        && $profile['sentence_words'] <= $target['sentence'] + 2.0
+        && $hard === []) {
         return '';
     }
 
-    return 'The previous rewrite was measured at grade ' . $profile['grade']
+    $message = 'The previous rewrite was measured at grade ' . $profile['grade']
         . ' with ' . $profile['sentence_words'] . ' words per sentence. '
         . 'The target is grade ' . $target['grade'] . ' or lower and about '
         . $target['sentence'] . ' words per sentence or fewer. '
         . 'Rewrite again more simply: shorter sentences, common concrete words, one idea per sentence. '
         . 'Keep every fact and citation.';
+    if ($hard !== []) {
+        $message .= ' These words are still too hard for the target: ' . implode(', ', array_slice($hard, 0, 12))
+            . '. Replace each with a plainer word or a short everyday explanation, or cut it if the fact is already clear.';
+    }
+    return $message;
 }
 
 /** Empty phrases the audience rewrite should remove. */
@@ -454,7 +506,7 @@ Rules:
 - Do not add facts, examples, opinions, commentary or invented explanations.
 - Keep the meaning. If a technical term is necessary, keep it and explain it only in plain words already implied by the text.
 - Use the target level consistently:
-  - 5: write like a picture book for a very young child. Use one idea per sentence and aim for 8 words or fewer. Prefer short, concrete words. Do not use hard abstract words such as discovery, understand, evidence, data, report, field, consumer, behaviour, insight, overview, process, concept or significant; say what happened in plainer words instead. For example, "the discovery changed the field" can become "someone found something new. It changed the work." If a technical term is unavoidable, keep it and explain it in the same sentence with words a five-year-old knows. Do not make it childish or silly.
+  - 5: write like a picture book for a very young child. Use one idea per sentence and aim for 8 words or fewer. Prefer short, concrete words. Do not use hard abstract words such as discovery, understand, evidence, data, report, field, consumer, behaviour, insight, overview, process, concept, significant, culture, cultural, society, inclusive, institution, restoration, heritage, residencies, exhibitions, cornerstone, pivotal, enduring, investment, underscore or multifaceted. Replace them with plain words: "culture" becomes "art and music", "society" becomes "people", "inclusive" becomes "everyone can join", "restoration" becomes "fixing up the building", "residencies" becomes "places for artists to work", "exhibitions" becomes "shows", and "heritage" becomes "its history". For example, "the discovery changed the field" can become "someone found something new. It changed the work." If a proper name or a money amount is needed, keep it, but say what it means in the same short sentence. Do not make it childish or silly.
   - 10: write for a primary-school reader. Use short sentences (about 14 words or fewer), concrete words and one idea at a time. Explain an unavoidable term in plain words.
   - 15: write for a teenager. Use clear sentences (about 20 words or fewer), ordinary vocabulary and no needless formality or slang.
   - 20: write for a general adult reader, like a good newspaper explainer. Use plain words and varied sentence lengths, with no padding.

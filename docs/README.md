@@ -38,7 +38,8 @@ you need the full picture.
 - **Version history:** page-carried versions with scores and restore; not stored
   on the server.
 - **Limits:** 60,000 characters / 12,000 words per check; 512 KB text upload;
-  6,000-character AI rewrite/fix input.
+  6,000-character AI rewrite/fix input. Free daily allowances are per visitor:
+  100 non-AI checks and 10 AI actions by default, counted separately.
 
 ## Conventions used in these docs
 

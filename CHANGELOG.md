@@ -31,6 +31,9 @@ separately; the current rulebook is **2.0.0**.
 
 ### Added
 
+- Separate daily free limits for ordinary checks and AI actions, configurable in
+  Admin → Settings. Limits use a signed browser cookie plus IP and reset at
+  Perth midnight.
 - Google AI Mode share button using `google.com/search?udm=50&q=…`.
 - Editable **share-to-AI prompt** in Admin → Settings, saved in
   `data/settings.json` and included in settings export/import.

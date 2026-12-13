@@ -27,8 +27,8 @@ combined prompt to the clipboard.
 
 An **admin area** at `/admin.php` controls detection sensitivity, simplifier
 strictness for adjective removal and verb simplification, the share-to-AI
-prompt, rule toggles and weights, custom words/phrases, regex rules and an AI
-rule builder. Analysed text is interactive: hover a highlight for details, click
+prompt, daily free limits for checks and AI actions, rule toggles and weights,
+custom words/phrases, regex rules and an AI rule builder. Analysed text is interactive: hover a highlight for details, click
 to replace that phrase, or ask DeepSeek to fix just that fragment.
 
 It is deliberately honest about what it is: a reading aid, not a polygraph.
@@ -141,6 +141,7 @@ The admin area can:
 - change **detection sensitivity** (the score curve), default 50;
 - edit the **share-to-AI prompt** used by the external service buttons and
   **Share**, up to 2,000 characters;
+- set separate **daily limits** for ordinary checks and AI actions;
 - disable built-in rules and change their weights;
 - add literal words/phrases as a custom rule;
 - add custom PCRE rules;
@@ -163,9 +164,9 @@ layer beside the structural check.
 ### Export and import
 
 **Admin → Export / import** downloads a JSON file containing the sensitivity,
-simplifier strictness, share prompt, rule overrides, custom rules and AI
-improvements. It never contains the DeepSeek key, the admin password or
-submitted text.
+simplifier strictness, daily free limits, share prompt, rule overrides, custom
+rules and AI improvements. It never contains the DeepSeek key, the admin
+password or submitted text.
 
 The file also includes `rulebook_snapshot`: a complete read-only snapshot of
 every effective rule, including disabled built-ins, current weights, guidance,
@@ -176,8 +177,8 @@ custom rules, because the built-in definitions live in the code.
 Importing shows a preview with counts and custom-rule titles first. You then
 choose **Replace current settings** or **Merge into current settings**;
 nothing changes until you confirm. Merge keeps the current sensitivity,
-simplifier strictness and share prompt, and replaces matching rule/custom-rule
-entries.
+simplifier strictness, daily free limits and share prompt, and replaces matching
+rule/custom-rule entries.
 
 ## Interactive highlights
 
@@ -294,14 +295,19 @@ inc/.htaccess          denies direct access to includes
 The pasted text is checked in memory and discarded when the request ends.
 Nothing is written to disk or a database.
 
-Admin settings store only detection/simplifier settings, the share prompt,
-rule overrides and custom rule definitions in `data/settings.json`, never
-submitted text. Admin login uses a session cookie; the public checker does not.
+Admin settings store only detection/simplifier settings, daily free limits, the
+share prompt, rule overrides and custom rule definitions in
+`data/settings.json`, never submitted text. The public checker sets one signed
+functional cookie to enforce the daily limit; it contains no article text or
+personal details. Admin login uses a separate session cookie.
 
 If you press a rewrite, humanise, reader-level or AI-fix button, that text is
 sent to DeepSeek for that one request. It is not stored here. There are no
 analytics or tracking. The **Send this text to another AI** buttons only copy
 text and open an outbound link when you click them.
+
+Daily limit counters live in `data/usage-limits.json` as hashed browser and IP
+identities. They are deleted/reset at Perth midnight and never contain text.
 
 The admin area stores rule overrides and custom rules in
 `data/settings.json` (no submitted text). Admin login uses one session cookie.

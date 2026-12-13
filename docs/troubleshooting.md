@@ -186,6 +186,20 @@ Message: “Could not write data/settings.json.”
 - Outbound links may be blocked by a pop-up blocker or corporate network.
 - These are external services with their own privacy terms.
 
+## Daily limit reached
+
+- Checks and AI actions have separate allowances. A message naming **checks**
+  means only the non-AI check allowance is used up; AI actions may still be
+  available, and vice versa.
+- Limits are per visitor using a signed browser cookie plus the request IP. They
+  reset at midnight Australia/Perth, not on a rolling 24-hour timer.
+- Clearing cookies alone does not reset the allowance because the IP counter
+  remains. This is intentional.
+- An administrator can change both limits in **Admin → Settings → Daily free
+  limits**. A value of **0** means unlimited.
+- This is a cost guard, not an account system; a different browser or IP can
+  start a new allowance.
+
 ## Version history is missing or restore fails
 
 - The history is carried by the page’s hidden fields, not stored on the server.

@@ -36,6 +36,8 @@ function settings_defaults(): array
         'sensitivity' => 50,
         'simplify_adjectives' => 50,
         'simplify_verbs' => 50,
+        'daily_ai_limit' => 10,
+        'daily_check_limit' => 100,
         'share_prompt' => default_share_prompt(),
         'rules' => [],
         'custom_rules' => [],
@@ -67,6 +69,8 @@ function load_settings(): array
     $settings['sensitivity'] = max(0, min(100, (int) $settings['sensitivity']));
     $settings['simplify_adjectives'] = max(0, min(100, (int) ($settings['simplify_adjectives'] ?? 50)));
     $settings['simplify_verbs'] = max(0, min(100, (int) ($settings['simplify_verbs'] ?? 50)));
+    $settings['daily_ai_limit'] = max(0, min(1000, (int) ($settings['daily_ai_limit'] ?? 10)));
+    $settings['daily_check_limit'] = max(0, min(10000, (int) ($settings['daily_check_limit'] ?? 100)));
     $settings['share_prompt'] = clean_share_prompt($settings['share_prompt'] ?? '');
     if (!is_array($settings['rules'])) {
         $settings['rules'] = [];
@@ -93,6 +97,8 @@ function save_settings(array $settings): bool
     $settings['sensitivity'] = max(0, min(100, (int) $settings['sensitivity']));
     $settings['simplify_adjectives'] = max(0, min(100, (int) ($settings['simplify_adjectives'] ?? 50)));
     $settings['simplify_verbs'] = max(0, min(100, (int) ($settings['simplify_verbs'] ?? 50)));
+    $settings['daily_ai_limit'] = max(0, min(1000, (int) ($settings['daily_ai_limit'] ?? 10)));
+    $settings['daily_check_limit'] = max(0, min(10000, (int) ($settings['daily_check_limit'] ?? 100)));
     $settings['share_prompt'] = clean_share_prompt($settings['share_prompt'] ?? '');
     $json = json_encode($settings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
     if (!is_string($json)) {
@@ -130,6 +136,18 @@ function setting_simplify_adjectives(): int
 function setting_simplify_verbs(): int
 {
     return max(0, min(100, (int) (load_settings()['simplify_verbs'] ?? 50)));
+}
+
+/** Daily DeepSeek action limit per visitor; 0 means unlimited. */
+function setting_daily_ai_limit(): int
+{
+    return max(0, min(1000, (int) (load_settings()['daily_ai_limit'] ?? 10)));
+}
+
+/** Daily non-AI check limit per visitor; 0 means unlimited. */
+function setting_daily_check_limit(): int
+{
+    return max(0, min(10000, (int) (load_settings()['daily_check_limit'] ?? 100)));
 }
 
 /** Prompt copied and prefilled by the external-AI share controls. */

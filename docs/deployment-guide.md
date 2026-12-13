@@ -177,8 +177,9 @@ stateful file is `data/settings.json`; preserve it.
 
 ## Operational limits
 
-- No rate limiting on the public AI buttons. Each click spends DeepSeek
-  tokens. On a public site, add limits at the web-server or app layer.
+- Daily free limits exist for checks and AI actions, configured in the admin
+  area. They are a cost guard, not authentication: a user can bypass them with
+  a different IP or browser. Monitor DeepSeek usage after launch.
 - No server-side queue. Long texts are processed synchronously.
 - No analytics or tracking.
 - Use HTTPS. The admin cookie is marked `Secure` only when HTTPS is active.

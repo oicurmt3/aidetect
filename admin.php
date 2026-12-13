@@ -91,6 +91,14 @@ if ($isAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && $action !== 'login') {
                 exit;
             }
             $error = 'Could not write data/settings.json. Check that the data folder is writable.';
+        } elseif ($action === 'save_limits') {
+            $settings['daily_check_limit'] = max(0, min(10000, (int) post_string('daily_check_limit')));
+            $settings['daily_ai_limit'] = max(0, min(1000, (int) post_string('daily_ai_limit')));
+            if (save_settings($settings)) {
+                header('Location: admin.php?tab=settings&saved=1');
+                exit;
+            }
+            $error = 'Could not write data/settings.json. Check that the data folder is writable.';
         } elseif ($action === 'save_share_prompt') {
             $sharePrompt = trim(post_string('share_prompt', 2000));
             if ($sharePrompt === '') {
@@ -650,6 +658,22 @@ render_head('Admin', 'admin');
                     <output data-strength-out><?= (int) ($settings['simplify_verbs'] ?? 50) ?>/100</output>
                 </div>
                 <button class="btn primary" type="submit">Save simplifier settings</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>Daily free limits</h2>
+            <p>Limits are per visitor, using a signed browser cookie plus the request IP. Non-AI checks and AI actions are counted separately. Set a value to <strong>0</strong> for unlimited.</p>
+            <form method="post" class="admin-form">
+                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="save_limits">
+                <label for="daily-check-limit">Checks per visitor per day</label>
+                <input type="number" id="daily-check-limit" name="daily_check_limit" min="0" max="10000" step="1" value="<?= (int) ($settings['daily_check_limit'] ?? 100) ?>">
+                <p class="field-help">Ordinary checks, restores and uploads. Default 100.</p>
+                <label for="daily-ai-limit">AI actions per visitor per day</label>
+                <input type="number" id="daily-ai-limit" name="daily_ai_limit" min="0" max="1000" step="1" value="<?= (int) ($settings['daily_ai_limit'] ?? 10) ?>">
+                <p class="field-help">Simplify, humanise, reader-level rewrite and AI fix share this limit. Default 10.</p>
+                <button class="btn primary" type="submit">Save daily limits</button>
             </form>
         </section>
 

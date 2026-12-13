@@ -4,13 +4,17 @@ declare(strict_types=1);
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/detector.php';
 require __DIR__ . '/inc/deepseek.php';
+require __DIR__ . '/inc/limits.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 
-function fix_error(string $message, int $status = 400): void
+function fix_error(string $message, int $status = 400, array $headers = []): void
 {
     http_response_code($status);
+    foreach ($headers as $header) {
+        header($header);
+    }
     echo json_encode(['ok' => false, 'error' => $message], JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -176,6 +180,11 @@ Rules:
 - If no plain replacement is possible, return {"replacement":"","alternatives":[],"reason":"no plain replacement"}.
 - No markdown fences and no explanation outside the JSON.
 PROMPT;
+
+$quota = usage_limit_consume('ai');
+if (!$quota['allowed']) {
+    fix_error(usage_limit_message('ai'), 429, ['Retry-After: ' . (int) $quota['retry_after']]);
+}
 
 $reply = deepseek_request($system, $commonContext, 900, 0.7);
 if (!$reply['ok']) {

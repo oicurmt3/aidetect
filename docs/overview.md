@@ -170,7 +170,8 @@ See [Development guide](development-guide.md#file-layout) for the full tree.
 - Manual/context checks are not scored.
 - AI rewrites can change meaning, drop a fact or damage a citation. Always
   compare with the original and check names, numbers and quotations.
-- The AI actions spend DeepSeek tokens. The public app has no rate limiting.
+- The AI actions spend DeepSeek tokens. Free daily limits are configurable in
+  the admin area and counted separately from ordinary checks.
 - The simplifier’s strictness sliders guide the model; they are not a
   deterministic filter.
 

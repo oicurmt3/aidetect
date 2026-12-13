@@ -12,13 +12,17 @@ limits.
 | Uploaded file | PHP temporary upload, read once | Not written by the app; PHP removes the temp file |
 | Check results | Rendered HTML only | Not stored |
 | Admin settings | `data/settings.json` | Until changed/deleted |
+| Daily usage counters | `data/usage-limits.json` — hashed cookie/IP and counts | Reset at Perth midnight |
+| Client identity cookie | Browser cookie `aidetect_client` — random id and signature | 1 year |
 | Page version history | Hidden POST fields in the result page | Page only; not stored |
 | Admin session | PHP session cookie | Browser session |
 | DeepSeek key | Environment or `inc/config.local.php` | Never printed |
 | Admin password | Environment or `inc/config.local.php` | Never printed |
 
 There is no database, no analytics, no tracking pixel and no third-party
-JavaScript. Chart.js is self-hosted under `assets/vendor/`.
+JavaScript. Chart.js is self-hosted under `assets/vendor/`. The public checker
+sets one signed functional cookie for daily limits; it contains no text. The
+separate admin login uses a PHP session cookie.
 
 The **Send this text to another AI** links are normal outbound links. Clicking
 one copies the prompt and current text, then opens the chosen service in a new
@@ -148,7 +152,8 @@ for a read-only analysis; it does not write server state.
 
 ### Not solved by the app
 
-- denial of service or high-volume abuse (no rate limiting);
+- denial of service or high-volume abuse (daily cookie/IP limits raise the cost
+  but do not authenticate users);
 - stolen admin password;
 - compromised hosting account;
 - malicious DeepSeek responses (prompts constrain, but output is still untrusted);

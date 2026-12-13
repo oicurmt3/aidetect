@@ -40,6 +40,18 @@ buttons, **Share** and the copy actions. It is up to 2,000 characters; the
 current text is appended after a blank line. An empty value is rejected and the
 saved default is used if the stored value is missing.
 
+**Daily free limits** has two independent fields:
+
+- **Checks per visitor per day** — ordinary checks, restores and uploads,
+  default 100;
+- **AI actions per visitor per day** — simplify, humanise, reader-level rewrite
+  and AI fix, default 10.
+
+Limits are counted separately. They use a signed browser cookie plus the
+request IP, so clearing cookies alone does not reset the allowance. Set either
+field to **0** for unlimited. Counters reset at midnight in the configured
+timezone (Australia/Perth) and live in `data/usage-limits.json`.
+
 The settings page also displays counts of base rules, overrides, custom rules
 and AI improvements.
 
@@ -96,8 +108,8 @@ otherwise it prefills a new-rule draft for review.
 **Export** downloads `aidetect-settings-YYYYMMDD-HHMMSS.json` containing:
 
 - `format`, `version`, `exported_at`, `rulebook_version`;
-- `settings`: sensitivity, simplifier strictness, share prompt, rule overrides,
-  custom rules, AI improvements;
+- `settings`: sensitivity, simplifier strictness, daily free limits, share
+  prompt, rule overrides, custom rules, AI improvements;
 - `rulebook_snapshot`: every effective rule, including disabled built-ins,
   current weights, guidance, native patterns and AI-added patterns.
 
@@ -108,8 +120,8 @@ titles. Then choose:
 
 - **Replace current settings** — use the imported settings;
 - **Merge into current settings** — keep the current sensitivity,
-  simplifier strictness and share prompt, replace matching rule/custom-rule
-  entries and AI improvements.
+  simplifier strictness, daily free limits and share prompt, replace matching
+  rule/custom-rule entries and AI improvements.
 
 Nothing changes until you confirm. The snapshot is informational; import
 applies only the settings/custom rules because base rules live in code.
@@ -124,6 +136,8 @@ contains only:
   "sensitivity": 50,
   "simplify_adjectives": 50,
   "simplify_verbs": 50,
+  "daily_ai_limit": 10,
+  "daily_check_limit": 100,
   "share_prompt": "Rewrite the text below …",
   "rules": {},
   "custom_rules": [],
@@ -138,8 +152,9 @@ up before large rule changes or imports.
 
 - The admin area is only as strong as the password. Use a long unique value.
 - There is no audit log of admin changes beyond the settings file.
-- There is no rate limiting on AI buttons. On a public deployment, add
-  rate limiting or protect the rewrite actions.
+- Daily limits are a cost guard, not an account system. A determined user can
+  change IP or use a different browser; the IP and cookie counters raise the
+  effort but cannot make the limit absolute.
 - AI rule changes can create false positives. Test on samples after applying.
 - Export before experimenting. A bad import can be reverted by restoring the
   backup.

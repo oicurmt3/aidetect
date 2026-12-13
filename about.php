@@ -111,8 +111,9 @@ render_head('About', 'about');
             If you use a <strong>simplify</strong>, <strong>humanise</strong>,
             <strong>reader-level</strong> or <strong>AI fix</strong> button, that
             text is sent to DeepSeek for that one request. It is not stored here.
-            No account, no cookies, no analytics, and no tracking on the public
-            checker.
+            No account, no analytics, and no tracking on the public checker. One
+            signed functional cookie counts daily use; it holds no article text
+            or personal details.
         </p>
         <p>
             The <strong>Send this text to another AI</strong> buttons copy the

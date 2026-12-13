@@ -7,6 +7,7 @@ require __DIR__ . '/inc/render.php';
 require __DIR__ . '/inc/samples.php';
 require __DIR__ . '/inc/deepseek.php';
 require __DIR__ . '/inc/upload.php';
+require __DIR__ . '/inc/limits.php';
 
 $book = rulebook();
 $modes = [
@@ -81,6 +82,8 @@ $rewriteApplied = '';
 $simplifyAvailable = deepseek_available();
 $simplifyAdjectiveStrength = setting_simplify_adjectives();
 $simplifyVerbStrength = setting_simplify_verbs();
+$dailyAiLimit = setting_daily_ai_limit();
+$dailyCheckLimit = setting_daily_check_limit();
 $sharePrompt = setting_share_prompt();
 $audienceResult = null;
 $audienceError = '';
@@ -364,6 +367,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (word_count($text) > (int) cfg('max_words', 12000)) {
         $error = 'That is longer than this tool handles. Trim it to about ' . number_format((int) cfg('max_words', 12000)) . ' words and try again.';
     } else {
+        $checkQuota = ['allowed' => true];
+        if (($isAnalyse && $historyEvent !== 'ai_fix') || $isRestore) {
+            $checkQuota = usage_limit_consume('check');
+        }
+        if (!$checkQuota['allowed']) {
+            usage_limit_apply_http($checkQuota);
+            $error = usage_limit_message('check');
+        } else {
         $result = analyse_text($text, $mode);
         $originalResult = $result;
         $currentEntry = [
@@ -411,6 +422,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$simplifyAvailable) {
                 $simplifyError = 'The DeepSeek key is not configured on this server. Add DEEPSEEK_API_KEY or inc/config.local.php.';
             } else {
+                $aiQuota = usage_limit_consume('ai');
+                if (!$aiQuota['allowed']) {
+                    usage_limit_apply_http($aiQuota);
+                    $simplifyError = usage_limit_message('ai');
+                } else {
                 $rewrite = deepseek_simplify($text, [], $simplifyAdjectiveStrength, $simplifyVerbStrength);
                 if ($rewrite['ok']) {
                     if (trim($rewrite['text']) === trim($text)) {
@@ -442,6 +458,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
                     $simplifyError = $rewrite['error'];
                 }
+                }
             }
         }
 
@@ -451,6 +468,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif ((int) $result['score'] === 0) {
                 $humaniseError = 'This text already scores 0, so there is no AI-style signal for the humaniser to remove.';
             } else {
+                $aiQuota = usage_limit_consume('ai');
+                if (!$aiQuota['allowed']) {
+                    usage_limit_apply_http($aiQuota);
+                    $humaniseError = usage_limit_message('ai');
+                } else {
                 $rewrite = deepseek_humanise($text, $strength, $result['findings']);
                 if ($rewrite['ok']) {
                     $candidateText = trim($rewrite['text']);
@@ -495,6 +517,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
                     $humaniseError = $rewrite['error'];
                 }
+                }
             }
         }
 
@@ -502,6 +525,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$simplifyAvailable) {
                 $audienceError = 'The DeepSeek key is not configured on this server. Add DEEPSEEK_API_KEY or inc/config.local.php.';
             } else {
+                $aiQuota = usage_limit_consume('ai');
+                if (!$aiQuota['allowed']) {
+                    usage_limit_apply_http($aiQuota);
+                    $audienceError = usage_limit_message('ai');
+                } else {
                 $rewrite = deepseek_audience($text, $audience);
                 if ($rewrite['ok']) {
                     $candidateText = trim($rewrite['text']);
@@ -535,6 +563,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
                     $audienceError = $rewrite['error'];
                 }
+                }
             }
         }
 
@@ -559,6 +588,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif ($historyEvent === 'ai_fix' && $history !== [] && end($history)['text'] !== $text) {
                 $history = history_add($history, 'AI fix', $text, (int) $result['score'], (int) $result['words'], $mode, ['type' => 'ai_fix']);
             }
+        }
         }
     }
 } else {
@@ -768,6 +798,12 @@ render_head('Detector', 'detector');
         <?php else: ?>
             <p class="rewrite-hint">Rewrites are unavailable: no DeepSeek key is configured on this server.</p>
         <?php endif; ?>
+        <p class="field-help">
+            Free daily limits:
+            <?= $dailyCheckLimit === 0 ? 'unlimited checks' : number_format($dailyCheckLimit) . ' checks' ?>,
+            <?= $dailyAiLimit === 0 ? 'unlimited AI actions' : number_format($dailyAiLimit) . ' AI actions' ?> per visitor.
+            AI actions include simplify, humanise, reader level and AI fix.
+        </p>
     </form>
 
     <?php if ($error !== ''): ?>

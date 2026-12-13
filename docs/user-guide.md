@@ -75,6 +75,22 @@ The report shows:
 
 The text is held in memory for the request only.
 
+### Daily limits
+
+Free use has two separate daily allowances per visitor:
+
+- **Checks** — ordinary checks, restores and uploads; default 100 per day.
+- **AI actions** — simplify, humanise, reader-level rewrite and AI fix; default
+  10 per day.
+
+They are counted independently. The allowance uses a signed browser cookie plus
+the request IP, resets at midnight Perth time, and can be changed in
+**Admin → Settings → Daily free limits**. A value of **0** means unlimited.
+
+If a limit is reached, the app shows the limit message and does not make a
+DeepSeek request. This is a cost guard, not an account: changing browser or IP
+raises the effort but cannot make the limit absolute.
+
 ## 5. Read the score
 
 Bands:

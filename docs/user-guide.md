@@ -47,6 +47,10 @@ This is an installable PWA with a **Web Share Target**:
 The selected text opens in the text box, ready for **Check the text**. It is not
 checked automatically.
 
+Web Share Target is supported by Chromium-based browsers (for example Android
+Chrome and Edge). iOS Safari can install the app, but does not currently offer
+the same share-sheet target; paste the text there instead.
+
 ### Send it to another AI
 
 Under the text field, **Send this text to another AI** has buttons for ChatGPT,

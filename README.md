@@ -5,7 +5,9 @@ Wikipedia’s **Signs of AI writing** field guide and several supplied
 frequency lists. Paste an article, draft, talk comment or edit summary; it
 highlights matches, groups them by category and gives a weighted 0–100
 signal score. It is an installable PWA: on a phone you can select text in any
-app, share it to **AI Writing Detector**, and it lands in the text box.
+app, share it to **AI Writing Detector**, and it lands in the text box. Web Share
+Target works on Chromium browsers; iOS Safari can install the app but not add
+the share-sheet target.
 
 It also has a **Remove adjectives & simplify verbs** button, a **Humanise**
 control with a 0–100 strength slider, and a reader-level rewrite with an

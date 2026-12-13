@@ -35,6 +35,18 @@ You can paste into the text box or choose a file:
 Pasted text is limited to **60,000 characters / 12,000 words**. A counter under
 the field shows the current size.
 
+### Install and share from your phone
+
+This is an installable PWA with a **Web Share Target**:
+
+1. Open the app in your phone browser.
+2. Use the browser menu → **Add to Home Screen** (the exact wording varies).
+3. In any other app, select text and choose **Share**.
+4. Pick **AI Writing Detector** from the share sheet.
+
+The selected text opens in the text box, ready for **Check the text**. It is not
+checked automatically.
+
 ### Send it to another AI
 
 Under the text field, **Send this text to another AI** has buttons for ChatGPT,

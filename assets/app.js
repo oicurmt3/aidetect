@@ -722,3 +722,24 @@
     })();
 
 })();
+
+// Installable PWA: register the service worker on page load.
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () { /* offline shell unavailable */ });
+    });
+}
+
+// When text arrives via Web Share Target, focus it in the textarea.
+(function () {
+    var sharedTextarea = document.getElementById('text');
+    if (!sharedTextarea || !/\btext=/.test(window.location.search)) {
+        return;
+    }
+    window.addEventListener('load', function () {
+        sharedTextarea.focus();
+        var length = Array.from(sharedTextarea.value).length;
+        sharedTextarea.setSelectionRange(length, length);
+        sharedTextarea.scrollIntoView({ block: 'center' });
+    });
+})();

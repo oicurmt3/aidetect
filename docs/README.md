@@ -25,6 +25,7 @@ you need the full picture.
 ## Current at a glance
 
 - **App:** <https://sandgroper.net/aidetect/>
+- **PWA:** installable from the browser, with a Web Share Target for phone text.
 - **Source:** <https://github.com/oicurmt3/aidetect>
 - **Stack:** plain PHP 8.3/8.4, semantic HTML, CSS and vanilla JavaScript.
 - **No build step, no framework, no database.**

@@ -29,6 +29,8 @@ reviewed by a person.
 
 - Three modes: **Article or draft**, **Comment or reply** and **Edit summary**.
 - Paste text or upload a `.txt`, `.md` or `.markdown` file.
+- Installable PWA with a Web Share Target: share selected phone text straight
+  into the text box.
 - **Send this text to another AI** buttons under the text area copy the
   humanising prompt and current text, then open ChatGPT, Claude, Grok,
   Perplexity, Gemini, Google AI Mode, Meta AI, Copilot, Mistral, Qwen, DeepSeek,

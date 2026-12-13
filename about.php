@@ -27,7 +27,8 @@ render_head('About', 'about');
     <section class="card">
         <h2>What it does</h2>
         <p>
-            You paste text or upload a <code>.txt</code>/<code>.md</code> file.
+            You paste text or upload a <code>.txt</code>/<code>.md</code> file,
+            or install the app and share selected text straight from your phone.
             The PHP server examines it for up to <?= $autoCount ?>
             patterns: the guide’s vocabulary lists, puffery, vague attribution,
             negative parallelisms, Markdown leakage, placeholders, citation

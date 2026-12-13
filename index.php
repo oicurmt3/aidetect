@@ -592,6 +592,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 } else {
+    // Text shared from the phone's share sheet via the PWA Web Share Target.
+    $sharedText = isset($_GET['text']) && is_string($_GET['text']) ? $_GET['text'] : '';
+    if (trim($sharedText) !== '') {
+        $text = str_replace(["\r\n", "\r"], "\n", trim($sharedText));
+        if (chars($text) > (int) cfg('max_chars', 60000)) {
+            $text = mb_substr($text, 0, (int) cfg('max_chars', 60000), 'UTF-8');
+        }
+        $mode = 'article';
+    }
+
     $sample = get_one_of('sample', array_keys(sample_choices()), '');
     if ($sample !== '') {
         $choices = sample_choices();

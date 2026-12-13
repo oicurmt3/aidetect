@@ -85,9 +85,16 @@ function render_head(string $title, string $current = ''): void
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#a8480b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="<?= e($appName) ?>">
 <title><?= e($title) ?> · <?= e($appName) ?></title>
 <meta name="description" content="Paste text and see which signs of AI writing from Wikipedia’s field guide appear in it. Plain PHP, nothing stored.">
+<link rel="manifest" href="manifest.json">
 <link rel="icon" href="<?= e(asset('favicon.svg')) ?>" type="image/svg+xml">
+<link rel="apple-touch-icon" href="<?= e(asset('icon-192.png')) ?>">
 <link rel="stylesheet" href="<?= e(asset('style.css')) ?>">
 </head>
 <body class="page-<?= e($current !== '' ? $current : 'home') ?>">

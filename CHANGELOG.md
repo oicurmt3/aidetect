@@ -31,6 +31,8 @@ separately; the current rulebook is **2.0.0**.
 
 ### Added
 
+- Installable PWA: manifest, service-worker offline shell, and app icons.
+- Web Share Target: share selected phone text straight into the textarea.
 - Separate daily free limits for ordinary checks and AI actions, configurable in
   Admin → Settings. Limits use a signed browser cookie plus IP and reset at
   Perth midnight.

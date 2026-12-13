@@ -4,7 +4,8 @@ A plain-PHP web app that checks text against the signs of AI writing in
 Wikipedia’s **Signs of AI writing** field guide and several supplied
 frequency lists. Paste an article, draft, talk comment or edit summary; it
 highlights matches, groups them by category and gives a weighted 0–100
-signal score.
+signal score. It is an installable PWA: on a phone you can select text in any
+app, share it to **AI Writing Detector**, and it lands in the text box.
 
 It also has a **Remove adjectives & simplify verbs** button, a **Humanise**
 control with a 0–100 strength slider, and a reader-level rewrite with an

@@ -22,7 +22,8 @@ limits.
 There is no database, no analytics, no tracking pixel and no third-party
 JavaScript. Chart.js is self-hosted under `assets/vendor/`. The public checker
 sets one signed functional cookie for daily limits; it contains no text. The
-separate admin login uses a PHP session cookie.
+separate admin login uses a PHP session cookie. The service worker caches the
+static app shell for offline install; it never caches submitted or shared text.
 
 The **Send this text to another AI** links are normal outbound links. Clicking
 one copies the prompt and current text, then opens the chosen service in a new

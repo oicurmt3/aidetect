@@ -63,7 +63,7 @@ function fix_is_likely_adjective(string $word): bool
 }
 
 /** Evaluate candidates against the detector; keep only score improvements. */
-function fix_evaluate_options(array $options, string $text, int $start, int $end, string $mode, array $originalResult, string $original): array
+function fix_evaluate_options(array $options, string $text, int $start, int $end, string $mode, array $originalResult, string $original, int $sensitivity): array
 {
     $accepted = [];
     $scores = [];
@@ -73,7 +73,7 @@ function fix_evaluate_options(array $options, string $text, int $start, int $end
             continue;
         }
         $candidateText = mb_substr($text, 0, $start, 'UTF-8') . $candidate . mb_substr($text, $end, null, 'UTF-8');
-        $candidateResult = analyse_text($candidateText, $mode);
+        $candidateResult = analyse_text($candidateText, $mode, $sensitivity);
         $score = (int) $candidateResult['score'];
         $fired = (int) $candidateResult['fired'];
         $scores[$candidate] = ['score' => $score, 'fired' => $fired];
@@ -108,6 +108,9 @@ $mode = post_string('mode');
 if (!in_array($mode, ['article', 'comment', 'summary'], true)) {
     $mode = 'article';
 }
+$sensitivity = isset($_POST['sensitivity'])
+    ? max(0, min(100, (int) post_string('sensitivity')))
+    : 50;
 
 if ($text === '' || chars($text) > 6000) {
     fix_error('The text is empty or longer than 6,000 characters.', 422);
@@ -125,7 +128,7 @@ if (!deepseek_available()) {
     fix_error('The DeepSeek key is not configured on this server.', 503);
 }
 
-$originalResult = analyse_text($text, $mode);
+$originalResult = analyse_text($text, $mode, $sensitivity);
 if ((int) $originalResult['score'] === 0) {
     fix_error('This text already scores 0; there is no flagged signal to fix here.', 422);
 }
@@ -193,7 +196,7 @@ if (!$reply['ok']) {
 
 $original = trim($fragment);
 $options = fix_parse_options(trim($reply['text']), $original);
-$evaluation = fix_evaluate_options($options, $text, $start, $end, $mode, $originalResult, $original);
+$evaluation = fix_evaluate_options($options, $text, $start, $end, $mode, $originalResult, $original, $sensitivity);
 $reason = '';
 
 // If the first pass did not produce a score improvement, retry once with the

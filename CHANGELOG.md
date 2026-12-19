@@ -16,6 +16,8 @@ separately; the current rulebook is **2.0.0**.
   grid columns.
 - Reader-level rewrite now retries up to twice, uses stronger young-reader
   wording, and shows an approximate readability grade with an off-target warning.
+- Detection sensitivity and simplifier strictness moved from the admin area to
+  the public checker as per-request controls.
 
 ### Fixed
 

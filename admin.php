@@ -76,22 +76,7 @@ if ($isAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && $action !== 'login') {
     if (!$csrfOk) {
         $error = 'The form expired. Reload the page and try again.';
     } else {
-        if ($action === 'save_settings') {
-            $settings['sensitivity'] = max(0, min(100, (int) post_string('sensitivity')));
-            if (save_settings($settings)) {
-                header('Location: admin.php?tab=settings&saved=1');
-                exit;
-            }
-            $error = 'Could not write data/settings.json. Check that the data folder is writable.';
-        } elseif ($action === 'save_simplify_settings') {
-            $settings['simplify_adjectives'] = max(0, min(100, (int) post_string('simplify_adjectives')));
-            $settings['simplify_verbs'] = max(0, min(100, (int) post_string('simplify_verbs')));
-            if (save_settings($settings)) {
-                header('Location: admin.php?tab=settings&saved=1');
-                exit;
-            }
-            $error = 'Could not write data/settings.json. Check that the data folder is writable.';
-        } elseif ($action === 'save_limits') {
+        if ($action === 'save_limits') {
             $settings['daily_check_limit'] = max(0, min(10000, (int) post_string('daily_check_limit')));
             $settings['daily_ai_limit'] = max(0, min(1000, (int) post_string('daily_ai_limit')));
             if (save_settings($settings)) {
@@ -622,43 +607,14 @@ render_head('Admin', 'admin');
 
     <?php if ($tab === 'settings'): ?>
         <section class="panel">
-            <h2>Detection sensitivity</h2>
-            <p>Higher values make the same evidence produce a higher score. Default is 50.</p>
-            <form method="post" class="admin-form">
-                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                <input type="hidden" name="action" value="save_settings">
-                <div class="admin-range">
-                    <input type="range" name="sensitivity" min="0" max="100" step="5" value="<?= (int) $settings['sensitivity'] ?>" data-strength>
-                    <output data-strength-out><?= (int) $settings['sensitivity'] ?>/100</output>
-                </div>
-                <button class="btn primary" type="submit">Save sensitivity</button>
-            </form>
+            <h2>Detection settings</h2>
+            <p>Detection sensitivity and simplifier strictness are now set by each visitor on the public checker. This page keeps the rulebook defaults and usage limits.</p>
             <div class="admin-stats">
                 <div><strong><?= count($baseRules) ?></strong><span>base rules</span></div>
                 <div><strong><?= count($settings['rules'] ?? []) ?></strong><span>overrides</span></div>
                 <div><strong><?= count($customRules) ?></strong><span>custom rules</span></div>
                 <div><strong><?= count($settings['ai_rules'] ?? []) ?></strong><span>AI improvements</span></div>
             </div>
-        </section>
-
-        <section class="panel">
-            <h2>Simplifier strictness</h2>
-            <p>Controls the AI simplifier. Higher values remove more adjectives/adverbs and rewrite more verbs. Default is 50 for both. This guides the AI; it is not a hard filter.</p>
-            <form method="post" class="admin-form">
-                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                <input type="hidden" name="action" value="save_simplify_settings">
-                <label for="simplify-adjectives">Remove adjectives &amp; adverbs</label>
-                <div class="admin-range">
-                    <input type="range" id="simplify-adjectives" name="simplify_adjectives" min="0" max="100" step="5" value="<?= (int) ($settings['simplify_adjectives'] ?? 50) ?>" data-strength>
-                    <output data-strength-out><?= (int) ($settings['simplify_adjectives'] ?? 50) ?>/100</output>
-                </div>
-                <label for="simplify-verbs">Simplify verbs</label>
-                <div class="admin-range">
-                    <input type="range" id="simplify-verbs" name="simplify_verbs" min="0" max="100" step="5" value="<?= (int) ($settings['simplify_verbs'] ?? 50) ?>" data-strength>
-                    <output data-strength-out><?= (int) ($settings['simplify_verbs'] ?? 50) ?>/100</output>
-                </div>
-                <button class="btn primary" type="submit">Save simplifier settings</button>
-            </form>
         </section>
 
         <section class="panel">

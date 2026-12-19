@@ -31,6 +31,7 @@ reviewed by a person.
 - Paste text or upload a `.txt`, `.md` or `.markdown` file.
 - Installable PWA with a Web Share Target: share selected phone text straight
   into the text box.
+- Per-check controls for detection sensitivity and simplifier strictness.
 - **Send this text to another AI** buttons under the text area copy the
   humanising prompt and current text, then open ChatGPT, Claude, Grok,
   Perplexity, Gemini, Google AI Mode, Meta AI, Copilot, Mistral, Qwen, DeepSeek,
@@ -62,9 +63,8 @@ reviewed by a person.
 ### Admin area
 
 - Password sign-in with CSRF-protected forms.
-- Detection sensitivity (score curve), default 50.
-- Simplifier strictness: separate 0–100 sliders for adjective/adverb removal
-  and verb simplification, default 50 each.
+- Daily free limits for checks and AI actions.
+- Editable share-to-AI prompt.
 - Enable/disable built-in rules and change their weights.
 - Add literal word/phrase rules or custom PCRE rules.
 - AI rule coach for an existing rule, and an AI rule builder for a new one.

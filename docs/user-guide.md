@@ -78,6 +78,15 @@ and paste there. Their privacy terms apply.
 
 ## 4. Run the check
 
+Two controls above the text box tune this check:
+
+- **Detection sensitivity** (0–100, default 50) changes the score curve. Higher
+  values make the same evidence produce a higher score. It does not change which
+  rules run.
+- **Simplifier strictness** — **Remove adjectives & adverbs** and **Simplify
+  verbs** (both 0–100, default 50) — controls how aggressive the AI simplifier
+  is. They do not affect the detector score.
+
 Click **Check the text**. The page reloads to the result section.
 
 The report shows:

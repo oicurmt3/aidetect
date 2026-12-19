@@ -90,8 +90,15 @@ $humaniseError = '';
 $humanisedResult = null;
 $rewriteApplied = '';
 $simplifyAvailable = deepseek_available();
-$simplifyAdjectiveStrength = setting_simplify_adjectives();
-$simplifyVerbStrength = setting_simplify_verbs();
+$sensitivityValue = isset($_POST['sensitivity'])
+    ? max(0, min(100, (int) post_string('sensitivity')))
+    : setting_sensitivity();
+$simplifyAdjectiveStrength = isset($_POST['simplify_adjectives'])
+    ? max(0, min(100, (int) post_string('simplify_adjectives')))
+    : setting_simplify_adjectives();
+$simplifyVerbStrength = isset($_POST['simplify_verbs'])
+    ? max(0, min(100, (int) post_string('simplify_verbs')))
+    : setting_simplify_verbs();
 $dailyAiLimit = setting_daily_ai_limit();
 $dailyCheckLimit = setting_daily_check_limit();
 $sharePrompt = setting_share_prompt();
@@ -385,7 +392,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
             usage_limit_apply_http($checkQuota);
             $error = usage_limit_message('check');
         } else {
-        $result = analyse_text($text, $mode);
+        $result = analyse_text($text, $mode, $sensitivityValue);
         $originalResult = $result;
         $currentEntry = [
             'label' => 'Original',
@@ -459,7 +466,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                                 }
                             }
                         }
-                        $simplifiedResult = analyse_text($simplified['text'], $mode);
+                        $simplifiedResult = analyse_text($simplified['text'], $mode, $sensitivityValue);
                         $simplifyChanges = text_word_changes($text, $simplified['text']);
                         $text = $simplified['text'];
                         $result = $simplifiedResult;
@@ -489,7 +496,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                     if ($candidateText === '' || $candidateText === trim($text)) {
                         $humaniseError = 'The humaniser returned no change. Try a higher strength.';
                     } else {
-                        $candidateResult = analyse_text($candidateText, $mode);
+                        $candidateResult = analyse_text($candidateText, $mode, $sensitivityValue);
                         $bestText = $candidateText;
                         $bestResult = $candidateResult;
                         $bestRewrite = $rewrite;
@@ -502,7 +509,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                             if ($retry['ok']) {
                                 $retryText = trim($retry['text']);
                                 if ($retryText !== '' && $retryText !== trim($text) && $retryText !== $candidateText) {
-                                    $retryResult = analyse_text($retryText, $mode);
+                                    $retryResult = analyse_text($retryText, $mode, $sensitivityValue);
                                     if (humanise_result_is_better($retryResult, $result)
                                         && humanise_result_is_better($retryResult, $bestResult)) {
                                         $bestText = $retryText;
@@ -580,7 +587,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                         }
 
                         $candidateText = $bestText;
-                        $audienceResult = analyse_text($candidateText, $mode);
+                        $audienceResult = analyse_text($candidateText, $mode, $sensitivityValue);
                         $appliedAudience = $audience;
                         $text = $candidateText;
                         $result = $audienceResult;
@@ -684,6 +691,58 @@ render_head('Detector', 'detector');
             </div>
             <p class="mode-hint" data-mode-hint aria-live="polite"><?= e($modeHints[$mode]) ?></p>
         </fieldset>
+
+        <div class="tuning-panel">
+            <div class="tuning-head">
+                <label for="sensitivity">Detection sensitivity</label>
+                <output id="sensitivity-out" data-strength-out><?= (int) $sensitivityValue ?>/100 · <?= e(humanise_label((int) $sensitivityValue)) ?></output>
+            </div>
+            <input
+                type="range"
+                id="sensitivity"
+                name="sensitivity"
+                min="0"
+                max="100"
+                step="5"
+                value="<?= (int) $sensitivityValue ?>"
+                data-strength
+                aria-describedby="sensitivity-help"
+            >
+            <p id="sensitivity-help" class="tuning-help">Higher values make the same evidence produce a higher score. 50 is the default curve.</p>
+
+            <div class="tuning-head">
+                <span>Simplifier strictness</span>
+                <span class="tuning-sub">Only affects “Remove adjectives &amp; simplify verbs”.</span>
+            </div>
+            <div class="tuning-row">
+                <label for="simplify-adjectives">Remove adjectives &amp; adverbs</label>
+                <output id="simplify-adjectives-out" data-strength-out><?= (int) $simplifyAdjectiveStrength ?>/100</output>
+            </div>
+            <input
+                type="range"
+                id="simplify-adjectives"
+                name="simplify_adjectives"
+                min="0"
+                max="100"
+                step="5"
+                value="<?= (int) $simplifyAdjectiveStrength ?>"
+                data-strength
+            >
+            <div class="tuning-row">
+                <label for="simplify-verbs">Simplify verbs</label>
+                <output id="simplify-verbs-out" data-strength-out><?= (int) $simplifyVerbStrength ?>/100</output>
+            </div>
+            <input
+                type="range"
+                id="simplify-verbs"
+                name="simplify_verbs"
+                min="0"
+                max="100"
+                step="5"
+                value="<?= (int) $simplifyVerbStrength ?>"
+                data-strength
+            >
+        </div>
 
         <div class="field-head">
             <label for="text"><?= $rewriteApplied !== '' || count($history) > 1 ? 'Current text (edit or check again)' : 'Text to check' ?></label>
@@ -1017,7 +1076,7 @@ render_head('Detector', 'detector');
                         <p class="muted">No adjective, adverb or verb change detected; other words, punctuation or casing may differ.</p>
                     <?php endif; ?>
                     <p class="field-help">Counted from the changed words; this is not a full grammatical parser.</p>
-                    <p class="field-help">Admin strictness: adjectives/adverbs <?= (int) $simplifyAdjectiveStrength ?>/100, verbs <?= (int) $simplifyVerbStrength ?>/100.</p>
+                    <p class="field-help">Strictness used for this rewrite: adjectives/adverbs <?= (int) $simplifyAdjectiveStrength ?>/100, verbs <?= (int) $simplifyVerbStrength ?>/100.</p>
                 </div>
             <?php endif; ?>
             <div class="rewrite-location">

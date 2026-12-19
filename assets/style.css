@@ -538,6 +538,25 @@ textarea:focus {
 
 .rewrite-hint { margin: .65rem 0 0; font-size: .78rem; color: var(--faint); }
 
+.tuning-panel {
+    margin-top: 1rem;
+    padding: .9rem 1rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+.tuning-head { display: flex; align-items: baseline; justify-content: space-between; gap: .7rem; flex-wrap: wrap; }
+.tuning-head label { font-weight: 600; font-size: .9rem; }
+.tuning-head output { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tuning-sub { font-size: .72rem; color: var(--faint); }
+.tuning-head + .tuning-head { margin-top: .85rem; }
+.tuning-row { display: flex; align-items: baseline; justify-content: space-between; gap: .7rem; margin-top: .7rem; }
+.tuning-row label { font-size: .82rem; }
+.tuning-row output { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tuning-panel input[type="range"] { width: 100%; margin: .35rem 0 .2rem; accent-color: var(--accent); cursor: pointer; }
+.tuning-help { margin: .3rem 0 0; font-size: .76rem; color: var(--faint); }
+
 .humanise-panel {
     margin-top: 1rem;
     padding: .9rem 1rem;

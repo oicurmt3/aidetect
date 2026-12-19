@@ -34,7 +34,7 @@ function rulebook(): array
  *   checked:int, fired:int, highlights:array, stats:array, duration_ms:int
  * }
  */
-function analyse_text(string $text, string $mode): array
+function analyse_text(string $text, string $mode, ?int $sensitivity = null): array
 {
     $started = microtime(true);
     $book = rulebook();
@@ -191,7 +191,9 @@ function analyse_text(string $text, string $mode): array
         $damp = max(0.6, 1.0 - min(0.4, $humanPoints / 30.0));
     }
     $effective = max(0.0, $points * $damp);
-    $sensitivity = function_exists('setting_sensitivity') ? setting_sensitivity() : 50;
+    $sensitivity = $sensitivity !== null
+        ? max(0, min(100, $sensitivity))
+        : (function_exists('setting_sensitivity') ? setting_sensitivity() : 50);
     $divisor = 32.0 - ($sensitivity / 100.0) * 24.0;
     $divisor = max(6.0, min(36.0, $divisor));
     $score = $effective > 0 ? (int) round(100 * (1 - exp(-$effective / $divisor))) : 0;

@@ -22,18 +22,9 @@ active. All POST forms carry a CSRF token.
 
 ### Settings
 
-**Detection sensitivity** (0–100, default 50) changes the score curve. Higher
-values make the same evidence produce a higher score. It does not change which
-rules run.
-
-**Simplifier strictness** has two independent sliders:
-
-- **Remove adjectives & adverbs** (0–100, default 50)
-- **Simplify verbs** (0–100, default 50)
-
-These are passed to the DeepSeek simplifier prompt. Higher values ask for more
-aggressive removal/rewriting. They guide the model; they are not a hard filter.
-The public result card shows the active values.
+**Detection sensitivity** and **Simplifier strictness** are now set by each
+visitor on the public checker, not in the admin area. Their values in
+`data/settings.json` remain as the starting defaults shown on the public form.
 
 **Share to AI prompt** edits the prompt copied by the external AI service
 buttons, **Share** and the copy actions. It is up to 2,000 characters; the

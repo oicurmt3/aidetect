@@ -28,11 +28,12 @@ is copied to paste. Qwen uses the international `chat.qwen.ai`.
 **Share** opens the device share sheet where supported, otherwise it copies the
 combined prompt to the clipboard.
 
-An **admin area** at `/admin.php` controls detection sensitivity, simplifier
-strictness for adjective removal and verb simplification, the share-to-AI
-prompt, daily free limits for checks and AI actions, rule toggles and weights,
-custom words/phrases, regex rules and an AI rule builder. Analysed text is interactive: hover a highlight for details, click
-to replace that phrase, or ask DeepSeek to fix just that fragment.
+An **admin area** at `/admin.php` controls the share-to-AI prompt, daily free
+limits for checks and AI actions, rule toggles and weights, custom words/phrases,
+regex rules and an AI rule builder. Detection sensitivity and simplifier
+strictness are user controls on the public checker. Analysed text is interactive:
+hover a highlight for details, click to replace that phrase, or ask DeepSeek to
+fix just that fragment.
 
 It is deliberately honest about what it is: a reading aid, not a polygraph.
 
@@ -141,7 +142,6 @@ Set the password in one of these places:
 
 The admin area can:
 
-- change **detection sensitivity** (the score curve), default 50;
 - edit the **share-to-AI prompt** used by the external service buttons and
   **Share**, up to 2,000 characters;
 - set separate **daily limits** for ordinary checks and AI actions;

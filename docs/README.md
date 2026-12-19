@@ -13,7 +13,7 @@ you need the full picture.
 | --- | --- |
 | [Overview](overview.md) | What the app does, features, technology, routes and architecture |
 | [User guide](user-guide.md) | Checking text, reading results, editing highlights, simplify, humanise and uploads |
-| [Admin guide](admin-guide.md) | Sign-in, sensitivity, simplifier strictness, rule weights, custom rules, AI coach and backups |
+| [Admin guide](admin-guide.md) | Sign-in, daily limits, share prompt, rule weights, custom rules, AI coach and backups |
 | [Detection and scoring](detection-and-scoring.md) | Rulebook, modes, score calculation, bands, floors and limitations |
 | [Development guide](development-guide.md) | Local setup, file layout, request flow, conventions, tests and extending the app |
 | [Deployment guide](deployment-guide.md) | cPanel setup, configuration, upload, permissions, smoke tests and rollback |

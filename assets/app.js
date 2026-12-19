@@ -233,6 +233,7 @@
                 aiButton.disabled = true;
                 var applyButton = dialog.querySelector('[data-segment-apply]');
                 if (applyButton) { applyButton.disabled = true; }
+                var sensitivityInput = document.getElementById('sensitivity');
                 var body = new URLSearchParams({
                     text: mainText.value,
                     start: active.getAttribute('data-start') || '0',
@@ -240,7 +241,8 @@
                     rule: active.getAttribute('data-title') || '',
                     advice: active.getAttribute('data-advice') || '',
                     replacement: active.getAttribute('data-replacement') || '',
-                    mode: popover.getAttribute('data-mode') || 'article'
+                    mode: popover.getAttribute('data-mode') || 'article',
+                    sensitivity: sensitivityInput ? sensitivityInput.value : '50'
                 });
                 fetch('fix.php', {
                     method: 'POST',

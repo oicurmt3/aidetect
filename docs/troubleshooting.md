@@ -85,8 +85,7 @@ also works.
 
 This is a model behaviour, not a regex bug.
 
-- Check admin **Settings → Simplifier strictness**. Raise **Remove adjectives &
-  adverbs** and save.
+- Raise **Remove adjectives & adverbs** in the public checker above the text box.
 - The simplifier may retry once with leftover descriptive words when adjective
   strictness is ≥ 40.
 - It deliberately keeps adjectives that are factually required, part of a
@@ -217,8 +216,8 @@ Message: “Could not write data/settings.json.”
 
 - The score is a weighted signal, not a probability.
 - Short text: under 60 words is low confidence; under 220 is moderate.
-- Admin sensitivity changes the curve for everyone; check
-  **Settings → Detection sensitivity**.
+- The **Detection sensitivity** slider above the text box changes the curve for
+  that check; higher is stricter.
 - Rule overrides/custom/AI improvements can change results; check
   **Rules & weights** and the rulebook.
 - Different modes run different rules; confirm the mode shown in the result.
@@ -229,7 +228,7 @@ Message: “Could not write data/settings.json.”
 - Import expects an `aidetect-settings` file, format version 1.
 - A newer `version` is rejected.
 - Preview first; nothing changes until you confirm.
-- Merge keeps current sensitivity/simplifier strictness and replaces matching
+- Merge keeps current sensitivity/simplifier defaults and replaces matching
   entries; replace uses imported values.
 - Keep a backup before importing.
 - The rulebook snapshot is audit data and is not applied.

@@ -73,7 +73,7 @@ $categories = [
     ],
     'provenance' => [
         'label' => 'Provenance & watermark',
-        'blurb' => 'Hidden characters, Unicode tags, C2PA wrappers and VSRMark sequences.',
+        'blurb' => 'Hidden characters, Unicode tags, reserved/noncharacter code points, C2PA wrappers and VSRMark sequences.',
         'colour' => 'red',
     ],
     'human' => [

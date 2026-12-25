@@ -207,7 +207,7 @@ and an **Another suggestion** button when more than one option is available.
 
 ## What it checks
 
-- **74 automatic rules** across content, language, style, meta/comments,
+- **77 automatic rules** across content, language, style, meta/comments,
   markup and citations, edit summaries, historical tells and human-writing
   signals — including all **100 phrases** from the frequency study of
   3.3 million texts, the **15 individual high-frequency words**, the

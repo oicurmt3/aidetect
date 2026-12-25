@@ -12,9 +12,9 @@ Go to <https://sandgroper.net/aidetect/> (or your local URL, normally
 
 | Mode | Use it for | Automatic rules |
 | --- | --- | --- |
-| **Article or draft** | Prose, drafts, user pages, documentation | 68 |
-| **Comment or reply** | Discussion/talk-page comments, replies | 65 |
-| **Edit summary** | Short descriptions of an edit | 38 |
+| **Article or draft** | Prose, drafts, user pages, documentation | 71 |
+| **Comment or reply** | Discussion/talk-page comments, replies | 68 |
+| **Edit summary** | Short descriptions of an edit | 41 |
 
 The mode changes which rules run. A comment check adds conversational and
 customer-service-tone checks; a summary check adds canned edit-summary

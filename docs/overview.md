@@ -44,7 +44,7 @@ reviewed by a person.
   is copied to paste. Qwen uses the international `chat.qwen.ai`.
   **Share** opens the device share sheet where supported, otherwise it copies
   the combined prompt to the clipboard.
-- 74 automatic rules across content, language, phrases, words, fillers,
+- 77 automatic rules across content, language, phrases, words, fillers,
   lexicon, slop patterns, style, meta/comment language, markup and citations,
   edit-summary formulas, historical tells and human-writing signals.
 - 14 manual context checks on the rulebook page.

@@ -206,6 +206,8 @@ render_head('About', 'about');
             VSRMark, and C2PA text/HTML wrappers) follow the documented behaviour of
             <a href="https://github.com/wiltodelta/remove-ai-watermarks" rel="noopener">remove-ai-watermarks</a>
             (Apache 2.0).
+            The Layer A Unicode catalogue follows
+            <a href="https://github.com/guillaumemeyer/watermarks-remover" rel="noopener">watermarks-remover</a>.
             Summaries and examples are paraphrased. This tool is not affiliated
             with Wikipedia or the Wikimedia Foundation.
         </p>

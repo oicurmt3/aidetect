@@ -7,14 +7,14 @@ The authoritative list is always `/rules.php` and `inc/rules/`.
 
 | Item | Count |
 | --- | --- |
-| Automatic rules | **74** |
+| Automatic rules | **77** |
 | Manual/context checks | **14** |
 | Rulebook version | **2.0.0** |
-| Article-mode automatic rules | **68** |
-| Talk-comment-mode automatic rules | **65** |
-| Edit-summary-mode automatic rules | **38** |
+| Article-mode automatic rules | **71** |
+| Talk-comment-mode automatic rules | **68** |
+| Edit-summary-mode automatic rules | **41** |
 
-The 74 automatic rules are made up of:
+The 77 automatic rules are made up of:
 
 - all **100 phrases** from the supplied frequency study, split into weighted
   tiers (including the top-20 high-multiplier phrases);

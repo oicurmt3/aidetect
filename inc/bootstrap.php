@@ -132,7 +132,8 @@ function render_foot(): void
             a curated AI lexicon, and Simon Hoiberg’s AI Slop list (MIT).
             Text-provenance signals follow
             <a href="https://github.com/wiltodelta/remove-ai-watermarks" rel="noopener">remove-ai-watermarks</a>
-            (Apache 2.0).
+            (Apache 2.0), with the Layer A Unicode catalogue from
+            <a href="https://github.com/guillaumemeyer/watermarks-remover" rel="noopener">watermarks-remover</a>.
             Related:
             <a href="https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection" rel="noopener">AI slop detection</a>.
             This tool is not affiliated with Wikipedia. Nothing you paste is stored.

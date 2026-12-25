@@ -641,7 +641,7 @@ render_head('Detector', 'detector');
             <legend>What kind of text is this?</legend>
             <p id="mode-help" class="mode-intro">
                 Different text types use different rules. Pick the closest match.
-                This changes which rules run, not how the score is calculated.
+                Word patterns apply only in article mode.
             </p>
             <div class="segmented">
                 <?php foreach ($modes as $key => $label): ?>

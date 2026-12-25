@@ -38,6 +38,12 @@ render_head('About', 'about');
             groups the results by category and gives a weighted score.
         </p>
         <p>
+            It also flags hidden provenance signals in pasted text — zero-width
+            steganography, Unicode Tag characters, VSRMark, and C2PA text/HTML
+            wrappers — and can strip the invisible characters with
+            <strong>Remove hidden marks</strong>.
+        </p>
+        <p>
             It also looks for signs of <em>human</em> writing — contractions,
             plain verbs, varied sentence lengths — and lets those pull the score
             down. And it lists the signs that need a human: dead links,

@@ -556,6 +556,8 @@ textarea:focus {
 .tuning-row output { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tuning-panel input[type="range"] { width: 100%; margin: .35rem 0 .2rem; accent-color: var(--accent); cursor: pointer; }
 .tuning-help { margin: .3rem 0 0; font-size: .76rem; color: var(--faint); }
+.tuning-actions { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-top: .8rem; }
+.tuning-actions .tuning-help { margin: 0; flex: 1 1 240px; }
 
 .humanise-panel {
     margin-top: 1rem;

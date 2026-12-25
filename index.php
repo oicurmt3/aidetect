@@ -692,59 +692,6 @@ render_head('Detector', 'detector');
             <p class="mode-hint" data-mode-hint aria-live="polite"><?= e($modeHints[$mode]) ?></p>
         </fieldset>
 
-        <div class="tuning-panel">
-            <div class="tuning-head">
-                <label for="sensitivity">Detection sensitivity</label>
-                <output id="sensitivity-out" data-strength-out><?= (int) $sensitivityValue ?>/100</output>
-            </div>
-            <input
-                type="range"
-                id="sensitivity"
-                name="sensitivity"
-                min="0"
-                max="100"
-                step="5"
-                value="<?= (int) $sensitivityValue ?>"
-                data-strength
-                data-strength-plain
-                aria-describedby="sensitivity-help"
-            >
-            <p id="sensitivity-help" class="tuning-help">Higher values make the same evidence produce a higher score. 50 is the default curve.</p>
-
-            <div class="tuning-head">
-                <span>Simplifier strictness</span>
-                <span class="tuning-sub">Only affects “Remove adjectives &amp; simplify verbs”.</span>
-            </div>
-            <div class="tuning-row">
-                <label for="simplify-adjectives">Remove adjectives &amp; adverbs</label>
-                <output id="simplify-adjectives-out" data-strength-out><?= (int) $simplifyAdjectiveStrength ?>/100</output>
-            </div>
-            <input
-                type="range"
-                id="simplify-adjectives"
-                name="simplify_adjectives"
-                min="0"
-                max="100"
-                step="5"
-                value="<?= (int) $simplifyAdjectiveStrength ?>"
-                data-strength
-            >
-            <div class="tuning-row">
-                <label for="simplify-verbs">Simplify verbs</label>
-                <output id="simplify-verbs-out" data-strength-out><?= (int) $simplifyVerbStrength ?>/100</output>
-            </div>
-            <input
-                type="range"
-                id="simplify-verbs"
-                name="simplify_verbs"
-                min="0"
-                max="100"
-                step="5"
-                value="<?= (int) $simplifyVerbStrength ?>"
-                data-strength
-            >
-        </div>
-
         <div class="field-head">
             <label for="text"><?= $rewriteApplied !== '' || count($history) > 1 ? 'Current text (edit or check again)' : 'Text to check' ?></label>
             <div class="field-tools">
@@ -810,16 +757,28 @@ render_head('Detector', 'detector');
             <?php endif; ?>
         </div>
 
+        <div class="tuning-panel sensitivity-panel">
+            <div class="tuning-head">
+                <label for="sensitivity">Detection sensitivity</label>
+                <output id="sensitivity-out" data-strength-out><?= (int) $sensitivityValue ?>/100</output>
+            </div>
+            <input
+                type="range"
+                id="sensitivity"
+                name="sensitivity"
+                min="0"
+                max="100"
+                step="5"
+                value="<?= (int) $sensitivityValue ?>"
+                data-strength
+                data-strength-plain
+                aria-describedby="sensitivity-help"
+            >
+            <p id="sensitivity-help" class="tuning-help">Higher values make the same evidence produce a higher score. 50 is the default curve.</p>
+        </div>
+
         <div class="form-actions">
             <button class="btn primary" type="submit">Check the text</button>
-            <button
-                class="btn ghost"
-                type="submit"
-                name="action"
-                value="simplify"
-                formaction="./#simplify"
-                <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
-            >Remove adjectives &amp; simplify verbs</button>
             <a class="btn ghost" href="./" title="Clear the text and start a new check">Clear / new check</a>
             <div class="samples">
                 <span class="samples-label">Try an example:</span>
@@ -858,6 +817,51 @@ render_head('Detector', 'detector');
                     <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
                 >Humanise</button>
                 <p id="humanise-help" class="humanise-help">Higher values rewrite more: vocabulary, rhythm, transitions and structure. Facts and citations are meant to survive; always check them.</p>
+            </div>
+        </div>
+        <div class="tuning-panel simplifier-panel">
+            <div class="tuning-head">
+                <span>Simplifier strictness</span>
+                <span class="tuning-sub">Only affects “Remove adjectives &amp; simplify verbs”.</span>
+            </div>
+            <div class="tuning-row">
+                <label for="simplify-adjectives">Remove adjectives &amp; adverbs</label>
+                <output id="simplify-adjectives-out" data-strength-out><?= (int) $simplifyAdjectiveStrength ?>/100</output>
+            </div>
+            <input
+                type="range"
+                id="simplify-adjectives"
+                name="simplify_adjectives"
+                min="0"
+                max="100"
+                step="5"
+                value="<?= (int) $simplifyAdjectiveStrength ?>"
+                data-strength
+            >
+            <div class="tuning-row">
+                <label for="simplify-verbs">Simplify verbs</label>
+                <output id="simplify-verbs-out" data-strength-out><?= (int) $simplifyVerbStrength ?>/100</output>
+            </div>
+            <input
+                type="range"
+                id="simplify-verbs"
+                name="simplify_verbs"
+                min="0"
+                max="100"
+                step="5"
+                value="<?= (int) $simplifyVerbStrength ?>"
+                data-strength
+            >
+            <div class="tuning-actions">
+                <button
+                    class="btn primary"
+                    type="submit"
+                    name="action"
+                    value="simplify"
+                    formaction="./#simplify"
+                    <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
+                >Remove adjectives &amp; simplify verbs</button>
+                <p class="tuning-help">These sliders guide the DeepSeek simplifier; they do not change the detection score.</p>
             </div>
         </div>
         <div class="audience-panel" id="audience-panel">

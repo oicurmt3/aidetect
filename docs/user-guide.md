@@ -177,14 +177,21 @@ The AI can still produce awkward wording. Edit it before applying if needed.
 
 ## 7. Simplify
 
-Click **Remove adjectives & simplify verbs**.
+There are two independent buttons in the **Simplifier** panel:
 
-- This is a DeepSeek rewrite, not a local word filter.
-- It removes decorative adjectives/adverbs and replaces inflated verbs.
-- Two admin sliders control how aggressive the adjective removal and verb
-  simplification are. They are global settings; you do not set them per check.
-- If descriptive words survive the first pass and adjective strictness is at
-  least 40, the server retries once with those words listed.
+- **Remove adjectives & adverbs**
+- **Simplify verbs**
+
+Click one to apply just that pass.
+
+- Each is a DeepSeek rewrite, not a local word filter.
+- Adjective removal deletes or rewrites decorative adjectives/adverbs; verb
+  simplification replaces inflated verbs with plain ones.
+- Two front-end sliders control how aggressive each pass is. They are per-check
+  settings, not global settings.
+- For the adjective pass, if descriptive words survive the first attempt and
+  adjective strictness is at least 40, the server retries once with those words
+  listed.
 - Unlike **Humanise**, the simplifier is not score-gated: a changed rewrite is
   applied because its purpose is a plainer style, not a lower score.
 - The card reports the score and counts of adjectives/adverbs removed and verbs

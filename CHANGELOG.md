@@ -18,6 +18,8 @@ separately; the current rulebook is **2.0.0**.
   wording, and shows an approximate readability grade with an off-target warning.
 - Detection sensitivity and simplifier strictness moved from the admin area to
   the public checker as per-request controls.
+- The simplifier now has independent **Remove adjectives & adverbs** and
+  **Simplify verbs** buttons that each apply one pass.
 
 ### Fixed
 

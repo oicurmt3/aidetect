@@ -364,7 +364,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
     }
 
     $trimmed = trim($text);
-    $isSimplify = $action === 'simplify';
+    $isSimplifyAdjectives = $action === 'simplify_adjectives';
+    $isSimplifyVerbs = $action === 'simplify_verbs';
+    $isSimplify = $action === 'simplify' || $isSimplifyAdjectives || $isSimplifyVerbs;
+    $simplifyTask = $isSimplifyAdjectives ? 'adjectives' : ($isSimplifyVerbs ? 'verbs' : 'both');
     $isHumanise = $action === 'humanise';
     $isAudience = $action === 'audience';
     $isAnalyse = !$isSimplify && !$isHumanise && !$isAudience && !$isRestore;
@@ -444,7 +447,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                     usage_limit_apply_http($aiQuota);
                     $simplifyError = usage_limit_message('ai');
                 } else {
-                $rewrite = deepseek_simplify($text, [], $simplifyAdjectiveStrength, $simplifyVerbStrength);
+                $rewrite = deepseek_simplify($text, [], $simplifyAdjectiveStrength, $simplifyVerbStrength, $simplifyTask);
                 if ($rewrite['ok']) {
                     if (trim($rewrite['text']) === trim($text)) {
                         $simplifyError = 'The simplifier returned no change. Try again, or use AI fix on the individual highlights.';
@@ -454,8 +457,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                             likely_descriptive_words($text),
                             likely_descriptive_words($simplified['text'])
                         ));
-                        if ($remainingDescriptive !== [] && $simplifyAdjectiveStrength >= 40) {
-                            $retry = deepseek_simplify($text, $remainingDescriptive, $simplifyAdjectiveStrength, $simplifyVerbStrength);
+                        if ($simplifyTask !== 'verbs' && $remainingDescriptive !== [] && $simplifyAdjectiveStrength >= 40) {
+                            $retry = deepseek_simplify($text, $remainingDescriptive, $simplifyAdjectiveStrength, $simplifyVerbStrength, $simplifyTask);
                             if ($retry['ok'] && trim($retry['text']) !== trim($text) && trim($retry['text']) !== trim($simplified['text'])) {
                                 $retryRemaining = array_values(array_intersect(
                                     likely_descriptive_words($text),
@@ -857,11 +860,19 @@ render_head('Detector', 'detector');
                     class="btn primary"
                     type="submit"
                     name="action"
-                    value="simplify"
+                    value="simplify_adjectives"
                     formaction="./#simplify"
                     <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
-                >Remove adjectives &amp; simplify verbs</button>
-                <p class="tuning-help">These sliders guide the DeepSeek simplifier; they do not change the detection score.</p>
+                >Remove adjectives &amp; adverbs</button>
+                <button
+                    class="btn ghost"
+                    type="submit"
+                    name="action"
+                    value="simplify_verbs"
+                    formaction="./#simplify"
+                    <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
+                >Simplify verbs</button>
+                <p class="tuning-help">Each button applies one independent pass. These sliders guide the DeepSeek simplifier; they do not change the detection score.</p>
             </div>
         </div>
         <div class="audience-panel" id="audience-panel">

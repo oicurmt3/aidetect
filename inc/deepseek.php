@@ -201,7 +201,7 @@ function simplify_verb_guidance(int $strength): string
  *
  * @return array{ok:bool,text:string,error:string,usage:array}
  */
-function deepseek_simplify(string $text, array $remainingDescriptive = [], int $adjectiveStrength = 50, int $verbStrength = 50): array
+function deepseek_simplify(string $text, array $remainingDescriptive = [], int $adjectiveStrength = 50, int $verbStrength = 50, string $task = 'both'): array
 {
     $config = deepseek_config();
     $limit = max(500, (int) ($config['max_chars'] ?? 6000));
@@ -222,6 +222,12 @@ function deepseek_simplify(string $text, array $remainingDescriptive = [], int $
     $verbStrength = max(0, min(100, $verbStrength));
     $adjectiveRule = simplify_adjective_guidance($adjectiveStrength);
     $verbRule = simplify_verb_guidance($verbStrength);
+    $task = in_array($task, ['adjectives', 'verbs', 'both'], true) ? $task : 'both';
+    $taskInstruction = $task === 'adjectives'
+        ? 'This request is adjectives and adverbs ONLY. Do not change verbs, nouns, punctuation, sentence structure, or any other wording.'
+        : ($task === 'verbs'
+            ? 'This request is verbs and verb phrases ONLY. Do not change adjectives, adverbs, nouns, punctuation, or any other wording.'
+            : 'Apply both the adjective and the verb settings above.');
 
     $feedback = '';
     if ($remainingDescriptive !== []) {
@@ -259,6 +265,7 @@ Rules:
 {$verbExamples}
 - Use the plainest verb that keeps the meaning.
 - If a sentence becomes awkward, rewrite it plainly, but do not add meaning.
+- Task scope: {$taskInstruction}
 - Return only the rewritten text. No preamble, no explanation, no code fences.
 {$feedback}
 PROMPT;

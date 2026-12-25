@@ -6,6 +6,7 @@ require __DIR__ . '/inc/detector.php';
 require __DIR__ . '/inc/render.php';
 require __DIR__ . '/inc/samples.php';
 require __DIR__ . '/inc/deepseek.php';
+require __DIR__ . '/inc/humanise.php';
 require __DIR__ . '/inc/upload.php';
 require __DIR__ . '/inc/limits.php';
 require __DIR__ . '/inc/provenance.php';
@@ -93,6 +94,8 @@ $simplifyChanges = null;
 $simplifyError = '';
 $humanised = null;
 $humaniseError = '';
+$humaniseReport = [];
+$audienceProblems = [];
 $humanisedResult = null;
 $rewriteApplied = '';
 $simplifyAvailable = deepseek_available();
@@ -453,7 +456,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                     usage_limit_apply_http($aiQuota);
                     $simplifyError = usage_limit_message('ai', $aiQuota);
                 } else {
-                $rewrite = deepseek_simplify($text, [], $simplifyAdjectiveStrength, $simplifyVerbStrength, $simplifyTask);
+                $rewrite = humanise_locked($text, static fn (string $t): array => deepseek_simplify($t, [], $simplifyAdjectiveStrength, $simplifyVerbStrength, $simplifyTask));
                 if ($rewrite['ok']) {
                     if (trim($rewrite['text']) === trim($text)) {
                         $simplifyError = 'The simplifier returned no change. Try again, or use AI fix on the individual highlights.';
@@ -464,7 +467,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                             likely_descriptive_words($simplified['text'])
                         ));
                         if ($simplifyTask !== 'verbs' && $remainingDescriptive !== [] && $simplifyAdjectiveStrength >= 40) {
-                            $retry = deepseek_simplify($text, $remainingDescriptive, $simplifyAdjectiveStrength, $simplifyVerbStrength, $simplifyTask);
+                            $retry = humanise_locked($text, static fn (string $t): array => deepseek_simplify($t, $remainingDescriptive, $simplifyAdjectiveStrength, $simplifyVerbStrength, $simplifyTask));
                             if ($retry['ok'] && trim($retry['text']) !== trim($text) && trim($retry['text']) !== trim($simplified['text'])) {
                                 $retryRemaining = array_values(array_intersect(
                                     likely_descriptive_words($text),
@@ -499,47 +502,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                     usage_limit_apply_http($aiQuota);
                     $humaniseError = usage_limit_message('ai', $aiQuota);
                 } else {
-                $rewrite = deepseek_humanise($text, $strength, $result['findings']);
+                // Several calls, so allow more than the usual time.
+                @set_time_limit(240);
+                $rewrite = humanise_text($text, $strength, $mode, $sensitivityValue);
                 if ($rewrite['ok']) {
-                    $candidateText = trim($rewrite['text']);
-                    if ($candidateText === '' || $candidateText === trim($text)) {
-                        $humaniseError = 'The humaniser returned no change. Try a higher strength.';
-                    } else {
-                        $candidateResult = analyse_text($candidateText, $mode, $sensitivityValue);
-                        $bestText = $candidateText;
-                        $bestResult = $candidateResult;
-                        $bestRewrite = $rewrite;
-
-                        // If the first rewrite is no better, give the model the
-                        // remaining findings and try once more. A worse rewrite
-                        // is never shown as the humanised version.
-                        if (!result_is_better($candidateResult, $result)) {
-                            $retry = deepseek_humanise($text, $strength, $candidateResult['findings']);
-                            if ($retry['ok']) {
-                                $retryText = trim($retry['text']);
-                                if ($retryText !== '' && $retryText !== trim($text) && $retryText !== $candidateText) {
-                                    $retryResult = analyse_text($retryText, $mode, $sensitivityValue);
-                                    if (result_is_better($retryResult, $result)
-                                        && result_is_better($retryResult, $bestResult)) {
-                                        $bestText = $retryText;
-                                        $bestResult = $retryResult;
-                                        $bestRewrite = $retry;
-                                    }
-                                }
-                            }
-                        }
-
-                        if (result_is_better($bestResult, $result)) {
-                            $bestRewrite['text'] = $bestText;
-                            $humanised = $bestRewrite;
-                            $humanisedResult = $bestResult;
-                            $text = $bestText;
-                            $result = $bestResult;
-                            $rewriteApplied = 'humanise';
-                        } else {
-                            $humaniseError = 'The rewrite scored the same or worse than your text, so the original was kept. Try a higher humaniser strength, or use AI fix on the individual highlights.';
-                        }
-                    }
+                    $humanised = $rewrite;
+                    $humaniseReport = $rewrite['report'];
+                    $humanisedResult = $rewrite['result'];
+                    $text = $rewrite['text'];
+                    $result = $humanisedResult;
+                    $rewriteApplied = 'humanise';
                 } else {
                     $humaniseError = $rewrite['error'];
                 }
@@ -556,44 +528,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                     usage_limit_apply_http($aiQuota);
                     $audienceError = usage_limit_message('ai', $aiQuota);
                 } else {
-                $rewrite = deepseek_audience($text, $audience);
+                $rewrite = humanise_locked($text, static fn (string $t): array => deepseek_audience($t, $audience));
                 if ($rewrite['ok']) {
                     $candidateText = trim($rewrite['text']);
                     if ($candidateText === '' || $candidateText === trim($text)) {
                         $audienceError = 'The reader-level rewrite returned no change. Try another level.';
                     } else {
+                        // Missing numbers and names, or a big cut in length, count
+                        // against a draft before its distance from the reader level.
+                        $audienceFacts = static fn (string $draft): array => humanise_fact_problems($trimmed, $draft, []);
+                        $audienceRank = static fn (string $draft): float => 5.0 * count($audienceFacts($draft)) + audience_distance($draft, $audience);
                         $bestText = $candidateText;
-                        $bestProfile = audience_readability_profile($bestText);
-                        $bestStyleHits = audience_style_hits($bestText);
-
-                        // Retry up to twice, keeping only a version that is
-                        // actually simpler (lower grade/shorter sentences) or
-                        // cleaner (fewer remaining empty phrases).
                         for ($audienceAttempt = 0; $audienceAttempt < 2; $audienceAttempt++) {
-                            $feedback = trim(audience_readability_feedback($bestText, $audience) . "\n" . audience_style_feedback($bestText));
+                            $feedback = trim(audience_readability_feedback($bestText, $audience) . ' ' . audience_style_feedback($bestText) . ' ' . implode(' ', $audienceFacts($bestText)));
                             if ($feedback === '') {
                                 break;
                             }
-                            $retry = deepseek_audience($text, $audience, $feedback);
-                            if (!$retry['ok']) {
-                                break;
-                            }
+                            $retry = humanise_locked($text, static fn (string $t): array => deepseek_audience($t, $audience, $feedback, $bestText));
                             $retryText = trim($retry['text']);
-                            if ($retryText === '' || $retryText === trim($text) || $retryText === $bestText) {
+                            if (!$retry['ok'] || $retryText === '' || $audienceRank($retryText) >= $audienceRank($bestText)) {
                                 break;
                             }
-                            $retryProfile = audience_readability_profile($retryText);
-                            $retryStyleHits = audience_style_hits($retryText);
-                            $betterReadability = $retryProfile['grade'] < $bestProfile['grade']
-                                || ($retryProfile['grade'] === $bestProfile['grade'] && $retryProfile['sentence_words'] < $bestProfile['sentence_words']);
-                            if ($retryStyleHits < $bestStyleHits || ($retryStyleHits === $bestStyleHits && $betterReadability)) {
-                                $bestText = $retryText;
-                                $bestProfile = $retryProfile;
-                                $bestStyleHits = $retryStyleHits;
-                            } else {
-                                break;
-                            }
+                            $bestText = $retryText;
                         }
+                        $audienceProblems = $audienceFacts($bestText);
 
                         $candidateText = $bestText;
                         $audienceResult = analyse_text($candidateText, $mode, $sensitivityValue);
@@ -815,8 +773,9 @@ render_head('Detector', 'detector');
                 aria-describedby="humanise-help"
             >
             <div class="humanise-scale" aria-hidden="true">
-                <span>0 · subtle</span>
-                <span>100 · aggressive</span>
+                <span>Light</span>
+                <span>Medium</span>
+                <span>Full</span>
             </div>
             <div class="humanise-actions">
                 <button
@@ -827,7 +786,7 @@ render_head('Detector', 'detector');
                     formaction="./#humanise"
                     <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
                 >Humanise</button>
-                <p id="humanise-help" class="humanise-help">Higher values rewrite more: vocabulary, rhythm, transitions and structure. Facts and citations are meant to survive; always check them.</p>
+                <p id="humanise-help" class="humanise-help">Light edits only the flagged sentences. Medium also rewrites around them. Full rewrites the whole text. Up to <?= number_format(humanise_options()['max_chars']) ?> characters; it writes and checks several drafts, so allow about a minute.</p>
             </div>
         </div>
         <div class="tuning-panel simplifier-panel">
@@ -846,6 +805,7 @@ render_head('Detector', 'detector');
                     step="5"
                     value="<?= (int) $simplifyAdjectiveStrength ?>"
                     data-strength
+                    data-strength-plain
                 >
                 <output id="simplify-adjectives-out" data-strength-out><?= (int) $simplifyAdjectiveStrength ?>/100</output>
                 <button
@@ -868,6 +828,7 @@ render_head('Detector', 'detector');
                     step="5"
                     value="<?= (int) $simplifyVerbStrength ?>"
                     data-strength
+                    data-strength-plain
                 >
                 <output id="simplify-verbs-out" data-strength-out><?= (int) $simplifyVerbStrength ?>/100</output>
                 <button
@@ -954,6 +915,17 @@ render_head('Detector', 'detector');
             </p>
             <a class="btn ghost small" href="#history">Version history</a>
         </div>
+        <?php $toCheck = $rewriteApplied === 'humanise' ? (array) ($humaniseReport['problems'] ?? []) : $audienceProblems; ?>
+        <?php if ($toCheck !== []): ?>
+            <div class="alert" role="status">
+                <strong>Compare these points with your original:</strong>
+                <ul>
+                    <?php foreach ($toCheck as $problem): ?>
+                        <li><?= e($problem) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
     <?php endif; ?>
 
     <div class="score-panel band-<?= e($result['band']['key']) ?>">
@@ -1027,6 +999,19 @@ render_head('Detector', 'detector');
                                             <p class="version-stats">
                                                 <?= number_format($previousWords) ?> words → <strong><?= number_format((int) $historyEntry['words']) ?></strong> words
                                                 · AI signal <strong><?= $previousScore ?></strong> → <strong><?= (int) $historyEntry['score'] ?></strong>
+                                            </p>
+                                        <?php endif; ?>
+                                        <?php if ($humaniseReport !== []): ?>
+                                            <p class="rewrite-note">
+                                                Names and numbers were checked against your original.
+                                                <?php if ((int) $humaniseReport['locked'] > 0): ?>
+                                                    <?= (int) $humaniseReport['locked'] ?> quotation<?= (int) $humaniseReport['locked'] === 1 ? ', link or citation was' : 's, links or citations were' ?> kept word for word.
+                                                <?php endif; ?>
+                                                <?php if (empty($humaniseReport['checked'])): ?>
+                                                    The meaning check did not finish, so compare the two versions.
+                                                <?php elseif ($humaniseReport['problems'] === []): ?>
+                                                    A separate check found no change in meaning.
+                                                <?php endif; ?>
                                             </p>
                                         <?php endif; ?>
                                         <?php if ($remainingFindings !== []): ?>

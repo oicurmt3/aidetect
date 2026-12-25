@@ -10,6 +10,7 @@ require __DIR__ . '/../inc/bootstrap.php';
 require __DIR__ . '/../inc/detector.php';
 require __DIR__ . '/../inc/samples.php';
 require __DIR__ . '/../inc/deepseek.php';
+require __DIR__ . '/../inc/humanise.php';
 
 $failures = 0;
 
@@ -166,9 +167,30 @@ check('generic details fire', in_array('ai_specificity', $lexIds, true));
 check('lexicon cluster scores high', $lexResult['score'] >= 55, 'score ' . $lexResult['score']);
 
 echo "\nHumaniser strength labels\n";
-check('minimal label', humanise_label(0) === 'minimal' && humanise_label(20) === 'minimal');
-check('balanced label', humanise_label(41) === 'balanced' && humanise_label(60) === 'balanced');
-check('maximum label', humanise_label(81) === 'maximum' && humanise_label(100) === 'maximum');
+check('light, medium and full', array_map('humanise_label', [0, 33, 34, 66, 67, 100]) === ['light', 'light', 'medium', 'medium', 'full', 'full']);
+
+echo "\nHumaniser safety checks\n";
+$source = "## Results\n\nMaria Lopez said, “We never expected this result.” The trial had 3,000 people (Smith, 2019) and cost $4.5 million. See https://example.org/a for more.";
+[$masked, $locks] = humanise_lock($source);
+check('quotations, citations and links are locked', count($locks) === 3 && !str_contains($masked, 'example.org') && !str_contains($masked, 'never expected'), $masked);
+check('unlocking restores the text', humanise_unlock($masked, $locks) === $source);
+check('an unchanged text has no fact problems', humanise_fact_problems($masked, $masked, $locks) === []);
+check('a lost token is caught', humanise_fact_problems($masked, str_replace('⟦1⟧', '', $masked), $locks) !== []);
+check('a changed number is caught', humanise_fact_problems($masked, str_replace('3,000', '300', $masked), $locks) !== []);
+check('3,000 and 3000 count as the same', humanise_fact_problems($masked, str_replace('3,000', '3000', $masked), $locks) === []);
+check('a lost name is caught', humanise_fact_problems($masked, str_replace('Lopez', 'she', $masked), $locks) !== []);
+$parts = humanise_sentences($masked);
+check('sentence positions match the text', array_filter($parts, static fn (array $p): bool => substr($masked, $p['start'], $p['end'] - $p['start']) !== $p['text']) === []);
+check('a rewrite that drops a quotation is refused', humanise_locked($source, static fn (string $t): array => ['ok' => true, 'text' => str_replace('⟦1⟧', '', $t), 'error' => '', 'usage' => []])['ok'] === false);
+check('a rewrite that keeps them is restored', humanise_locked($source, static fn (string $t): array => ['ok' => true, 'text' => $t, 'error' => '', 'usage' => []])['text'] === $source);
+check('retired model names map to the current one', deepseek_model('deepseek-chat') === 'deepseek-flash');
+
+echo "\nEditing prompts\n";
+check('the adjective prompt has no verb rules', !str_contains(simplify_prompt('adjectives', 50, 50), 'Verbs:'));
+check('the verb prompt has no adjective rules', !str_contains(simplify_prompt('verbs', 50, 50), 'Adjectives and adverbs:'));
+$easy = str_repeat('The cat sat on the mat. ', 8);
+check('a draft that is too simple is sent back', str_contains(audience_readability_feedback($easy, '20'), 'too simple'));
+check('the closer draft wins, not the simplest', audience_distance($easy, '5') < audience_distance($easy, '20'));
 
 echo "\nShort text and sections\n";
 $short = analyse_text('We went to the shop. It was shut, so we walked home again.', 'article');

@@ -149,8 +149,12 @@ render_head('About', 'about');
         <p>
             <strong>Simplify</strong> removes decorative adjectives and adverbs
             and replaces inflated verbs with plain ones. <strong>Humanise</strong>
-            adds a 0–100 strength slider: low values fix the obvious patterns,
-            high values restructure sentences, vocabulary and rhythm.
+            has three levels. Light edits only the flagged sentences, medium also
+            rewrites around them, and full rewrites the whole text. It locks
+            quotations, links and citations, writes several drafts, rejects any
+            that lose a name or number, checks the meaning in a separate call,
+            and keeps your text if no draft is better. A lower score here does
+            not mean another detector will agree.
             <strong>Reader level</strong> adds an age/level slider (5, 10, 15,
             20, Pro, Uni) and rewrites for that reader. The prompts preserve
             names, numbers, quotations, citations and markup, and none is

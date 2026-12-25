@@ -491,10 +491,7 @@
             var value = Number(range.value) || 0;
             var text = value + '/100';
             if (!range.hasAttribute('data-strength-plain')) {
-                var label = value <= 20 ? 'minimal'
-                    : value <= 40 ? 'light'
-                    : value <= 60 ? 'balanced'
-                    : value <= 80 ? 'strong' : 'maximum';
+                var label = value <= 33 ? 'light' : value <= 66 ? 'medium' : 'full';
                 text += ' · ' + label;
             }
             output.textContent = text;
@@ -521,14 +518,22 @@
 
     // Show a busy state on the rewrite submit buttons while DeepSeek works.
     document.querySelectorAll('form').forEach(function (form) {
-        var hidden = form.querySelector('input[name="action"][value="simplify"], input[name="action"][value="humanise"]');
+        var labels = {
+            humanise: 'Humanising… about a minute',
+            simplify: 'Simplifying…',
+            simplify_adjectives: 'Simplifying…',
+            simplify_verbs: 'Simplifying…',
+            audience: 'Rewriting…'
+        };
         form.addEventListener('submit', function (event) {
             var button = event.submitter || form.querySelector('button[type="submit"]');
-            var action = (button && button.value) || (hidden && hidden.value) || '';
-            if (action !== 'simplify' && action !== 'humanise') {
+            var action = (button && button.value) || '';
+            // A second click would spend another AI action.
+            if (form.getAttribute('data-busy') === '1') {
+                event.preventDefault();
                 return;
             }
-            if (!button || button.disabled || form.getAttribute('data-busy') === '1') {
+            if (!button || button.disabled || !Object.prototype.hasOwnProperty.call(labels, action)) {
                 return;
             }
             // Do not set button.disabled here: a disabled submit button is
@@ -537,7 +542,19 @@
             form.setAttribute('data-busy', '1');
             button.setAttribute('aria-disabled', 'true');
             button.classList.add('is-busy');
-            button.textContent = action === 'humanise' ? 'Humanising…' : 'Simplifying…';
+            button.setAttribute('data-label', button.textContent);
+            button.textContent = labels[action];
+        });
+        // The Back button can bring this page back still marked as busy.
+        window.addEventListener('pageshow', function (event) {
+            if (!event.persisted) { return; }
+            form.removeAttribute('data-busy');
+            form.querySelectorAll('[data-label]').forEach(function (button) {
+                button.textContent = button.getAttribute('data-label');
+                button.removeAttribute('data-label');
+                button.removeAttribute('aria-disabled');
+                button.classList.remove('is-busy');
+            });
         });
     });
 

@@ -1,0 +1,111 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/inc/bootstrap.php';
+require __DIR__ . '/inc/detector.php';
+require __DIR__ . '/inc/render.php';
+
+// Hidden documentation page: not linked in navigation and excluded from robots.
+header('X-Robots-Tag: noindex, nofollow');
+
+$book = rulebook();
+$sensitivity = isset($_GET['sensitivity']) ? max(0, min(100, (int) $_GET['sensitivity'])) : setting_sensitivity();
+$autoRules = count(array_filter($book['rules'], static fn (array $r): bool => empty($r['manual'])));
+$manualRules = count($book['manual'] ?? []);
+
+render_head('Scoring internals', '');
+?>
+<section class="hero compact">
+    <p class="kicker">Hidden documentation</p>
+    <h1>How the score is calculated and changed</h1>
+    <p class="lede">The formula the webapp uses, plus what each rule and setting does to the number. Nothing on this page is checked or stored.</p>
+</section>
+
+<div class="card">
+    <h2>1. Raw weighted points</h2>
+    <p>For each automatic rule that applies to the selected mode, the engine finds matches and gives them a <strong>strength</strong> (usually <code>1.0</code> for a plain regex hit; some detectors return a partial strength).</p>
+    <pre>weighted points = rule weight × match strength</pre>
+    <p>Positive weights add to <strong>AI points</strong>. Negative weights are the human-writing signals; their absolute value goes into a separate <strong>human points</strong> bucket instead.</p>
+    <p>AI-added patterns (custom/AI-improved rules) are run in addition to a rule’s native patterns and contribute at least <code>0.45</code> strength when they match.</p>
+</div>
+
+<div class="card">
+    <h2>2. Human damping</h2>
+    <p>Human signals soften the raw AI total rather than subtracting point-for-point.</p>
+    <pre>damp = max(0.6, 1.0 − min(0.4, human_points ÷ 30))
+effective = AI_points × damp</pre>
+    <p>Damping never goes below <code>0.6</code>, so strong AI evidence cannot be washed out entirely by a few human signals.</p>
+</div>
+
+<div class="card">
+    <h2>3. Sensitivity and the score curve</h2>
+    <p>Detection sensitivity changes only the curve divisor, not which rules fire.</p>
+    <pre>divisor = 32 − (sensitivity ÷ 100) × 24   (clamped 6 … 36)
+score = round(100 × (1 − e^(−effective ÷ divisor)))</pre>
+    <p>The result is an exponential curve: a little evidence moves the score quickly, then each additional point of evidence has diminishing effect.</p>
+    <table>
+        <thead><tr><th>Sensitivity</th><th>Divisor</th><th>Effect</th></tr></thead>
+        <tbody>
+            <tr><td>0</td><td>32</td><td>Gentlest curve — needs the most evidence</td></tr>
+            <tr><td>25</td><td>26</td><td></td></tr>
+            <tr><td>50</td><td>20</td><td>Default</td></tr>
+            <tr><td>75</td><td>14</td><td></td></tr>
+            <tr><td>100</td><td>8</td><td>Strictest curve — small evidence scores high</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>4. Hard floors</h2>
+    <p>After the curve, several patterns impose a minimum score regardless of the curve result. The score is the <strong>higher</strong> of the curve value and any floor.</p>
+    <ul class="tight-list">
+        <li><strong>88</strong> — refusal, knowledge-cutoff note, or exposed chatbot citation token.</li>
+        <li><strong>80</strong> — vendor tracking URL parameter (<code>utm_ai</code>).</li>
+        <li><strong>65</strong> — six or more canned compliance formulas across two or more rules.</li>
+        <li><strong>60</strong> — four or more social slop hits.</li>
+        <li><strong>65 / 55 / 40</strong> — 3+, 2, or 1 top-tier 100-phrase hits (higher tier raises the floor).</li>
+        <li><strong>70 / 60 / 50 / 40</strong> — 5+, 4, 3, or 2 of the fifteen high-frequency words.</li>
+        <li><strong>55 / 45</strong> — 3+ or 2 filler or buzzword phrases.</li>
+        <li><strong>40</strong> — four or more formal-transition phrases.</li>
+        <li><strong>55 / 45</strong> — 5+/3+ lexicon words, or 3+/2+ lexicon phrases.</li>
+        <li><strong>40</strong> — two or more generic-detail/specificity markers.</li>
+    </ul>
+    <p>Finally the score is clamped to <strong>0–97</strong>. It is never presented as a probability.</p>
+</div>
+
+<div class="card">
+    <h2>5. What changes the score</h2>
+    <h3>Text changes</h3>
+    <p>Any edit, rewrite, or pasted change re-runs the whole rulebook on the new text with the same mode and sensitivity.</p>
+    <h3>Admin rule settings</h3>
+    <ul class="tight-list">
+        <li>Disabling a rule removes its points and its possible floors.</li>
+        <li>Changing a rule’s weight scales its contribution directly.</li>
+        <li>Custom words/phrases and regex rules add new findings and points.</li>
+        <li>AI rule improvements add patterns to existing rules.</li>
+    </ul>
+    <h3>Detection sensitivity</h3>
+    <p>Changes the curve divisor only. Higher = same evidence produces a higher score.</p>
+    <h3>Humaniser, simplifier and reader-level rewrites</h3>
+    <p>These produce new text, which is re-analysed. They change the score only to the extent the new text has different findings.</p>
+    <ul class="tight-list">
+        <li><strong>Simplifier</strong> is not score-gated: a changed rewrite is applied because its purpose is plainer style.</li>
+        <li><strong>Humaniser</strong> keeps a rewrite only if it improves the score, or keeps the same score with fewer rules fired.</li>
+        <li><strong>Reader-level</strong> keeps the best readability version and reports its own score.</li>
+        <li><strong>AI fix</strong> only offers replacements that do not raise the score.</li>
+    </ul>
+    <h3>Settings that do NOT change the score</h3>
+    <ul class="tight-list">
+        <li><strong>Simplifier strictness</strong> — guides the rewrite only.</li>
+        <li><strong>Share-to-AI prompt</strong> — affects the copied/share prompt only.</li>
+        <li><strong>Daily limits</strong> — limit usage, never scoring.</li>
+        <li><strong>Version history / restore</strong> — changes which text is shown, not the formula.</li>
+    </ul>
+</div>
+
+<div class="card">
+    <h2>6. Rulebook size and confidence</h2>
+    <p>Current automatic rules: <strong><?= $autoRules ?></strong>. Manual context checks: <strong><?= $manualRules ?></strong>. Manual checks are listed but not scored.</p>
+    <p>Short samples get a lower confidence note: under 60 words is low confidence, under 220 is moderate. Density and rhythm claims need enough text.</p>
+</div>
+<?php render_foot(); ?>

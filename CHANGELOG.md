@@ -37,6 +37,8 @@ separately; the current rulebook is **2.0.0**.
 
 ### Added
 
+- Hidden scoring-internals page at `scoring.php` (noindex, not in navigation)
+  describing the score formula, floors and what each setting changes.
 - Text-provenance detection category: zero-width steganography, Unicode Tags,
   VSRMark and C2PA text/HTML wrappers, plus a **Remove hidden marks** cleanup
   action.

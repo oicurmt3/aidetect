@@ -8,6 +8,7 @@ require __DIR__ . '/inc/samples.php';
 require __DIR__ . '/inc/deepseek.php';
 require __DIR__ . '/inc/upload.php';
 require __DIR__ . '/inc/limits.php';
+require __DIR__ . '/inc/provenance.php';
 
 $book = rulebook();
 $modes = [
@@ -364,6 +365,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
     }
 
     $trimmed = trim($text);
+    if ($action === 'clean_marks' && $trimmed !== '') {
+        $text = clean_provenance_text($text);
+        $trimmed = trim($text);
+        $historyNotice = 'Hidden marks removed from the text.';
+        $action = '';
+    }
     $isSimplifyAdjectives = $action === 'simplify_adjectives';
     $isSimplifyVerbs = $action === 'simplify_verbs';
     $isSimplify = $action === 'simplify' || $isSimplifyAdjectives || $isSimplifyVerbs;
@@ -702,6 +709,7 @@ render_head('Detector', 'detector');
                     <?= number_format($wordCount) ?> words · <?= number_format($charCount) ?> characters
                 </span>
                 <button class="btn ghost small" type="button" data-copy-target="text" <?= trim($text) === '' ? 'disabled' : '' ?>><?= $rewriteApplied !== '' || count($history) > 1 ? 'Copy rewrite' : 'Copy text' ?></button>
+                <button class="btn ghost small" type="submit" name="action" value="clean_marks" <?= trim($text) === '' ? 'disabled' : '' ?>>Remove hidden marks</button>
             </div>
         </div>
         <textarea

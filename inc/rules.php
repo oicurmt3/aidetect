@@ -71,6 +71,11 @@ $categories = [
         'blurb' => 'Older-model habits that still appear in copied text.',
         'colour' => 'slate',
     ],
+    'provenance' => [
+        'label' => 'Provenance & watermark',
+        'blurb' => 'Hidden characters, Unicode tags, C2PA wrappers and VSRMark sequences.',
+        'colour' => 'red',
+    ],
     'human' => [
         'label' => 'Human-writing signals',
         'blurb' => 'Signs that raise the human side of the ledger.',
@@ -97,7 +102,8 @@ $rules = array_merge(
     require __DIR__ . '/rules/communication.php',
     require __DIR__ . '/rules/markup.php',
     require __DIR__ . '/rules/summary.php',
-    require __DIR__ . '/rules/historical.php'
+    require __DIR__ . '/rules/historical.php',
+    require __DIR__ . '/rules/provenance.php'
 );
 
 /**

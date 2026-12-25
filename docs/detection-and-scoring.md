@@ -7,14 +7,14 @@ The authoritative list is always `/rules.php` and `inc/rules/`.
 
 | Item | Count |
 | --- | --- |
-| Automatic rules | **70** |
+| Automatic rules | **74** |
 | Manual/context checks | **14** |
 | Rulebook version | **2.0.0** |
-| Article-mode automatic rules | **64** |
-| Talk-comment-mode automatic rules | **61** |
-| Edit-summary-mode automatic rules | **34** |
+| Article-mode automatic rules | **68** |
+| Talk-comment-mode automatic rules | **65** |
+| Edit-summary-mode automatic rules | **38** |
 
-The 70 automatic rules are made up of:
+The 74 automatic rules are made up of:
 
 - all **100 phrases** from the supplied frequency study, split into weighted
   tiers (including the top-20 high-multiplier phrases);
@@ -24,7 +24,7 @@ The 70 automatic rules are made up of:
   checks);
 - the **120-pattern AI Slop** list, grouped into nine weighted checks;
 - structural, style, markup/citation, comment, summary, historical,
-  repetition and human-writing checks.
+  repetition, provenance/watermark, and human-writing checks.
 
 The 14 manual checks are listed separately. They require a person (dead links,
 DOI resolution, cited page verification, permissions behaviour, etc.) and do
@@ -46,6 +46,7 @@ DOI resolution, cited page verification, permissions behaviour, etc.) and do
 - markup (markup and citations)
 - summary (edit-summary formulas)
 - historical
+- provenance (hidden characters, Unicode tags, VSRMark, C2PA wrappers)
 - human (negative evidence)
 - context (manual checks)
 

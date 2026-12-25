@@ -32,6 +32,8 @@ reviewed by a person.
 - Installable PWA with a Web Share Target: share selected phone text straight
   into the text box.
 - Per-check controls for detection sensitivity and simplifier strictness.
+- Detects hidden provenance/watermark signals (zero-width steganography,
+  Unicode tags, VSRMark, C2PA wrappers) and can strip the invisible characters.
 - **Send this text to another AI** buttons under the text area copy the
   humanising prompt and current text, then open ChatGPT, Claude, Grok,
   Perplexity, Gemini, Google AI Mode, Meta AI, Copilot, Mistral, Qwen, DeepSeek,
@@ -42,7 +44,7 @@ reviewed by a person.
   is copied to paste. Qwen uses the international `chat.qwen.ai`.
   **Share** opens the device share sheet where supported, otherwise it copies
   the combined prompt to the clipboard.
-- 70 automatic rules across content, language, phrases, words, fillers,
+- 74 automatic rules across content, language, phrases, words, fillers,
   lexicon, slop patterns, style, meta/comment language, markup and citations,
   edit-summary formulas, historical tells and human-writing signals.
 - 14 manual context checks on the rulebook page.

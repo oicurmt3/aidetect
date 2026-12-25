@@ -37,6 +37,9 @@ separately; the current rulebook is **2.0.0**.
 
 ### Added
 
+- Text-provenance detection category: zero-width steganography, Unicode Tags,
+  VSRMark and C2PA text/HTML wrappers, plus a **Remove hidden marks** cleanup
+  action.
 - Installable PWA: manifest, service-worker offline shell, and app icons.
 - Web Share Target: share selected phone text straight into the textarea.
 - Separate daily free limits for ordinary checks and AI actions, configurable in

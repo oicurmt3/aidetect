@@ -153,6 +153,18 @@ return [
         'check' => 'rule_three',
     ],
     [
+        'id' => 'generic_closing',
+        'category' => 'language',
+        'title' => 'Generic closing line',
+        'summary' => 'A paragraph ends on a wrap-up that would fit almost any subject: a look ahead, a lasting legacy, a better future. In testing it turned up in about 1 in 20 general AI texts and 1 in 1,000 human ones.',
+        'advice' => 'End on your last specific point. If the line makes a claim, say only that claim.',
+        'weight' => 8,
+        'modes' => ['article', 'comment'],
+        'source' => 'Measured on this tool’s own test texts',
+        'examples' => ['As the field continues to evolve, new methods promise to shed light on…', 'plays an important role in shaping a more inclusive society'],
+        'check' => 'generic_closing',
+    ],
+    [
         'id' => 'uniform_sentences',
         'category' => 'language',
         'title' => 'Flat sentence rhythm',

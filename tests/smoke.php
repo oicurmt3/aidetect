@@ -192,6 +192,11 @@ $closing = static function (string $end): int {
     return count(humanise_closers($text, humanise_sentences($text)));
 };
 check('a generic closing line is found', $closing('As the field continues to evolve, new methods promise to shed light on young minds.') === 1 && $closing('The arts play an important role in shaping a more inclusive society.') === 1);
+$closingText = "The trial ran for six weeks. Two groups took part. The arts play an important role in shaping a more inclusive society.\n\nThe second group finished 12 days earlier. Nobody dropped out. We still do not know why the clay soil held more water.";
+$closingResult = analyse_text($closingText, 'article', 50);
+check('a generic closing line counts towards the score', in_array('generic_closing', array_column($closingResult['findings'], 'id'), true));
+$closingTargets = humanise_targets($closingText, humanise_sentences($closingText), $closingResult);
+check('a generic closing line gets one instruction, not two', substr_count(strtolower(json_encode($closingTargets, JSON_UNESCAPED_UNICODE)), 'generic closing line') === 1);
 check('a specific closing line is left alone', $closing('The second group finished 12 days earlier.') === 0 && $closing('We still do not know why the clay soil held more water.') === 0);
 check('the meaning check runs with thinking on', (humanise_options()['check']['thinking'] ?? '') !== '');
 

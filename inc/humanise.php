@@ -155,7 +155,8 @@ function humanise_flags(array $sentences, array $result): array
     $flags = [];
     foreach ($result['highlights'] as $hit) {
         // Pointing at groups of three makes the model break up real lists.
-        if (($weights[$hit['rule_id']] ?? 0) <= 0 || $hit['rule_id'] === 'rule_three') {
+        // Closing lines get their own, fuller instruction in humanise_targets().
+        if (($weights[$hit['rule_id']] ?? 0) <= 0 || in_array($hit['rule_id'], ['rule_three', 'generic_closing'], true)) {
             continue;
         }
         foreach ($sentences as $index => $sentence) {
@@ -174,43 +175,17 @@ function humanise_flags(array $sentences, array $result): array
 }
 
 /**
- * Closing sentences that say nothing specific: the usual AI wrap-up.
- *
- * Looks at the last sentence of each paragraph of three or more sentences. One
- * with a number, name, citation or question in it is left alone.
+ * Generic closing lines, by sentence.
  *
  * @return array<int,string> sentence index => the words that gave it away
  */
 function humanise_closers(string $text, array $sentences): array
 {
-    $patterns = [
-        '~(?:^|, )as (?:the|this|these|our|we|research|technology|society)\b[^,.;]{0,70}\b(?:continues?|evolves?|grows?|advances?|unfolds?|progress(?:es)?|moves? forward|look ahead)\b~iu',
-        '~\b(?:promises?|continues?|remains?|serves?|stands?) (?:to|as|a|an)\b[^.]{0,60}\b(?:light|clarify|unravel|inspire|remind(?:er)?|shape|testament|beacon|symbol|evolve|reveal|deepen|essential|vital|crucial|important)\b~iu',
-        '~\bplay(?:s|ed|ing)? (?:a|an) (?:\w+ )?(?:role|part) in\b~iu',
-        '~\b(?:a|the) (?:\w+ ){0,2}(?:testament|reminder|invitation|call) (?:to|that|of|for)\b~iu',
-        '~\b(?:lasting|enduring|true|transformative|profound) (?:\w+ )?(?:value|power|impact|legacy|importance|significance|influence)\b~iu',
-        '~\b(?:a|an) (?:more|better|brighter)(?: \w+(?:,| and)?){0,4} (?:society|world|future|community|tomorrow|planet)\b~iu',
-        '~\b(?:pav(?:e|es|ing) the way|for (?:years|generations|decades) to come|the future of|the possibilities are)\b~iu',
-    ];
     $out = [];
-    $run = 0;
-    $last = count($sentences) - 1;
-    foreach ($sentences as $index => $sentence) {
-        $run = $sentence['heading'] ? 0 : $run + 1;
-        $gap = $index < $last ? substr($text, $sentence['end'], $sentences[$index + 1]['start'] - $sentence['end']) : "\n\n";
-        if (preg_match('~\n\s*\n~', $gap) !== 1) {
-            continue;
-        }
-        $length = $run;
-        $run = 0;
-        $words = $sentence['text'];
-        if ($length < 3 || str_ends_with($words, '?') || preg_match('~[\d⟦"“]|(?<=[\p{Ll},;] )\p{Lu}\p{Ll}~u', $words) === 1) {
-            continue;
-        }
-        foreach ($patterns as $pattern) {
-            if (preg_match($pattern, $words, $m) === 1) {
-                $out[$index] = trim($m[0]);
-                break;
+    foreach (closing_lines($text) as $line) {
+        foreach ($sentences as $index => $sentence) {
+            if ($sentence['start'] < $line['end'] && $sentence['end'] >= $line['end']) {
+                $out[$index] = $line['cue'];
             }
         }
     }

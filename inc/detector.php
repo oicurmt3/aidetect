@@ -1307,6 +1307,63 @@ function detect_uniform_sentences(string $text, array $stats, array $rule): arra
     ];
 }
 
+/**
+ * Closing sentences that say nothing specific: the usual AI wrap-up.
+ *
+ * Looks at the last sentence of each paragraph of three or more sentences. One
+ * with a number, name, citation or question in it is left alone. The humaniser
+ * uses this too.
+ *
+ * @return array<int,array{start:int,end:int,text:string,cue:string}>
+ */
+function closing_lines(string $text): array
+{
+    $patterns = [
+        '~(?:^|, )as (?:the|this|these|our|we|research|technology|society)\b[^,.;]{0,70}\b(?:continues?|evolves?|grows?|advances?|unfolds?|progress(?:es)?|moves? forward|look ahead)\b~iu',
+        '~\b(?:promises?|continues?|remains?|serves?|stands?) (?:to|as|a|an)\b[^.]{0,60}\b(?:light|clarify|unravel|inspire|remind(?:er)?|shape|testament|beacon|symbol|evolve|reveal|deepen|essential|vital|crucial|important)\b~iu',
+        '~\bplay(?:s|ed|ing)? (?:a|an) (?:\w+ )?(?:role|part) in\b~iu',
+        '~\b(?:a|the) (?:\w+ ){0,2}(?:testament|reminder|invitation|call) (?:to|that|of|for)\b~iu',
+        '~\b(?:lasting|enduring|true|transformative|profound) (?:\w+ )?(?:value|power|impact|legacy|importance|significance|influence)\b~iu',
+        '~\b(?:a|an) (?:more|better|brighter)(?: \w+(?:,| and)?){0,4} (?:society|world|future|community|tomorrow|planet)\b~iu',
+        '~\b(?:pav(?:e|es|ing) the way|for (?:years|generations|decades) to come|the future of|the possibilities are)\b~iu',
+    ];
+    $out = [];
+    foreach (preg_split('~\n\s*\n~u', $text, -1, PREG_SPLIT_NO_EMPTY | PREG_SPLIT_OFFSET_CAPTURE) ?: [] as [$paragraph, $offset]) {
+        $sentences = array_values(array_filter(
+            preg_split(sentence_break_pattern(), $paragraph, -1, PREG_SPLIT_NO_EMPTY | PREG_SPLIT_OFFSET_CAPTURE) ?: [],
+            static fn (array $part): bool => trim($part[0]) !== ''
+        ));
+        if (count($sentences) < 3) {
+            continue;
+        }
+        [$last, $at] = $sentences[count($sentences) - 1];
+        $words = trim($last);
+        if (str_ends_with($words, '?') || preg_match('~[\d⟦"“]|(?<=[\p{Ll},;] )\p{Lu}\p{Ll}~u', $words) === 1) {
+            continue;
+        }
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $words, $m) === 1) {
+                $start = $offset + $at + strlen($last) - strlen(ltrim($last));
+                $out[] = ['start' => $start, 'end' => $start + strlen($words), 'text' => $words, 'cue' => trim($m[0], " \t\n,")];
+                break;
+            }
+        }
+    }
+    return $out;
+}
+
+function detect_generic_closing(string $text, array $stats, array $rule): array
+{
+    $hits = closing_lines($text);
+    $n = count($hits);
+    return [
+        'strength' => $n > 0 ? 1.0 : 0.0,
+        'hits' => $hits,
+        'count' => $n,
+        'note' => $n > 0 ? sprintf('%d paragraph%s with a wrap-up that says nothing specific.', $n, $n === 1 ? ' ends' : 's end') : '',
+    ];
+}
+
 function detect_participle_tail(string $text, array $stats, array $rule): array
 {
     // The excluded words end in "-ing" without adding a comment.

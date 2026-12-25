@@ -687,6 +687,7 @@ textarea:focus {
     align-items: center;
     flex-wrap: wrap;
     gap: .45rem;
+    margin-top: .45rem;
     font-size: .84rem;
     color: var(--faint);
 }

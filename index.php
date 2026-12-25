@@ -718,6 +718,12 @@ render_head('Detector', 'detector');
             Checks run on this server. The rewrite, humanise and AI-fix actions
             send the text to DeepSeek; nothing is stored either way.
         </p>
+        <div class="samples">
+            <span class="samples-label">Try an example:</span>
+            <?php foreach (sample_choices() as $key => $choice): ?>
+                <a class="sample-link" href="?sample=<?= e($key) ?>#check"><?= e($choice['label']) ?></a>
+            <?php endforeach; ?>
+        </div>
 
         <div class="share-panel" aria-labelledby="share-title">
             <h3 id="share-title">Send this text to another AI</h3>
@@ -780,12 +786,6 @@ render_head('Detector', 'detector');
         <div class="form-actions">
             <button class="btn primary" type="submit">Check the text</button>
             <a class="btn ghost" href="./" title="Clear the text and start a new check">Clear / new check</a>
-            <div class="samples">
-                <span class="samples-label">Try an example:</span>
-                <?php foreach (sample_choices() as $key => $choice): ?>
-                    <a class="sample-link" href="?sample=<?= e($key) ?>#check"><?= e($choice['label']) ?></a>
-                <?php endforeach; ?>
-            </div>
         </div>
         <div class="humanise-panel">
             <div class="humanise-head">

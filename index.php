@@ -13,6 +13,7 @@ require __DIR__ . '/inc/provenance.php';
 
 // The page carries a per-visitor token, so no shared cache may store it.
 $csrf = csrf_token();
+$isAdmin = admin_signed_in();
 header('Cache-Control: private, no-cache');
 header('X-LiteSpeed-Cache-Control: no-cache');
 
@@ -883,6 +884,7 @@ render_head('Detector', 'detector');
             Free daily limits:
             <?= $dailyCheckLimit === 0 ? 'unlimited checks' : number_format($dailyCheckLimit) . ' checks' ?>,
             <?= $dailyAiLimit === 0 ? 'unlimited AI actions' : number_format($dailyAiLimit) . ' AI actions' ?> per visitor.
+            <?php if ($isAdmin): ?><strong>You are signed in as admin, so your AI actions are unlimited.</strong><?php endif; ?>
             AI actions include simplify, humanise, reader level and AI fix.
         </p>
     </form>

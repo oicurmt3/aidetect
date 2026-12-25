@@ -8,15 +8,7 @@ require __DIR__ . '/inc/deepseek.php';
 require __DIR__ . '/inc/render.php';
 require __DIR__ . '/inc/admin_import.php';
 
-session_name('aidetect_admin');
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'httponly' => true,
-    'samesite' => 'Lax',
-    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
-]);
-session_start();
+admin_session_start();
 
 $password = (string) (cfg('admin')['password'] ?? '');
 $adminConfigured = $password !== '';
@@ -619,7 +611,7 @@ render_head('Admin', 'admin');
 
         <section class="panel">
             <h2>Daily free limits</h2>
-            <p>Limits are per visitor, using a signed browser cookie plus the request IP. Non-AI checks and AI actions are counted separately. Set a value to <strong>0</strong> for unlimited.</p>
+            <p>Limits are per visitor, using a signed browser cookie plus the request IP. Non-AI checks and AI actions are counted separately. Set a value to <strong>0</strong> for unlimited. While you are signed in here, your own AI actions are not limited or counted.</p>
             <form method="post" class="admin-form">
                 <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="save_limits">

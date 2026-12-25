@@ -74,6 +74,44 @@ function asset(string $path): string
     return 'assets/' . $path . '?v=' . $version;
 }
 
+/** Start the admin session. Every page must use the same name and cookie settings. */
+function admin_session_start(): void
+{
+    session_name('aidetect_admin');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    ]);
+    session_start();
+}
+
+/**
+ * Whether this browser is signed in to the admin area.
+ *
+ * Visitors without an admin cookie never get a session. Call this before any
+ * output. The session is closed at once, so a slow rewrite does not block the
+ * admin's other tabs.
+ */
+function admin_signed_in(): bool
+{
+    static $signedIn = null;
+    if ($signedIn !== null) {
+        return $signedIn;
+    }
+    $id = $_COOKIE['aidetect_admin'] ?? '';
+    if (!is_string($id) || preg_match('~^[A-Za-z0-9,-]{22,256}$~', $id) !== 1) {
+        return $signedIn = false;
+    }
+    session_cache_limiter(''); // Keep the page's own cache headers.
+    admin_session_start();
+    $signedIn = !empty($_SESSION['admin']);
+    session_write_close();
+    return $signedIn;
+}
+
 /** The shared header. Pages pass a title and a current nav key. */
 function render_head(string $title, string $current = ''): void
 {

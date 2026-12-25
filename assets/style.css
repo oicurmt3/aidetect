@@ -711,7 +711,7 @@ textarea:focus {
 .sample-link:hover { color: var(--ink); border-color: var(--line-strong); }
 
 .alert {
-    margin: 1rem 0 0;
+    margin: 1rem 0 1.5rem;
     padding: .75rem .9rem;
     border-radius: 9px;
     border: 1px solid #e7b6ae;
@@ -720,7 +720,6 @@ textarea:focus {
     font-size: .9rem;
     scroll-margin-top: 96px;
 }
-.simplify-alert { margin-bottom: 1rem; }
 @media (prefers-color-scheme: dark) {
     .alert { background: rgb(180 35 24 / 18%); border-color: rgb(240 139 126 / 35%); color: #ffc9c0; }
 }

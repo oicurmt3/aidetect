@@ -137,7 +137,8 @@ function usage_limit_consume(string $kind = 'ai'): array
     $kind = $kind === 'check' ? 'check' : 'ai';
     $limit = $kind === 'check' ? setting_daily_check_limit() : setting_daily_ai_limit();
     $limit = max(0, $limit);
-    if ($limit === 0) {
+    // A signed-in admin pays for the key, so AI actions are not limited or counted.
+    if ($limit === 0 || ($kind === 'ai' && admin_signed_in())) {
         return ['allowed' => true, 'limit' => 0, 'remaining' => 0, 'retry_after' => 0, 'kind' => $kind];
     }
 
@@ -223,9 +224,8 @@ function usage_limit_message(string $kind = 'ai', array $quota = []): string
     }
     return 'Daily free limit reached (' . $limit . ' ' . $label . ' per visitor). '
         . ($kind === 'check'
-            ? 'AI actions are counted separately.'
-            : 'Checks are counted separately.')
-        . ' Try again after midnight Perth.';
+            ? 'AI actions are counted separately. Try again after midnight Perth.'
+            : 'Checks are counted separately.');
 }
 
 /** Apply a 429 response for a rejected limit check. */

@@ -558,6 +558,11 @@ textarea:focus {
 .tuning-help { margin: .3rem 0 0; font-size: .76rem; color: var(--faint); }
 .tuning-actions { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-top: .8rem; }
 .tuning-actions .tuning-help { margin: 0; flex: 1 1 240px; }
+.simplifier-row { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin-top: .7rem; }
+.simplifier-row label { flex: 0 0 150px; font-size: .82rem; }
+.simplifier-row input[type="range"] { flex: 1 1 140px; min-width: 120px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.simplifier-row output { min-width: 4.5rem; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.simplifier-row .btn { white-space: nowrap; }
 
 .humanise-panel {
     margin-top: 1rem;

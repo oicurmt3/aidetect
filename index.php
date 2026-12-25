@@ -825,37 +825,21 @@ render_head('Detector', 'detector');
         <div class="tuning-panel simplifier-panel">
             <div class="tuning-head">
                 <span>Simplifier</span>
-                <span class="tuning-sub">Only affects “Remove adjectives &amp; simplify verbs”.</span>
+                <span class="tuning-sub">Each pass runs independently.</span>
             </div>
-            <div class="tuning-row">
-                <label for="simplify-adjectives">Remove adjectives &amp; adverbs</label>
+            <div class="simplifier-row">
+                <label for="simplify-adjectives">Adjectives &amp; adverbs</label>
+                <input
+                    type="range"
+                    id="simplify-adjectives"
+                    name="simplify_adjectives"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value="<?= (int) $simplifyAdjectiveStrength ?>"
+                    data-strength
+                >
                 <output id="simplify-adjectives-out" data-strength-out><?= (int) $simplifyAdjectiveStrength ?>/100</output>
-            </div>
-            <input
-                type="range"
-                id="simplify-adjectives"
-                name="simplify_adjectives"
-                min="0"
-                max="100"
-                step="5"
-                value="<?= (int) $simplifyAdjectiveStrength ?>"
-                data-strength
-            >
-            <div class="tuning-row">
-                <label for="simplify-verbs">Simplify verbs</label>
-                <output id="simplify-verbs-out" data-strength-out><?= (int) $simplifyVerbStrength ?>/100</output>
-            </div>
-            <input
-                type="range"
-                id="simplify-verbs"
-                name="simplify_verbs"
-                min="0"
-                max="100"
-                step="5"
-                value="<?= (int) $simplifyVerbStrength ?>"
-                data-strength
-            >
-            <div class="tuning-actions">
                 <button
                     class="btn primary"
                     type="submit"
@@ -864,6 +848,20 @@ render_head('Detector', 'detector');
                     formaction="./#simplify"
                     <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
                 >Remove adjectives &amp; adverbs</button>
+            </div>
+            <div class="simplifier-row">
+                <label for="simplify-verbs">Verbs</label>
+                <input
+                    type="range"
+                    id="simplify-verbs"
+                    name="simplify_verbs"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value="<?= (int) $simplifyVerbStrength ?>"
+                    data-strength
+                >
+                <output id="simplify-verbs-out" data-strength-out><?= (int) $simplifyVerbStrength ?>/100</output>
                 <button
                     class="btn ghost"
                     type="submit"
@@ -872,8 +870,8 @@ render_head('Detector', 'detector');
                     formaction="./#simplify"
                     <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
                 >Simplify verbs</button>
-                <p class="tuning-help">Each button applies one independent pass. These sliders guide the DeepSeek simplifier; they do not change the detection score.</p>
             </div>
+            <p class="tuning-help">These sliders guide the DeepSeek simplifier; they do not change the detection score.</p>
         </div>
         <div class="audience-panel" id="audience-panel">
             <div class="audience-head">

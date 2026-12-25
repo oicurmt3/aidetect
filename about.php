@@ -202,6 +202,10 @@ render_head('About', 'about');
             <a href="https://github.com/FeedHive/ai-slop-detector" rel="noopener">AI Slop Detector</a>
             (MIT), as reproduced in
             <a href="https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection" rel="noopener">User:Guy Macon’s essay</a>.
+            The text-provenance signals (zero-width steganography, Unicode Tags,
+            VSRMark, and C2PA text/HTML wrappers) follow the documented behaviour of
+            <a href="https://github.com/wiltodelta/remove-ai-watermarks" rel="noopener">remove-ai-watermarks</a>
+            (Apache 2.0).
             Summaries and examples are paraphrased. This tool is not affiliated
             with Wikipedia or the Wikimedia Foundation.
         </p>

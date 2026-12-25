@@ -130,6 +130,9 @@ function render_foot(): void
             by Wikipedia contributors (CC BY-SA 4.0), a 100-phrase frequency
             study, a 15-word frequency list, a 32-phrase filler/buzzword list,
             a curated AI lexicon, and Simon Hoiberg’s AI Slop list (MIT).
+            Text-provenance signals follow
+            <a href="https://github.com/wiltodelta/remove-ai-watermarks" rel="noopener">remove-ai-watermarks</a>
+            (Apache 2.0).
             Related:
             <a href="https://en.wikipedia.org/wiki/User:Guy_Macon/AI_Slop_Detection" rel="noopener">AI slop detection</a>.
             This tool is not affiliated with Wikipedia. Nothing you paste is stored.

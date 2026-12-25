@@ -1729,6 +1729,7 @@ textarea:focus {
 }
 
 /* Hidden scoring-internals page */
+.scoring-doc .card + .card { margin-top: 1.4rem; }
 .rule-details { margin: .4rem 0; border: 1px solid var(--line); border-radius: 8px; padding: .35rem .55rem; background: var(--surface-2); }
 .rule-details > summary { cursor: pointer; font-weight: 600; }
 .rule-details .muted { color: var(--faint); font-weight: 400; }

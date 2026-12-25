@@ -102,6 +102,7 @@ foreach ($workflows as $index => [$label, $mode, $workflowSensitivity]) {
 
 render_head('Scoring internals', '');
 ?>
+<div class="scoring-doc">
 <section class="hero compact">
     <p class="kicker">Hidden documentation</p>
     <h1>How the score is calculated and changed</h1>
@@ -272,5 +273,6 @@ score = round(100 × (1 − e^(−effective ÷ divisor)))</pre>
     <h2>8. Rulebook size and confidence</h2>
     <p>Current automatic rules: <strong><?= $autoRules ?></strong>. Manual context checks: <strong><?= $manualRules ?></strong>. Manual checks are listed but not scored.</p>
     <p>Short samples get a lower confidence note: under 60 words is low confidence, under 220 is moderate. Density and rhythm claims need enough text.</p>
+</div>
 </div>
 <?php render_foot(); ?>

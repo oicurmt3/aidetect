@@ -821,7 +821,7 @@ render_head('Detector', 'detector');
         </div>
         <div class="tuning-panel simplifier-panel">
             <div class="tuning-head">
-                <span>Simplifier strictness</span>
+                <span>Simplifier</span>
                 <span class="tuning-sub">Only affects “Remove adjectives &amp; simplify verbs”.</span>
             </div>
             <div class="tuning-row">

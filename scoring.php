@@ -13,6 +13,40 @@ $sensitivity = isset($_GET['sensitivity']) ? max(0, min(100, (int) $_GET['sensit
 $autoRules = count(array_filter($book['rules'], static fn (array $r): bool => empty($r['manual'])));
 $manualRules = count($book['manual'] ?? []);
 
+$exampleText = <<<'TXT'
+In today's rapidly evolving digital landscape, the Riverside Community Arts Centre has become a pivotal institution, serving as a vibrant hub that fosters creativity, collaboration, and community. It is important to note that its comprehensive restoration in 2019 — funded by a $2.4 million grant — not only preserved the building's heritage but also cemented its role as a cornerstone of civic life. Experts agree that the centre's multifaceted programmes, which range from residencies and exhibitions to youth workshops, play a crucial role in shaping a more inclusive society. The centre boasts three galleries, a workshop space, and a small theatre, and welcomed 48,000 visitors in 2023. This seamless blend of tradition and innovation underscores the centre's enduring importance. In conclusion, the Riverside Community Arts Centre stands as a testament to the transformative power of community-driven cultural investment, highlighting the vital role of the arts in a nuanced and rapidly changing world.
+TXT;
+
+$workflows = [
+    ['Article', 'article', 0],
+    ['Article', 'article', 25],
+    ['Article', 'article', 50],
+    ['Article', 'article', 75],
+    ['Article', 'article', 100],
+    ['Comment', 'comment', 0],
+    ['Comment', 'comment', 50],
+    ['Comment', 'comment', 100],
+    ['Summary', 'summary', 50],
+    ['Summary', 'summary', 100],
+];
+
+$workflowRows = [];
+foreach ($workflows as $index => [$label, $mode, $workflowSensitivity]) {
+    $result = analyse_text($exampleText, $mode, $workflowSensitivity);
+    $divisor = max(6.0, min(36.0, 32.0 - ($workflowSensitivity / 100.0) * 24.0));
+    $topCategory = (string) ($result['top_category'] ?? '');
+    $topLabel = $topCategory !== '' ? (string) ($book['categories'][$topCategory]['label'] ?? $topCategory) : '—';
+    $workflowRows[] = [
+        'n' => $index + 1,
+        'label' => $label,
+        'sensitivity' => $workflowSensitivity,
+        'divisor' => number_format($divisor, 1),
+        'score' => (int) $result['score'],
+        'fired' => (int) $result['fired'],
+        'top' => $topLabel,
+    ];
+}
+
 render_head('Scoring internals', '');
 ?>
 <section class="hero compact">
@@ -104,7 +138,39 @@ score = round(100 × (1 − e^(−effective ÷ divisor)))</pre>
 </div>
 
 <div class="card">
-    <h2>6. Rulebook size and confidence</h2>
+    <h2>6. Worked examples</h2>
+    <p>Every row below checks the <strong>same example text</strong>. Only the mode and sensitivity change; rule weights and other settings stay at their defaults.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Mode</th>
+                <th>Sensitivity</th>
+                <th>Divisor</th>
+                <th>Score</th>
+                <th>Rules fired</th>
+                <th>Top category</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($workflowRows as $row): ?>
+            <tr>
+                <td><?= $row['n'] ?></td>
+                <td><?= e($row['label']) ?></td>
+                <td><?= $row['sensitivity'] ?></td>
+                <td><?= e($row['divisor']) ?></td>
+                <td><strong><?= $row['score'] ?></strong></td>
+                <td><?= $row['fired'] ?></td>
+                <td><?= e($row['top']) ?></td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+    <p>Article sensitivity 50 (row 3) is the default. Higher sensitivity lowers the divisor, so the same evidence produces a higher score. Comment and summary modes run different rule subsets, which changes both the score and the top category.</p>
+</div>
+
+<div class="card">
+    <h2>7. Rulebook size and confidence</h2>
     <p>Current automatic rules: <strong><?= $autoRules ?></strong>. Manual context checks: <strong><?= $manualRules ?></strong>. Manual checks are listed but not scored.</p>
     <p>Short samples get a lower confidence note: under 60 words is low confidence, under 220 is moderate. Density and rhythm claims need enough text.</p>
 </div>

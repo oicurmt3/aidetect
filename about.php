@@ -124,7 +124,9 @@ render_head('About', 'about');
         <p>
             If you use a <strong>simplify</strong>, <strong>humanise</strong>,
             <strong>reader-level</strong> or <strong>AI fix</strong> button, that
-            text is sent to DeepSeek for that one request. It is not stored here.
+            text is sent to DeepSeek for that action. Humanise makes several
+            calls. The text is not stored here. The word-pattern check stays on
+            this server.
             No account, no analytics, and no tracking on the public checker. One
             signed functional cookie counts daily use; it holds no article text
             or personal details.

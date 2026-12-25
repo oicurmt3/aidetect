@@ -10,7 +10,9 @@ declare(strict_types=1);
  *   --update   save the current figures as the new baseline
  *
  * The texts are not in the repository because they are copyrighted. Rebuild
- * them with tools/accuracy/build.py.
+ * them with tools/accuracy/build.py. If tests/corpus/extra.jsonl exists, all of
+ * it is tested too: learner essays, news, school essays and DeepSeek texts that
+ * played no part in fitting.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -57,22 +59,48 @@ function separation(array $human, array $ai): float
     return ($rankSum - $n * ($n + 1) / 2) / ($n * count($human));
 }
 
+$extraFile = __DIR__ . '/corpus/extra.jsonl';
+$extra = is_file($extraFile) ? fopen($extraFile, 'r') : false;
 $groups = [];
-while (($line = fgets($in)) !== false) {
+$essays = [];
+while (true) {
+    $line = fgets($in);
+    $isExtra = false;
+    if ($line === false) {
+        $line = $extra !== false ? fgets($extra) : false;
+        $isExtra = true;
+        if ($line === false) {
+            break;
+        }
+    }
     $row = json_decode($line, true);
     // Texts with an even hash were used for fitting; test only on the others.
-    if (!is_array($row) || hexdec(substr(md5('s' . $row['id']), -1)) % 2 === 0) {
+    if (!is_array($row) || (!$isExtra && hexdec(substr(md5('s' . $row['id']), -1)) % 2 === 0)) {
         continue;
     }
     $length = (int) ($row['L'] ?? 0);
     $group = $length > 0 ? $length . ' words' : (string) preg_replace('~_(?:human|ai)$~', '', (string) $row['set']);
     $group = ['readme' => 'formatted', 'deepseek_fmt' => 'formatted'][$group] ?? $group;
+    // The learner essays include near-copies of the same essay; count each once.
+    if ($group === 'toefl') {
+        $letters = (string) preg_replace('~[^a-z ]~', '', strtolower((string) $row['text']));
+        foreach ($essays as $essay) {
+            similar_text($letters, $essay, $alike);
+            if ($alike > 80) {
+                continue 2;
+            }
+        }
+        $essays[] = $letters;
+    }
     $result = analyse_text((string) $row['text'], 'article', 50);
     $side = $row['source'] === 'human' ? 'human' : 'ai';
     $groups[$group][$side]['evidence'][] = (float) $result['evidence'];
     $groups[$group][$side]['flagged'][] = $result['score'] >= FLAG_AT ? 1 : 0;
 }
 fclose($in);
+if ($extra !== false) {
+    fclose($extra);
+}
 ksort($groups, SORT_NATURAL);
 
 $metrics = [];
@@ -91,10 +119,10 @@ foreach ($groups as $group => $sides) {
 
 $baseline = is_file($baselineFile) ? json_decode((string) file_get_contents($baselineFile), true) : [];
 $problems = [];
-printf("%-18s %12s %14s %12s\n", 'Texts', 'Separation', 'Human flagged', 'AI caught');
+printf("%-22s %12s %14s %12s\n", 'Texts', 'Separation', 'Human flagged', 'AI caught');
 foreach ($metrics as $group => $m) {
     printf(
-        "%-18s %12s %14s %12s\n",
+        "%-22s %12s %14s %12s\n",
         $group,
         isset($m['separation']) ? number_format($m['separation'], 3) : '-',
         isset($m['human_flagged']) ? $m['human_flagged'] . '%' : '-',

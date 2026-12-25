@@ -48,6 +48,7 @@ while (($line = fgets($in)) !== false) {
         'score' => $result['score'],
         'floor' => $result['floor'],
         'evidence' => $result['evidence'],
+        'rule_evidence' => $result['rule_evidence'],
         'points' => $result['points'],
         'human' => array_values(human_signal_levels($text, text_stats($text))),
         'rules' => (object) $rules,

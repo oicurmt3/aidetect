@@ -6,11 +6,12 @@ declare(strict_types=1);
  *
  * Everything is deliberately transparent: each rule from the rulebook is
  * either run as a regex, handled by a small structural check below, or
- * marked manual. Scores are a weighted sum of the rules that fired, not
- * a probability.
+ * marked manual. In article mode the rules are blended with a word-pattern
+ * check (word_patterns.php). Scores are not a probability.
  */
 
 require_once __DIR__ . '/data.php';
+require_once __DIR__ . '/word_patterns.php';
 
 /** Load the rulebook once, with admin overrides and custom rules applied. */
 function rulebook(): array
@@ -193,7 +194,8 @@ function analyse_text(string $text, string $mode, ?int $sensitivity = null): arr
     $baseline = $humanChecked
         ? $calibration['baseline'] * ramp($words, $calibration['baseline_from'], $calibration['baseline_full'])
         : 0.0;
-    $evidence = max(0.0, $points + $baseline - $humanPoints);
+    $ruleEvidence = max(0.0, $points + $baseline - $humanPoints);
+    $evidence = $ruleEvidence;
 
     // Without human signals, evidence is on a different scale, so it has its
     // own anchors.
@@ -201,7 +203,20 @@ function analyse_text(string $text, string $mode, ?int $sensitivity = null): arr
     $sensitivity = $sensitivity !== null
         ? max(0, min(100, $sensitivity))
         : (function_exists('setting_sensitivity') ? setting_sensitivity() : 50);
-    $score = evidence_to_score($evidence * sensitivity_gain($sensitivity, $anchors), $anchors);
+    $ruleScore = evidence_to_score($ruleEvidence * sensitivity_gain($sensitivity, $anchors), $anchors);
+    $score = $ruleScore;
+
+    // In article mode the word patterns are blended in. The blend has its own
+    // anchors, set stricter so that fewer human texts are flagged.
+    $wordScore = null;
+    $wordValue = $mode === 'article' && setting_word_patterns() ? word_pattern_value($text, $words) : null;
+    if ($wordValue !== null) {
+        $blend = word_pattern_model()[$humanChecked ? 'with_human_signals' : 'rules_only'];
+        $anchors = $blend['anchors'];
+        $evidence = word_pattern_blend($ruleEvidence, $wordValue, $blend);
+        $score = evidence_to_score($evidence * sensitivity_gain($sensitivity, $anchors), $anchors);
+        $wordScore = word_pattern_score($wordValue);
+    }
 
     // Direct traces of a chatbot (a refusal, a leaked citation token, a
     // tracking link) set a minimum score instead of adding evidence.
@@ -306,6 +321,9 @@ function analyse_text(string $text, string $mode, ?int $sensitivity = null): arr
         'human_points' => round($humanPoints, 2),
         'baseline' => round($baseline, 2),
         'evidence' => round($evidence, 2),
+        'rule_evidence' => round($ruleEvidence, 2),
+        'rule_score' => $ruleScore,
+        'word_score' => $wordScore,
         'floor' => $floor,
         'human_percent' => $humanPercent,
         'findings' => $findings,
@@ -374,13 +392,13 @@ function evidence_to_score(float $evidence, array $anchors): int
 /**
  * What sensitivity multiplies the evidence by.
  *
- * At 50 about 1 in 20 human texts reaches 55. At 100 it is about 1 in 5, and
- * at 0 about 1 in 100. Settings in between move evenly.
+ * It moves the point that scores 55. At 50 that is the third anchor, at 100 the
+ * second and at 0 the fourth. Settings in between move evenly.
  */
 function sensitivity_gain(int $sensitivity, array $anchors): float
 {
-    [, [$oneInFive], [$oneInTwenty], [$oneInHundred]] = $anchors;
-    $limit = $sensitivity >= 50 ? $oneInTwenty / $oneInFive : $oneInTwenty / $oneInHundred;
+    [, [$loose], [$normal], [$strict]] = $anchors;
+    $limit = $sensitivity >= 50 ? $normal / $loose : $normal / $strict;
     return 1.0 + ($limit - 1.0) * abs($sensitivity - 50) / 50;
 }
 

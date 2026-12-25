@@ -750,7 +750,7 @@ render_head('Detector', 'detector');
                 data-strength-plain
                 aria-describedby="sensitivity-help"
             >
-            <p id="sensitivity-help" class="tuning-help">At 50, about 1 in 20 human texts scores 55 or more. At 100 it is about 1 in 5; at 0, about 1 in 100.</p>
+            <p id="sensitivity-help" class="tuning-help">At 50, about 1 in 35 human texts scores 55 or more. At 100 it is about 1 in 18; at 0, about 1 in 150.</p>
         </div>
 
         <div class="form-actions">
@@ -939,6 +939,7 @@ render_head('Detector', 'detector');
             <?php if (human_percent_text($result['human_percent']) !== ''): ?>
                 <p class="human-compare"><?= e(human_percent_text($result['human_percent'])) ?></p>
             <?php endif; ?>
+            <?= render_score_parts($result) ?>
             <p class="score-detail">
                 <?= (int) $result['fired'] ?> rule<?= $result['fired'] === 1 ? '' : 's' ?> fired
                 <?php if ($result['top_category'] !== ''): ?>
@@ -1197,15 +1198,16 @@ render_head('Detector', 'detector');
         <section class="card" aria-labelledby="meaning-title">
             <h3 id="meaning-title">What this means</h3>
             <p>
-                The score adds up the signs found, weighted by how well each one
-                separated AI from human writing in testing. Human-writing signals
-                pull it down. It is <em>not</em> a probability that AI wrote the text.
+                For articles, the score blends two checks. The rules add up the
+                signs found, and human-writing signals pull them down. Word patterns
+                compare the word choice with known human and AI texts. The score is
+                <em>not</em> a probability that AI wrote the text.
             </p>
             <p>
-                At sensitivity 50 with the standard rules, about 1 in 20 human texts
-                scores 55 or more. For college essays and research abstracts it is
-                closer to 1 in 7. AI text is missed too,
-                most often in short, spoken-style or carefully edited writing.
+                At sensitivity 50 with the standard settings, about 1 in 35 human
+                texts scores 55 or more. For college essays and research abstracts it
+                is closer to 1 in 10. AI text is missed too, most often when it is
+                under 100 words, written in a relaxed voice or carefully edited.
             </p>
             <p class="small muted">
                 Treat a high score as a prompt to read closely and check sources —

@@ -78,6 +78,7 @@ In today's rapidly evolving digital landscape, the Riverside Community Arts Cent
 TXT;
 
 $calibration = score_calibration();
+$wordModel = setting_word_patterns() ? word_pattern_model() : [];
 $workflows = [
     ['Article', 'article', 0],
     ['Article', 'article', 25],
@@ -94,7 +95,10 @@ $workflows = [
 $workflowRows = [];
 foreach ($workflows as $index => [$label, $mode, $workflowSensitivity]) {
     $result = analyse_text($exampleText, $mode, $workflowSensitivity);
-    $gain = sensitivity_gain($workflowSensitivity, $calibration[(float) $result['baseline'] > 0 ? 'anchors' : 'anchors_rules_only']);
+    $humanChecked = (float) $result['baseline'] > 0;
+    $gain = sensitivity_gain($workflowSensitivity, $result['word_score'] !== null
+        ? $wordModel[$humanChecked ? 'with_human_signals' : 'rules_only']['anchors']
+        : $calibration[$humanChecked ? 'anchors' : 'anchors_rules_only']);
     $topCategory = (string) ($result['top_category'] ?? '');
     $topLabel = $topCategory !== '' ? $topCategory : '—';
     $workflowRows[] = [
@@ -161,7 +165,21 @@ length factor = (<?= (int) $calibration['length_reference'] ?> ÷ words) ^ <?= e
             <?php endforeach; ?>
         </tbody>
     </table>
-    <p>Detection sensitivity multiplies the evidence first. At 50 it changes nothing. At 100, about 1 in 5 human texts scores 55 or more; at 0, about 1 in 100 does. The shares above only hold at 50.</p>
+    <p>Detection sensitivity multiplies the evidence first. At 50 it changes nothing. The shares above are for the rules alone, at 50.</p>
+    <?php if ($wordModel !== []): ?>
+    <h3>Word patterns</h3>
+    <p>In article mode, texts of <?= (int) $wordModel['min_words'] ?> words or more get a second check. It weighs <?= number_format(count($wordModel['terms'])) ?> common words, punctuation marks and word pairs, trained on about 83,000 human and AI texts. The two results are blended, and the blend has its own, stricter bands:</p>
+    <pre>blend = evidence × <?= e((string) $wordModel['with_human_signals']['rules']) ?> + word patterns × <?= e((string) $wordModel['with_human_signals']['words']) ?> + <?= e((string) $wordModel['with_human_signals']['offset']) ?></pre>
+    <table>
+        <thead><tr><th>Blend</th><th>Score</th><th>Human texts scoring this high</th></tr></thead>
+        <tbody>
+            <?php foreach (array_slice($wordModel['with_human_signals']['anchors'], 0, 4) as [$blendAt, $blendScore, $blendShare]): ?>
+            <tr><td><?= e((string) $blendAt) ?></td><td><?= (int) $blendScore ?></td><td>about <?= e((string) $blendShare) ?>%</td></tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+    <p>At sensitivity 100 the point that scores 55 moves to the 35 row, and at 0 it moves to the 75 row. Comments, summaries and shorter texts are scored by the rules alone.</p>
+    <?php endif; ?>
     <p>If the human-signals rule is switched off in Admin, there are no starting points and a second set of bands applies, set the same way. In testing that version was less accurate.</p>
 </div>
 

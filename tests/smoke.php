@@ -11,6 +11,7 @@ require __DIR__ . '/../inc/detector.php';
 require __DIR__ . '/../inc/samples.php';
 require __DIR__ . '/../inc/deepseek.php';
 require __DIR__ . '/../inc/humanise.php';
+require __DIR__ . '/../inc/render.php';
 
 $failures = 0;
 
@@ -226,9 +227,25 @@ $wrappedIds = array_column(analyse_text($wrapped, 'article')['findings'], 'id');
 check('hard-wrapped text is not taken for a social post', !in_array('slop_social', $wrappedIds, true));
 $quoted = analyse_text('The bot told her, “As an AI language model, I cannot help with that request.” She laughed and rang the shop.', 'article');
 check('a quoted refusal does not set the minimum', $quoted['score'] < 88, 'score ' . $quoted['score']);
-$capped = analyse_text(str_repeat(sample_text('ai') . "\n\n", 2), 'article');
-$edited = analyse_text(str_replace('pivotal', 'main', str_repeat(sample_text('ai') . "\n\n", 2)), 'article');
-check('an improvement counts even at the 97 cap', $capped['score'] === 97 && result_is_better($edited, $capped) && !result_is_better($capped, $edited));
+$capped = ['score' => 97, 'evidence' => 70.0, 'fired' => 9];
+$edited = ['score' => 97, 'evidence' => 66.0, 'fired' => 9];
+check('an improvement counts even at the 97 cap', result_is_better($edited, $capped) && !result_is_better($capped, $edited));
+
+echo "\nWord patterns\n";
+$ai = analyse_text(sample_text('ai'), 'article', 50);
+$human = analyse_text(sample_text('human'), 'article', 50);
+check('the word patterns load', word_pattern_model() !== []);
+check('AI and human samples get different word scores', $ai['word_score'] >= 55 && $human['word_score'] < 35, $ai['word_score'] . ' and ' . $human['word_score']);
+check('curly and straight quotes give the same terms', word_pattern_terms('It’s “fine” — 42 of them.') === word_pattern_terms('It\'s "fine" - 7 of them.'));
+check('a very short text is scored by the rules alone', analyse_text('We went to the shop. It was shut.', 'article', 50)['word_score'] === null);
+check('comments are scored by the rules alone', analyse_text(sample_text('comment'), 'comment', 50)['word_score'] === null);
+$settingsBefore = load_settings();
+$GLOBALS['__settings_cache']['word_patterns'] = false;
+$rulesOnly = analyse_text(sample_text('ai'), 'article', 50);
+$GLOBALS['__settings_cache'] = $settingsBefore;
+check('switching word patterns off scores with the rules alone', $rulesOnly['word_score'] === null && $rulesOnly['score'] === $ai['rule_score']);
+$parts = render_score_parts(['rule_score' => 20, 'word_score' => 80]);
+check('a disagreement between the checks is explained', str_contains($parts, 'disagree') && !str_contains(render_score_parts(['rule_score' => 70, 'word_score' => 80]), 'disagree'));
 check('zero-weight rules add nothing', array_sum(array_map(static fn (array $f): float => $f['weight'] === 0 ? abs((float) $f['points']) : 0.0, $wordResult['findings'])) === 0.0);
 
 echo "\nShort and empty input\n";

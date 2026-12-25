@@ -25,6 +25,26 @@ function render_gauge(array $result): string
         . '</div></div>';
 }
 
+/** The two scores behind the total, with a note when they disagree. */
+function render_score_parts(array $result): string
+{
+    if (!isset($result['word_score'])) {
+        return '';
+    }
+    $rules = (int) $result['rule_score'];
+    $words = (int) $result['word_score'];
+    $html = '<dl class="score-parts">'
+        . '<div><dt>Rules</dt><dd>' . $rules . '</dd></div>'
+        . '<div><dt>Word patterns</dt><dd>' . $words . '</dd></div>'
+        . '</dl>';
+    if ($words >= 55 && $rules < 35) {
+        $html .= '<p class="score-parts-note">The two checks disagree. The word choice looks like AI, but the rules found few signs. Read it closely before you decide.</p>';
+    } elseif ($rules >= 55 && $words < 35) {
+        $html .= '<p class="score-parts-note">The two checks disagree. The rules found signs of AI, but the word choice looks human. Read it closely before you decide.</p>';
+    }
+    return $html;
+}
+
 /** The categories that fired, as small bars. */
 function render_category_bars(array $result): string
 {
@@ -62,7 +82,7 @@ function render_category_bars(array $result): string
             . 'Rules <strong>' . e((string) round((float) $result['points'], 1)) . '</strong>'
             . ' + starting points <strong>' . e((string) round((float) $result['baseline'], 1)) . '</strong>'
             . ' − human-writing signals <strong>' . e((string) round((float) $result['human_points'], 1)) . '</strong>'
-            . ' = <strong>' . e((string) round((float) $result['evidence'], 1)) . '</strong></p>';
+            . ' = <strong>' . e((string) round((float) $result['rule_evidence'], 1)) . '</strong></p>';
     }
     $html .= '<p class="bars-note">These are points, not a probability. Every text gets starting points, and human-writing signals take them away.</p>';
     $html .= '</div>';

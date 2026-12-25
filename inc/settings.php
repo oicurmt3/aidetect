@@ -38,6 +38,7 @@ function settings_defaults(): array
         'simplify_verbs' => 50,
         'daily_ai_limit' => 10,
         'daily_check_limit' => 100,
+        'word_patterns' => true,
         'share_prompt' => default_share_prompt(),
         'rules' => [],
         'custom_rules' => [],
@@ -136,6 +137,12 @@ function setting_simplify_adjectives(): int
 function setting_simplify_verbs(): int
 {
     return max(0, min(100, (int) (load_settings()['simplify_verbs'] ?? 50)));
+}
+
+/** Whether the word-pattern check is part of the article score. */
+function setting_word_patterns(): bool
+{
+    return (bool) (load_settings()['word_patterns'] ?? true);
 }
 
 /** Daily DeepSeek action limit per visitor; 0 means unlimited. */

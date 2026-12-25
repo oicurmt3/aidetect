@@ -87,8 +87,15 @@ render_head('About', 'about');
             points, which human-writing signals take away.
         </p>
         <p>
-            The score is set against human writing. At sensitivity 50, about 1 in 5 human texts
-            scores 35 or more, 1 in 20 scores 55 or more, and 1 in 100 scores 75
+            For articles of 50 words or more, a second check compares the word
+            choice with about 83,000 human and AI texts. It runs on this server.
+            The two are blended into one score, and both are shown. In testing,
+            the blend caught more AI text and flagged fewer people than the rules
+            alone.
+        </p>
+        <p>
+            The score is set against human writing. At sensitivity 50, about 1 in 18 human texts
+            scores 35 or more, 1 in 35 scores 55 or more, and 1 in 150 scores 75
             or more. College essays and research abstracts are flagged more often
             than that. Under 100 words there is rarely enough to judge.
         </p>

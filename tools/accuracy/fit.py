@@ -111,7 +111,7 @@ def write_weights(weights, baseline, parts):
 
 
 if "--anchors" in sys.argv:
-    evidence = np.array([r["evidence"] for r in rows], float)
+    evidence = np.array([r["rule_evidence"] for r in rows], float)
     values = anchors_for(evidence)
     write_anchors(values)
     print("anchors", values)

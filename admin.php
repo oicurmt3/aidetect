@@ -76,6 +76,13 @@ if ($isAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && $action !== 'login') {
                 exit;
             }
             $error = 'Could not write data/settings.json. Check that the data folder is writable.';
+        } elseif ($action === 'save_word_patterns') {
+            $settings['word_patterns'] = post_string('word_patterns', 1) === '1';
+            if (save_settings($settings)) {
+                header('Location: admin.php?tab=settings&saved=1');
+                exit;
+            }
+            $error = 'Could not write data/settings.json. Check that the data folder is writable.';
         } elseif ($action === 'save_share_prompt') {
             $sharePrompt = trim(post_string('share_prompt', 2000));
             if ($sharePrompt === '') {
@@ -607,6 +614,18 @@ render_head('Admin', 'admin');
                 <div><strong><?= count($customRules) ?></strong><span>custom rules</span></div>
                 <div><strong><?= count($settings['ai_rules'] ?? []) ?></strong><span>AI improvements</span></div>
             </div>
+        </section>
+
+        <section class="panel">
+            <h2>Word patterns</h2>
+            <p>A second check that compares word choice with about 83,000 human and AI texts. In article mode it is blended with the rules. In testing the two together caught more AI text and flagged fewer people than the rules alone.</p>
+            <form method="post" class="admin-form">
+                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                <input type="hidden" name="action" value="save_word_patterns">
+                <label><input type="checkbox" name="word_patterns" value="1"<?= !empty($settings['word_patterns']) ? ' checked' : '' ?>> Use word patterns in the article score</label>
+                <p class="field-help">Switch off to score with the rules alone. Runs on this server and sends nothing to an AI.</p>
+                <button class="btn primary" type="submit">Save word patterns</button>
+            </form>
         </section>
 
         <section class="panel">

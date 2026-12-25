@@ -148,6 +148,7 @@ function admin_validate_import_settings(array $input, array $baseRules, array $c
         'simplify_verbs' => max(0, min(100, (int) ($raw['simplify_verbs'] ?? 50))),
         'daily_ai_limit' => max(0, min(1000, (int) ($raw['daily_ai_limit'] ?? 10))),
         'daily_check_limit' => max(0, min(10000, (int) ($raw['daily_check_limit'] ?? 100))),
+        'word_patterns' => (bool) ($raw['word_patterns'] ?? true),
         'share_prompt' => function_exists('clean_share_prompt')
             ? clean_share_prompt($raw['share_prompt'] ?? '')
             : '',

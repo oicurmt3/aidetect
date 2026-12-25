@@ -185,6 +185,8 @@ check('a rewrite that drops a quotation is refused', humanise_locked($source, st
 check('a rewrite that keeps them is restored', humanise_locked($source, static fn (string $t): array => ['ok' => true, 'text' => $t, 'error' => '', 'usage' => []])['text'] === $source);
 check('retired model names map to the current one', deepseek_model('deepseek-chat') === 'deepseek-flash');
 
+check('the meaning check runs with thinking on', (humanise_options()['check']['thinking'] ?? '') !== '');
+
 echo "\nEditing prompts\n";
 check('the adjective prompt has no verb rules', !str_contains(simplify_prompt('adjectives', 50, 50), 'Verbs:'));
 check('the verb prompt has no adjective rules', !str_contains(simplify_prompt('verbs', 50, 50), 'Adjectives and adverbs:'));

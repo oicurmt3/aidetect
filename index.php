@@ -1012,7 +1012,7 @@ render_head('Detector', 'detector');
                                                 <?php if (empty($humaniseReport['checked'])): ?>
                                                     The meaning check did not finish, so compare the two versions.
                                                 <?php elseif ($humaniseReport['problems'] === []): ?>
-                                                    A separate check found no change in meaning.
+                                                    A separate check found no change in meaning, but it can miss one, so compare the two versions yourself.
                                                 <?php endif; ?>
                                             </p>
                                         <?php endif; ?>

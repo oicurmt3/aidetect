@@ -695,7 +695,7 @@ render_head('Detector', 'detector');
         <div class="tuning-panel">
             <div class="tuning-head">
                 <label for="sensitivity">Detection sensitivity</label>
-                <output id="sensitivity-out" data-strength-out><?= (int) $sensitivityValue ?>/100 · <?= e(humanise_label((int) $sensitivityValue)) ?></output>
+                <output id="sensitivity-out" data-strength-out><?= (int) $sensitivityValue ?>/100</output>
             </div>
             <input
                 type="range"
@@ -706,6 +706,7 @@ render_head('Detector', 'detector');
                 step="5"
                 value="<?= (int) $sensitivityValue ?>"
                 data-strength
+                data-strength-plain
                 aria-describedby="sensitivity-help"
             >
             <p id="sensitivity-help" class="tuning-help">Higher values make the same evidence produce a higher score. 50 is the default curve.</p>

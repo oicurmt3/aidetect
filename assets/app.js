@@ -482,16 +482,20 @@
     });
 
     document.querySelectorAll('[data-strength]').forEach(function (range) {
-        var output = range.parentElement.querySelector('[data-strength-out]')
-            || document.getElementById(range.id + '-out');
+        var output = document.getElementById(range.id + '-out')
+            || range.parentElement.querySelector('[data-strength-out]');
         if (!output) { return; }
         var update = function () {
             var value = Number(range.value) || 0;
-            var label = value <= 20 ? 'minimal'
-                : value <= 40 ? 'light'
-                : value <= 60 ? 'balanced'
-                : value <= 80 ? 'strong' : 'maximum';
-            output.textContent = value + '/100 · ' + label;
+            var text = value + '/100';
+            if (!range.hasAttribute('data-strength-plain')) {
+                var label = value <= 20 ? 'minimal'
+                    : value <= 40 ? 'light'
+                    : value <= 60 ? 'balanced'
+                    : value <= 80 ? 'strong' : 'maximum';
+                text += ' · ' + label;
+            }
+            output.textContent = text;
         };
         range.addEventListener('input', update);
         update();

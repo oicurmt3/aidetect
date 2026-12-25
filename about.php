@@ -156,12 +156,14 @@ render_head('About', 'about');
         <p>
             <strong>Simplify</strong> removes decorative adjectives and adverbs
             and replaces inflated verbs with plain ones. <strong>Humanise</strong>
-            has three levels. Light edits only the flagged sentences, medium also
-            rewrites around them, and full rewrites the whole text. It locks
-            quotations, links and citations, writes several drafts, rejects any
-            that lose a name or number, checks the meaning in a separate call,
-            and keeps your text if no draft is better. A lower score here does
-            not mean another detector will agree.
+            has three levels. Light edits only the flagged sentences, medium changes as few
+            sentences as it can, and full changes as many as it can. It locks
+            quotations, links and citations, writes several versions of each
+            sentence, and rejects any that lose a name or number. This server
+            then picks the mix that reads least like AI, and a separate call
+            compares each changed sentence with yours. A sentence that fails is
+            swapped or put back. Light strength and short texts use a simpler
+            edit. A lower score here does not mean another detector will agree.
             <strong>Reader level</strong> adds an age/level slider (5, 10, 15,
             20, Pro, Uni) and rewrites for that reader. The prompts preserve
             names, numbers, quotations, citations and markup, and none is

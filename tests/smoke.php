@@ -201,6 +201,22 @@ check('a generic closing line gets one instruction, not two', substr_count(strto
 check('a specific closing line is left alone', $closing('The second group finished 12 days earlier.') === 0 && $closing('We still do not know why the clay soil held more water.') === 0);
 check('the meaning check runs with thinking on', (humanise_options()['check']['thinking'] ?? '') !== '');
 
+echo "\nHumaniser sentence mix\n";
+$stiff = 'Furthermore, the initiative underscores the importance of fostering a comprehensive understanding of community engagement.';
+$plain = 'It also shows why people should know how their town works.';
+$mixVersions = [0 => ['We met on Tuesday, and nobody had brought the keys.'], 1 => [$stiff, $plain], 2 => [$stiff, $plain]];
+$start = [0 => 0, 1 => 0, 2 => 0];
+check('the plainer versions are picked', humanise_pick($mixVersions, [], $start, -20.0, 0.0) === [0 => 0, 1 => 1, 2 => 1]);
+check('nothing changes once the target is met', humanise_pick($mixVersions, [], $start, 50.0, 0.0) === $start);
+check('a flagged original is swapped even below the target', humanise_pick([0 => [$stiff, $plain]], [0 => [0 => 0.3]], [0 => 0], 50.0, 0.0) === [0 => 1]);
+$mixText = "## Notes\n\nThe first line stays. The second line goes.\n\n- A list item here.";
+$mixParts = humanise_sentences($mixText);
+$mixAt = array_search('The second line goes.', array_column($mixParts, 'text'), true);
+check('a chosen version goes in the right place', humanise_assemble($mixText, $mixParts, [$mixAt => ['The second line goes.', 'Line two went.']], [$mixAt => 1]) === str_replace('The second line goes.', 'Line two went.', $mixText));
+$dialogue = humanise_sentences('He nodded. ⟦1⟧ Dr. Oakes smiled. ⟦2⟧ he said. The study ⟦3⟧ Americans read was short.');
+check('dialogue is split around locked quotations', array_column($dialogue, 'text') === ['He nodded.', '⟦1⟧', 'Dr. Oakes smiled.', '⟦2⟧ he said.', 'The study ⟦3⟧ Americans read was short.'], json_encode(array_column($dialogue, 'text'), JSON_UNESCAPED_UNICODE));
+check('words to avoid leave everyday words out', !in_array('the', humanise_pattern_words($stiff), true) && humanise_pattern_words($stiff) !== [], implode(', ', humanise_pattern_words($stiff)));
+
 echo "\nEditing prompts\n";
 check('the adjective prompt has no verb rules', !str_contains(simplify_prompt('adjectives', 50, 50), 'Verbs:'));
 check('the verb prompt has no adjective rules', !str_contains(simplify_prompt('verbs', 50, 50), 'Adjectives and adverbs:'));

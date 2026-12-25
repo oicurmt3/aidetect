@@ -787,7 +787,7 @@ render_head('Detector', 'detector');
                     formaction="./#humanise"
                     <?= $simplifyAvailable ? '' : 'disabled title="The DeepSeek key is not configured on this server."' ?>
                 >Humanise</button>
-                <p id="humanise-help" class="humanise-help">Light edits only the flagged sentences. Medium also rewrites around them. Full rewrites the whole text. Up to <?= number_format(humanise_options()['max_chars']) ?> characters; it writes and checks several drafts, so allow about a minute.</p>
+                <p id="humanise-help" class="humanise-help">Light edits only the flagged sentences. Medium changes as few sentences as it can. Full changes as many as it can. Up to <?= number_format(humanise_options()['max_chars']) ?> characters; it writes several versions of each sentence and checks the ones it uses, so allow about a minute.</p>
             </div>
         </div>
         <div class="tuning-panel simplifier-panel">

@@ -56,15 +56,11 @@ function analyse_text(string $text, string $mode, ?int $sensitivity = null): arr
     $points = 0.0;
     $humanPoints = 0.0;
     $findings = [];
+    $findingHits = [];
     $allHits = [];
+    $fixedFloors = fixed_signal_floors();
+    $humanChecked = false;
     $checked = 0;
-    $phraseSeen = [];
-    $phraseTier1 = false;
-    $wordSeen = [];
-    $fillerSeen = [];
-    $lexiconWords = [];
-    $lexiconPhrases = [];
-    $specificityCount = 0;
 
     foreach ($book['rules'] as $rule) {
         if (!in_array($mode, $rule['modes'] ?? ['article'], true)) {
@@ -76,6 +72,7 @@ function analyse_text(string $text, string $mode, ?int $sensitivity = null): arr
 
         $checked++;
         $categories[$rule['category']]['checked']++;
+        $humanChecked = $humanChecked || $rule['id'] === 'human_signals';
 
         $check = $rule['check'] ?? null;
         if (is_string($check) && function_exists('detect_' . $check)) {
@@ -101,62 +98,21 @@ function analyse_text(string $text, string $mode, ?int $sensitivity = null): arr
         }
 
         $hits = $result['hits'] ?? [];
-        $weighted = ((int) $rule['weight']) * $strength;
         $isHuman = ((int) $rule['weight']) < 0;
+        $note = (string) ($result['note'] ?? '');
 
-        if (!$isHuman && $rule['category'] === 'phrases') {
-            foreach ($hits as $phraseHit) {
-                if (!empty($phraseHit['phrase'])) {
-                    $phraseSeen[(string) $phraseHit['phrase']] = true;
-                }
-                if (($phraseHit['tier'] ?? 0) === 1) {
-                    $phraseTier1 = true;
-                }
-            }
-        }
-        if (!$isHuman && $rule['category'] === 'words') {
-            foreach ($hits as $wordHit) {
-                if (!empty($wordHit['word'])) {
-                    $wordSeen[(string) $wordHit['word']] = true;
-                }
-            }
-        }
-        if (!$isHuman && $rule['category'] === 'fillers') {
-            $group = (string) ($rule['group'] ?? '');
-            foreach ($hits as $fillerHit) {
-                if (!empty($fillerHit['phrase'])) {
-                    $fillerSeen[$group][(string) $fillerHit['phrase']] = true;
-                }
-            }
-        }
-        if (!$isHuman && $rule['category'] === 'lexicon') {
-            if ($rule['id'] === 'lexicon_words') {
-                foreach ($hits as $lexHit) {
-                    if (!empty($lexHit['word'])) {
-                        $lexiconWords[(string) $lexHit['word']] = true;
-                    }
-                }
-            } elseif ($rule['id'] === 'lexicon_phrases') {
-                foreach ($hits as $lexHit) {
-                    if (!empty($lexHit['phrase'])) {
-                        $lexiconPhrases[(string) $lexHit['phrase']] = true;
-                    }
-                }
-            } elseif ($rule['id'] === 'ai_specificity') {
-                $specificityCount = max($specificityCount, (int) ($result['count'] ?? 0));
-            }
-        }
-
-        if ($isHuman) {
-            $humanPoints += abs($weighted);
-        } else {
-            $points += $weighted;
-            $categories[$rule['category']]['points'] += $weighted;
-            $categories[$rule['category']]['fired']++;
+        // A quoted refusal ("I cannot help with that request") is reported
+        // speech, not a chatbot talking, so it does not set a floor.
+        $isFixed = isset($fixedFloors[$rule['id']]);
+        $floor = $isFixed ? $fixedFloors[$rule['id']] : 0;
+        if (in_array($rule['id'], ['knowledge_cutoff', 'refusal'], true) && hits_all_quoted($hits, $text)) {
+            $floor = 0;
+            $note = trim($note . ' Found only inside quotation marks, so it does not raise the score.');
         }
 
         $findings[] = [
             'id' => $rule['id'],
+            'density' => !empty($rule['density']),
             'category' => $rule['category'],
             'category_label' => $book['categories'][$rule['category']]['label'] ?? $rule['category'],
             'title' => $rule['title'],
@@ -165,143 +121,139 @@ function analyse_text(string $text, string $mode, ?int $sensitivity = null): arr
             'source' => $rule['source'] ?? '',
             'weight' => (int) $rule['weight'],
             'strength' => $strength,
-            'points' => round($weighted, 2),
+            'points' => 0.0,
+            'share' => 1.0,
+            'floor' => $floor,
+            'is_fixed' => $isFixed,
             'count' => (int) ($result['count'] ?? count($hits)),
             'hits' => array_slice($hits, 0, 10),
-            'note' => (string) ($result['note'] ?? ''),
+            'note' => $note,
             'is_human' => $isHuman,
         ];
+        $findingHits[] = $hits;
 
         if (!$isHuman) {
+            $findingIndex = count($findings) - 1;
             foreach ($hits as $hit) {
+                $hit['finding'] = $findingIndex;
                 $hit['rule_id'] = $rule['id'];
                 $hit['rule_title'] = $rule['title'];
                 $hit['rule_advice'] = $rule['advice'];
                 $hit['rule_summary'] = $rule['summary'];
                 $hit['category'] = $rule['category'];
-                $hit['points'] = $weighted;
                 $allHits[] = $hit;
             }
         }
     }
 
-    // Human signals soften the score rather than adding a separate verdict.
-    $damp = 1.0;
-    if ($humanPoints > 0) {
-        $damp = max(0.6, 1.0 - min(0.4, $humanPoints / 30.0));
+    // Several word lists overlap ("pivotal" is in four). The strongest rule
+    // claims each short match first; later rules score less for the same words.
+    $calibration = score_calibration();
+    $lengthFactor = length_factor($words, $calibration);
+    $order = array_keys($findings);
+    usort($order, static function (int $a, int $b) use ($findings): int {
+        return ($findings[$b]['weight'] * $findings[$b]['strength']) <=> ($findings[$a]['weight'] * $findings[$a]['strength']);
+    });
+    $claimed = [];
+    foreach ($order as $index) {
+        $finding = $findings[$index];
+        if ($finding['is_human']) {
+            $ramp = ramp($words, $calibration['human_from'], $calibration['human_full']);
+            $value = abs($finding['weight']) / 10 * $calibration['baseline'] * $finding['strength'] * $ramp;
+            $humanPoints += $value;
+            $findings[$index]['points'] = round(-$value, 2);
+            continue;
+        }
+        $categories[$finding['category']]['fired']++;
+        if ($finding['is_fixed']) {
+            continue;
+        }
+        if ($finding['density']) {
+            // Already a rate, so text length does not change it.
+            $value = $finding['weight'] * $finding['strength'];
+        } else {
+            // Repeats add less each time, and points are scaled for length.
+            $share = unclaimed_share($findingHits[$index], $claimed);
+            $value = $finding['weight'] * sqrt(min(12, max(1, $finding['count']))) / 2 * sqrt($share) * $lengthFactor;
+            $findings[$index]['share'] = round($share, 2);
+        }
+        $findings[$index]['points'] = round($value, 2);
+        $points += $value;
+        $categories[$finding['category']]['points'] += $value;
     }
-    $effective = max(0.0, $points * $damp);
+    foreach ($allHits as &$hit) {
+        $hit['points'] = $findings[$hit['finding']]['points'];
+        unset($hit['finding']);
+    }
+    unset($hit);
+
+    // The baseline stands for "nothing human-looking seen yet". Human signals
+    // take it away, so plain human prose ends near zero. It applies only when
+    // the human-signals rule is switched on.
+    $baseline = $humanChecked
+        ? $calibration['baseline'] * ramp($words, $calibration['baseline_from'], $calibration['baseline_full'])
+        : 0.0;
+    $evidence = max(0.0, $points + $baseline - $humanPoints);
+
+    // Without human signals, evidence is on a different scale, so it has its
+    // own anchors.
+    $anchors = $calibration[$humanChecked ? 'anchors' : 'anchors_rules_only'];
     $sensitivity = $sensitivity !== null
         ? max(0, min(100, $sensitivity))
         : (function_exists('setting_sensitivity') ? setting_sensitivity() : 50);
-    $divisor = 32.0 - ($sensitivity / 100.0) * 24.0;
-    $divisor = max(6.0, min(36.0, $divisor));
-    $score = $effective > 0 ? (int) round(100 * (1 - exp(-$effective / $divisor))) : 0;
+    $score = evidence_to_score($evidence * sensitivity_gain($sensitivity, $anchors), $anchors);
 
-    // A handful of rules are near-conclusive on their own: a refusal, a
-    // knowledge-cutoff note, or an exposed chatbot citation token. Vendor
-    // tracking parameters prove chatbot involvement, not authorship, so
-    // they get a slightly lower floor.
+    // Direct traces of a chatbot (a refusal, a leaked citation token, a
+    // tracking link) set a minimum score instead of adding evidence.
+    $floor = 0;
     foreach ($findings as $finding) {
-        if (in_array($finding['id'], ['knowledge_cutoff', 'refusal', 'chatbot_artifacts'], true)) {
-            $score = max($score, 88);
-        }
-        if ($finding['id'] === 'utm_ai') {
-            $score = max($score, 80);
-        }
+        $floor = max($floor, (int) $finding['floor']);
     }
 
     // A comment or edit summary that stacks several canned compliance
     // formulas is a stronger signal than any one formula alone.
     $formulaHits = 0;
     $formulaRules = 0;
-    $socialHits = 0;
     foreach ($findings as $finding) {
         if ($finding['category'] === 'summary' || $finding['id'] === 'customer_service') {
             $formulaHits += (int) $finding['count'];
             $formulaRules++;
         }
-        if ($finding['id'] === 'slop_social') {
-            $socialHits = (int) $finding['count'];
+        if ($finding['id'] === 'slop_social' && (int) $finding['count'] >= 4) {
+            $floor = max($floor, 60);
         }
     }
     if ($formulaHits >= 6 && $formulaRules >= 2) {
-        $score = max($score, 65);
+        $floor = max($floor, 65);
     }
-    if ($socialHits >= 4) {
-        $score = max($score, 60);
-    }
-
-    // Two or more phrases from the 100-phrase research list is a pattern;
-    // three or more is a strong one. The floor is higher when at least one
-    // phrase comes from the top 20 (42–182× more common in AI).
-    $phraseCount = count($phraseSeen);
-    if ($phraseCount >= 3) {
-        $score = max($score, $phraseTier1 ? 65 : 55);
-    } elseif ($phraseCount === 2) {
-        $score = max($score, $phraseTier1 ? 55 : 45);
-    } elseif ($phraseCount === 1 && $phraseTier1) {
-        $score = max($score, 40);
-    }
-
-    // Two of the fifteen individual high-frequency words is a pattern; four
-    // or more is a strong one.
-    $wordCount = count($wordSeen);
-    if ($wordCount >= 5) {
-        $score = max($score, 70);
-    } elseif ($wordCount === 4) {
-        $score = max($score, 60);
-    } elseif ($wordCount === 3) {
-        $score = max($score, 50);
-    } elseif ($wordCount === 2) {
-        $score = max($score, 40);
-    }
-
-    // Filler and buzzword phrases are stronger signals than formal
-    // transitions, which are common in human academic prose.
-    $fillerCount = count($fillerSeen['filler'] ?? []);
-    $buzzwordCount = count($fillerSeen['buzzword'] ?? []);
-    $transitionCount = count($fillerSeen['transition'] ?? []);
-    if ($fillerCount >= 3 || $buzzwordCount >= 3) {
-        $score = max($score, 55);
-    } elseif ($fillerCount >= 2 || $buzzwordCount >= 2) {
-        $score = max($score, 45);
-    }
-    if ($transitionCount >= 4) {
-        $score = max($score, 40);
-    }
-
-    // The curated lexicon: a cluster of distinctive words or phrases is
-    // meaningful; a single everyday-ish term is not.
-    $lexiconWordCount = count($lexiconWords);
-    if ($lexiconWordCount >= 5) {
-        $score = max($score, 55);
-    } elseif ($lexiconWordCount >= 3) {
-        $score = max($score, 45);
-    }
-    $lexiconPhraseCount = count($lexiconPhrases);
-    if ($lexiconPhraseCount >= 3) {
-        $score = max($score, 55);
-    } elseif ($lexiconPhraseCount >= 2) {
-        $score = max($score, 45);
-    }
-    if ($specificityCount >= 2) {
-        $score = max($score, 40);
-    }
-    $score = max(0, min(97, $score));
+    $score = max(0, min(97, max($score, $floor)));
 
     // A short sample cannot support rhythm or density claims.
     $confidence = 'good';
-    $confidenceNote = 'Enough text for the density checks to mean something.';
-    if ($words < 60) {
+    $confidenceNote = 'Enough text for the rhythm and density checks to mean something.';
+    if ($words < $calibration['min_words']) {
         $confidence = 'low';
         $confidenceNote = 'Short sample: phrase and formatting checks still apply, but rhythm and density checks need more text.';
-    } elseif ($words < 220) {
+    } elseif ($words < 200) {
         $confidence = 'moderate';
-        $confidenceNote = 'Fairly short: treat density results gently.';
+        $confidenceNote = 'Fairly short: accuracy improves from about 200 words.';
     }
 
     $band = score_band($score);
+    $tooShort = $mode === 'article' && $words > 0 && $words < $calibration['min_words'] && $score < 55;
+    if ($tooShort) {
+        $band = [
+            'key' => 'low',
+            'label' => 'Too short to judge',
+            'summary' => 'Under ' . $calibration['min_words'] . ' words, there is rarely enough to go on, so a low score does not mean a person wrote this. Add more text if you can.',
+        ];
+    }
+
+    // How unusual this is for human writing. Sensitivity does not change it.
+    // Left out when the score came from a fixed minimum.
+    $humanPercent = $mode === 'article' && !$tooShort && $words > 0 && $floor < $score
+        ? human_percent($evidence, $anchors)
+        : null;
 
     usort($findings, static function (array $a, array $b): int {
         return ($b['points'] <=> $a['points']) ?: ($b['weight'] <=> $a['weight']);
@@ -352,6 +304,10 @@ function analyse_text(string $text, string $mode, ?int $sensitivity = null): arr
         'confidence_note' => $confidenceNote,
         'points' => round($points, 2),
         'human_points' => round($humanPoints, 2),
+        'baseline' => round($baseline, 2),
+        'evidence' => round($evidence, 2),
+        'floor' => $floor,
+        'human_percent' => $humanPercent,
         'findings' => $findings,
         'human_note' => $humanNote,
         'categories' => $categories,
@@ -364,6 +320,238 @@ function analyse_text(string $text, string $mode, ?int $sensitivity = null): arr
         'stats' => $stats,
         'duration_ms' => (int) round((microtime(true) - $started) * 1000),
     ];
+}
+
+/**
+ * Whether an edited text has fewer AI signals than the original.
+ *
+ * Scores stop at 97 and can tie, so evidence decides next: it still moves when
+ * the score cannot.
+ */
+function result_is_better(array $candidate, array $original): bool
+{
+    if ((int) $candidate['score'] !== (int) $original['score']) {
+        return (int) $candidate['score'] < (int) $original['score'];
+    }
+    $change = (float) $candidate['evidence'] - (float) $original['evidence'];
+    if (abs($change) > 0.05) {
+        return $change < 0;
+    }
+    return (int) $candidate['fired'] < (int) $original['fired'];
+}
+
+/** Score calibration, fitted on labelled texts by tools/accuracy/fit.py. */
+function score_calibration(): array
+{
+    static $calibration = null;
+    if ($calibration === null) {
+        $calibration = require __DIR__ . '/data/calibration.php';
+    }
+    return $calibration;
+}
+
+/** Scale factor that makes points comparable between short and long texts. */
+function length_factor(int $words, array $calibration): float
+{
+    $length = max((int) $calibration['length_min'], $words);
+    return ($calibration['length_reference'] / $length) ** $calibration['length_exponent'];
+}
+
+/** Map evidence to 0–97 by straight lines between the calibrated anchors. */
+function evidence_to_score(float $evidence, array $anchors): int
+{
+    $previous = [0.0, 0.0];
+    foreach ($anchors as [$at, $score]) {
+        if ($evidence <= $at) {
+            $share = $at > $previous[0] ? ($evidence - $previous[0]) / ($at - $previous[0]) : 1.0;
+            return (int) round($previous[1] + $share * ($score - $previous[1]));
+        }
+        $previous = [(float) $at, (float) $score];
+    }
+    return (int) round($previous[1]);
+}
+
+/**
+ * What sensitivity multiplies the evidence by.
+ *
+ * At 50 about 1 in 20 human texts reaches 55. At 100 it is about 1 in 5, and
+ * at 0 about 1 in 100. Settings in between move evenly.
+ */
+function sensitivity_gain(int $sensitivity, array $anchors): float
+{
+    [, [$oneInFive], [$oneInTwenty], [$oneInHundred]] = $anchors;
+    $limit = $sensitivity >= 50 ? $oneInTwenty / $oneInFive : $oneInTwenty / $oneInHundred;
+    return 1.0 + ($limit - 1.0) * abs($sensitivity - 50) / 50;
+}
+
+/** 0 below $from, 1 above $full, and a straight line between. */
+function ramp(float $value, float $from, float $full): float
+{
+    return max(0.0, min(1.0, ($value - $from) / ($full - $from)));
+}
+
+/** Rough share of human test texts with at least this much evidence. */
+function human_percent(float $evidence, array $anchors): float
+{
+    $previous = [0.0, 100.0];
+    foreach ($anchors as [$at, , $percent]) {
+        if ($evidence <= $at) {
+            $share = $at > $previous[0] ? ($evidence - $previous[0]) / ($at - $previous[0]) : 1.0;
+            return $previous[1] + $share * ($percent - $previous[1]);
+        }
+        $previous = [(float) $at, (float) $percent];
+    }
+    return $previous[1];
+}
+
+/** Plain wording for the comparison with human writing. */
+function human_percent_text(?float $percent): string
+{
+    if ($percent === null) {
+        return '';
+    }
+    if ($percent < 1) {
+        return 'Fewer than 1 in 100 human texts in our tests scored this high.';
+    }
+    if ($percent > 60) {
+        return 'Most human texts in our tests scored this high or higher.';
+    }
+    if ($percent >= 40) {
+        return 'About half of the human texts in our tests scored this high or higher.';
+    }
+    return 'About 1 in ' . max(2, (int) round(100 / $percent)) . ' human texts in our tests scored this high or higher.';
+}
+
+/**
+ * Score a long text in sections of about 300 words.
+ *
+ * One AI-written section can disappear inside a long human document, so each
+ * section gets its own score. Returns [] when the text is too short to split.
+ *
+ * @return array<int,array{index:int,words:int,score:int,band:array,opening:string}>
+ */
+function analyse_sections(string $text, string $mode, ?int $sensitivity = null, int $target = 300): array
+{
+    if (word_count($text) < $target * 2) {
+        return [];
+    }
+    $chunks = [];
+    $current = '';
+    $count = 0;
+    foreach (preg_split('~\n\s*\n~u', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $paragraph) {
+        $pieces = word_count($paragraph) > $target ? split_sentences($paragraph) : [$paragraph];
+        foreach ($pieces as $position => $piece) {
+            $current .= ($current === '' ? '' : ($position === 0 ? "\n\n" : ' ')) . $piece;
+            $count += word_count($piece);
+            if ($count >= $target) {
+                $chunks[] = $current;
+                $current = '';
+                $count = 0;
+            }
+        }
+    }
+    if ($current !== '') {
+        if ($count < $target / 2 && $chunks !== []) {
+            $chunks[count($chunks) - 1] .= "\n\n" . $current;
+        } else {
+            $chunks[] = $current;
+        }
+    }
+    if (count($chunks) < 2) {
+        return [];
+    }
+
+    $sections = [];
+    foreach ($chunks as $index => $chunk) {
+        $result = analyse_text($chunk, $mode, $sensitivity);
+        $sections[] = [
+            'index' => $index + 1,
+            'words' => (int) $result['words'],
+            'score' => (int) $result['score'],
+            'band' => $result['band'],
+            'opening' => mb_strimwidth(trim((string) preg_replace('~\s+~u', ' ', $chunk)), 0, 90, '…', 'UTF-8'),
+        ];
+    }
+    return $sections;
+}
+
+/**
+ * Minimum scores for direct traces of a chatbot or hidden metadata.
+ *
+ * These rules never add evidence: one trace says something specific about how
+ * the text was handled, not how AI-like the prose is.
+ */
+function fixed_signal_floors(): array
+{
+    return [
+        'knowledge_cutoff' => 88,
+        'refusal' => 88,
+        'chatbot_artifacts' => 88,
+        'vsrmark' => 55,
+        'c2pa_wrapper' => 55,
+        'utm_ai' => 40,
+        'unicode_tags' => 40,
+        'zero_width_steg' => 20,
+        'reserved_ignorable' => 20,
+        'noncharacter' => 20,
+        'blank_carrier' => 15,
+    ];
+}
+
+/** True when every match sits inside quotation marks in its own paragraph. */
+function hits_all_quoted(array $hits, string $text): bool
+{
+    if ($hits === []) {
+        return false;
+    }
+    foreach ($hits as $hit) {
+        $before = substr($text, 0, (int) $hit['start']);
+        $break = strrpos($before, "\n");
+        $before = $break === false ? $before : substr($before, $break + 1);
+        $open = substr_count($before, '"') % 2 === 1
+            || substr_count($before, '“') > substr_count($before, '”');
+        if (!$open) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * Share of a rule's matches that no stronger rule has already counted.
+ *
+ * Only short matches take part. A long match, such as a whole list line,
+ * would otherwise hide every word inside it.
+ */
+function unclaimed_share(array $hits, array &$claimed): float
+{
+    $total = 0;
+    $new = 0;
+    $spans = [];
+    foreach ($hits as $hit) {
+        $start = (int) $hit['start'];
+        $end = (int) $hit['end'];
+        $total++;
+        if ($end - $start > 60) {
+            $new++;
+            continue;
+        }
+        $taken = false;
+        foreach ($claimed as [$from, $to]) {
+            if ($start < $to && $end > $from) {
+                $taken = true;
+                break;
+            }
+        }
+        if (!$taken) {
+            $new++;
+            $spans[] = [$start, $end];
+        }
+    }
+    foreach ($spans as $span) {
+        $claimed[] = $span;
+    }
+    return $total === 0 ? 1.0 : $new / $total;
 }
 
 /** Verdict text for a score. Deliberately cautious. */
@@ -425,7 +613,7 @@ function text_stats(string $text): array
 /** Sentence ranges with byte offsets, for the rhythm chart. */
 function sentence_ranges(string $text): array
 {
-    $parts = preg_split('~(?<=[.!?])\s+(?=[“"\'(\[]?[A-Z0-9])~u', $text, -1, PREG_SPLIT_OFFSET_CAPTURE) ?: [];
+    $parts = preg_split(sentence_break_pattern(), $text, -1, PREG_SPLIT_OFFSET_CAPTURE) ?: [];
     $out = [];
     foreach ($parts as $part) {
         $raw = (string) ($part[0] ?? '');
@@ -531,11 +719,23 @@ function build_sentence_series(string $text, array $allHits, array $findings, ar
     return $series;
 }
 
+/**
+ * Regex for the space between two sentences.
+ *
+ * The lookbehinds skip common abbreviations and single initials, so
+ * "Dr. Smith met J. Jones" stays one sentence.
+ */
+function sentence_break_pattern(): string
+{
+    return '~(?<=[.!?]|[.!?]["”\'’)\]])'
+        . '(?<!\bMr\.|\bMrs\.|\bMs\.|\bDr\.|\bProf\.|\bSt\.|\bJr\.|\bSr\.|\bvs\.|\be\.g\.|\bi\.e\.|\bNo\.|\bFig\.|\bapprox\.|\bca\.|\bal\.|\b[A-Z]\.)'
+        . '\s+(?=[“"\'(\[]?[A-Z0-9])~u';
+}
+
 /** Split sentences without choking on common abbreviations. */
 function split_sentences(string $text): array
 {
-    $text = preg_replace('~\b(?:Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|etc|e\.g|i\.e|No|Fig|approx)\.~iu', '$0', $text) ?? $text;
-    $parts = preg_split('~(?<=[.!?])\s+(?=[“"\'(\[]?[A-Z0-9])~u', trim($text)) ?: [];
+    $parts = preg_split(sentence_break_pattern(), trim($text)) ?: [];
     $out = [];
     foreach ($parts as $part) {
         $part = trim($part);
@@ -876,7 +1076,7 @@ function detect_phrase_list(string $text, array $stats, array $rule): array
 
     foreach ($items as $item) {
         $phrase = (string) $item['phrase'];
-        $re = phrase_pattern($phrase);
+        $re = phrase_pattern_flexible($phrase);
         $matched = preg_match_all($re, $text, $matches, PREG_OFFSET_CAPTURE);
         if ($matched === false || $matched === 0) {
             continue;
@@ -943,7 +1143,6 @@ function detect_repetition_ngrams(string $text, array $stats, array $rule): arra
         return ['strength' => 0.0, 'hits' => [], 'count' => 0, 'note' => ''];
     }
 
-    $threshold = $length <= 5000 ? 3 : 4;
     preg_match_all('~[\p{L}\p{N}][\p{L}\p{N}\'’\-]*~u', $text, $matches, PREG_OFFSET_CAPTURE);
     $tokens = [];
     foreach ($matches[0] ?? [] as $pair) {
@@ -954,6 +1153,8 @@ function detect_repetition_ngrams(string $text, array $stats, array $rule): arra
     if ($tokenCount < 4) {
         return ['strength' => 0.0, 'hits' => [], 'count' => 0, 'note' => ''];
     }
+    // Longer texts repeat more by chance, so the bar rises with length.
+    $threshold = max(4, (int) ceil($tokenCount / 90));
 
     $stop = array_fill_keys([
         'the', 'a', 'an', 'and', 'or', 'but', 'if', 'then', 'than', 'that', 'this', 'these', 'those',
@@ -1074,46 +1275,85 @@ function detect_rule_three(string $text, array $stats, array $rule): array{    $
     ];
 }
 
-function detect_uniform_sentences(string $text, array $stats, array $rule): array
+/** Sentence-length variation: standard deviation ÷ mean, or null if unknown. */
+function sentence_variation(array $lengths, int $minimum): ?float
 {
-    $lengths = $stats['sentence_lengths'];
     $n = count($lengths);
-    if ($n < 8) {
-        return ['strength' => 0.0, 'hits' => [], 'count' => 0, 'note' => 'Need at least 8 sentences.'];
+    if ($n < $minimum) {
+        return null;
     }
     $mean = array_sum($lengths) / $n;
+    if ($mean <= 0) {
+        return null;
+    }
     $variance = 0.0;
     foreach ($lengths as $length) {
         $variance += ($length - $mean) ** 2;
     }
-    $sd = sqrt($variance / $n);
-    $cv = $mean > 0 ? $sd / $mean : 0.0;
-    $inBand = 0;
-    foreach ($lengths as $length) {
-        if ($length >= 8 && $length <= 20) {
-            $inBand++;
+    return sqrt($variance / $n) / $mean;
+}
+
+function detect_uniform_sentences(string $text, array $stats, array $rule): array
+{
+    $variation = sentence_variation($stats['sentence_lengths'], 8);
+    if ($variation === null) {
+        return ['strength' => 0.0, 'hits' => [], 'count' => 0, 'note' => 'Need at least 8 sentences.'];
+    }
+    return [
+        'strength' => 1.0 - ramp($variation, 0.3, 0.5),
+        'hits' => [],
+        'count' => 1,
+        'note' => sprintf('Sentence length varies by %.0f%% of the average across %d sentences.', $variation * 100, count($stats['sentence_lengths'])),
+    ];
+}
+
+function detect_participle_tail(string $text, array $stats, array $rule): array
+{
+    // The excluded words end in "-ing" without adding a comment.
+    $re = '~(,\s+(?:\w+ly\s+)?(?!(?:includ|dur|accord|regard|concern|follow|noth|someth|anyth|everyth|morn|even|exclud|depend|assum|bring|spring|string|build|wedd|ceil|ring|king|thing|sibling)(?:ing)?\b)\w{3,}ing\b)[^.!?\n]{5,}[.!?]~iu';
+    $hits = [];
+    if (preg_match_all($re, $text, $matches, PREG_OFFSET_CAPTURE)) {
+        foreach ($matches[1] as $pair) {
+            $lead = strlen((string) $pair[0]) - strlen(ltrim((string) $pair[0], ", \t\n"));
+            $start = (int) $pair[1] + $lead;
+            $fragment = substr((string) $pair[0], $lead);
+            $hits[] = ['start' => $start, 'end' => $start + strlen($fragment), 'text' => $fragment];
         }
     }
-    $share = $inBand / $n;
+    $n = count($hits);
+    // Full strength at 1.2 per 100 words; held back below 150 words, where
+    // one match already looks like a high rate.
+    $rate = $n / max(1, $stats['words']) * 100;
+    return [
+        'strength' => min(1.0, $rate / 1.2) * min(1.0, $stats['words'] / 150),
+        'hits' => array_slice($hits, 0, 40),
+        'count' => $n,
+        'note' => $n > 0 ? sprintf('%d in %d words (%.1f per 100).', $n, $stats['words'], $rate) : '',
+    ];
+}
 
-    $strength = 0.0;
-    if ($share >= 0.8 && $cv <= 0.4) {
-        $strength = 1.0;
-    } elseif ($share >= 0.7 && $cv <= 0.5) {
-        $strength = 0.6;
+/** Figures and bracketed details per 100 words. */
+function concrete_rates(string $text, int $words): array
+{
+    $words = max(1, $words);
+    return [
+        'numbers' => (int) preg_match_all('~\b\d~u', $text) / $words * 100,
+        'brackets' => substr_count($text, '(') / $words * 100,
+    ];
+}
+
+function detect_few_specifics(string $text, array $stats, array $rule): array
+{
+    if ($stats['words'] < 150) {
+        return ['strength' => 0.0, 'hits' => [], 'count' => 0, 'note' => ''];
     }
-
+    $rates = concrete_rates($text, $stats['words']);
+    $strength = max(0.0, 1.0 - ($rates['numbers'] / 0.6 + $rates['brackets'] / 0.4));
     return [
         'strength' => $strength,
         'hits' => [],
-        'count' => $inBand,
-        'note' => sprintf(
-            '%d of %d sentences are 8–20 words (%.0f%%); length variation is %.2f.',
-            $inBand,
-            $n,
-            $share * 100,
-            $cv
-        ),
+        'count' => $strength > 0 ? 1 : 0,
+        'note' => sprintf('%.1f figures and %.1f bracketed details per 100 words.', $rates['numbers'], $rates['brackets']),
     ];
 }
 
@@ -1626,7 +1866,8 @@ function detect_slop_structure(string $text, array $stats, array $rule): array
             $fragments++;
         }
     }
-    if ($fragments >= 4) {
+    $sentenceCount = max(1, count($sentences));
+    if ($fragments >= 4 && $fragments / $sentenceCount >= 0.25) {
         $types['fragment drumbeat'] = true;
     }
 
@@ -1638,7 +1879,7 @@ function detect_slop_structure(string $text, array $stats, array $rule): array
             $starters[$first] = ($starters[$first] ?? 0) + 1;
         }
     }
-    if ($starters !== [] && max($starters) >= 3) {
+    if ($starters !== [] && max($starters) >= 5 && max($starters) / $sentenceCount >= 0.35) {
         $types['repeated sentence starters'] = true;
     }
 
@@ -1729,9 +1970,11 @@ function detect_slop_social(string $text, array $stats, array $rule): array
 
     $lines = array_values(array_filter(array_map('trim', preg_split('~\n~u', trim($text)) ?: [])));
     if (count($lines) >= 8) {
+        // Each line must also end like a sentence. Text pasted from a PDF or
+        // an email has short lines too, but they break mid-sentence.
         $short = 0;
         foreach ($lines as $line) {
-            if (word_count($line) <= 12) {
+            if (word_count($line) <= 12 && preg_match('~[.!?:…]["”’)]?$~u', $line)) {
                 $short++;
             }
         }
@@ -1789,71 +2032,53 @@ function detect_slop_social(string $text, array $stats, array $rule): array
     ];
 }
 
-function detect_human_signals(string $text, array $stats, array $rule): array
+/** How strongly each human-writing signal shows, from 0 to 1. */
+function human_signal_levels(string $text, array $stats): array
 {
     $words = max(1, $stats['words']);
-    $evidence = 0.0;
-    $notes = [];
-    $hits = [];
+    $rate = static fn (string $re): float => (int) preg_match_all($re, $text) / $words * 100;
+    $concrete = concrete_rates($text, $stats['words']);
+    $variation = sentence_variation($stats['sentence_lengths'], 5);
 
-    $contractions = hits_for('~\b\w+(?:\'|’)(?:t|s|re|ve|ll|d|m)\b~iu', $text, 40);
-    $rate = count($contractions) / $words * 100;
-    if ($rate >= 0.8) {
-        $evidence += 0.3;
-        $notes[] = 'contractions';
-        $hits = array_merge($hits, array_slice($contractions, 0, 3));
-    }
-
-    $firstPerson = hits_for('~\b(?:I|we|my|our|me|us)\b~u', $text, 40);
-    if (count($firstPerson) / $words * 100 >= 0.8) {
-        $evidence += 0.2;
-        $notes[] = 'first person';
-    }
-
-    $plainVerbs = hits_for('~\b(?:wrote|moved|used|tried|died|bought|built|said)\b~iu', $text, 20);
-    if ($plainVerbs !== []) {
-        $evidence += 0.15;
-        $notes[] = 'plain verbs';
-    }
-
-    $copulas = hits_for('~\b(?:is|are|was|were)\b~iu', $text, 200);
-    if (count($copulas) / max(1, $stats['sentences']) >= 1.2) {
-        $evidence += 0.1;
-        $notes[] = 'plain is/are sentences';
-    }
-
-    $qualifiers = hits_for('~\b(?:very|perhaps|tends? to|pretty|really|quite|maybe|probably)\b~iu', $text, 30);
-    if (count($qualifiers) >= 3) {
-        $evidence += 0.1;
-        $notes[] = 'qualifiers';
-    }
-
-    $lengths = $stats['sentence_lengths'];
-    $n = count($lengths);
-    if ($n >= 5) {
-        $mean = array_sum($lengths) / $n;
-        $variance = 0.0;
-        foreach ($lengths as $length) {
-            $variance += ($length - $mean) ** 2;
-        }
-        $cv = $mean > 0 ? sqrt($variance / $n) / $mean : 0.0;
-        if ($cv >= 0.55) {
-            $evidence += 0.25;
-            $notes[] = 'varied sentence lengths';
-        }
-    }
-
-    $asides = hits_for('~\([^)]{4,80}\)~u', $text, 20);
-    if (count($asides) >= 2) {
-        $evidence += 0.1;
-        $notes[] = 'parenthetical asides';
-    }
-
-    $evidence = min(1.0, $evidence);
     return [
-        'strength' => $evidence,
-        'hits' => array_slice(merge_hits($hits, $text), 0, 4),
+        'first_person' => ramp($rate('~\b(?:I|my|me)\b~u'), 0, 2),
+        'everyday_words' => ramp($rate('~\b(?:got|get|gets|said|says|went|put|came|thing|things|lot|bit|stuff|guy|kind of|sort of)\b~iu'), 0, 1),
+        'qualifiers' => ramp($rate('~\b(?:very|perhaps|pretty|really|quite|maybe|probably|actually|just|though)\b~iu'), 0, 1.2),
+        'plain_verbs' => ramp($rate('~\b(?:is|are|was|were|had|has|be|been)\b~iu'), 2, 6),
+        'varied_rhythm' => $variation === null ? 0.0 : ramp($variation, 0.5, 0.8),
+        'concrete' => min(1.0, 0.55 * $concrete['numbers'] / 2 + 0.45 * $concrete['brackets']),
+    ];
+}
+
+/**
+ * Human-writing signals, from 0 to 1.
+ *
+ * Each part is weighted by how well it separated human from AI writing in
+ * testing. The weights are in inc/data/calibration.php.
+ */
+function detect_human_signals(string $text, array $stats, array $rule): array
+{
+    $labels = [
+        'first_person' => 'first person',
+        'everyday_words' => 'everyday words',
+        'qualifiers' => 'qualifiers',
+        'plain_verbs' => 'plain “is”, “was” and “had”',
+        'varied_rhythm' => 'varied sentence lengths',
+        'concrete' => 'figures and bracketed details',
+    ];
+    $parts = score_calibration()['human_parts'];
+    $strength = 0.0;
+    $notes = [];
+    foreach (human_signal_levels($text, $stats) as $key => $level) {
+        $strength += ($parts[$key] ?? 0) * $level;
+        if ($level >= 0.35) {
+            $notes[] = $labels[$key];
+        }
+    }
+    return [
+        'strength' => min(1.0, $strength),
+        'hits' => [],
         'count' => count($notes),
-        'note' => $notes === [] ? '' : 'Human-leaning: ' . implode(', ', $notes) . '.',
+        'note' => $notes === [] ? 'Only faint traces in this text.' : 'Human-leaning: ' . implode(', ', $notes) . '.',
     ];
 }

@@ -44,8 +44,8 @@ render_head('About', 'about');
             <strong>Remove hidden marks</strong>.
         </p>
         <p>
-            It also looks for signs of <em>human</em> writing — contractions,
-            plain verbs, varied sentence lengths — and lets those pull the score
+            It also looks for signs of <em>human</em> writing — figures and
+            other concrete details, varied sentence lengths, plain verbs — and lets those pull the score
             down. And it lists the signs that need a human: dead links,
             unverifiable book pages, a sudden change in an editor’s style.
         </p>
@@ -81,23 +81,23 @@ render_head('About', 'about');
     <section class="card">
         <h2>How the score works</h2>
         <p>
-            Each rule has a weight from 1 to 10, reflecting how strong a sign it
-            is on its own. A single match earns part of the weight; repeated or
-            clustered matches earn more. The weighted evidence becomes a 0–100
-            score on a curve. Human signals subtract a small amount.
+            Each rule has a weight from 0 to 10, set by how well it separated AI
+            from human writing in testing. Repeated matches add less each time,
+            and points are scaled for length. Every text also gets starting
+            points, which human-writing signals take away.
         </p>
         <p>
-            Three checks are treated as nearly conclusive: a knowledge-cutoff
-            disclaimer, a chatbot refusal, and an exposed citation token. A
-            vendor tracking parameter in a URL (<code>utm_source=chatgpt.com</code>)
-            proves a chatbot was involved in finding the link, so it sets a high
-            floor of 80 — but it does not prove the prose was generated.
-            Several stacked canned-compliance formulas in a comment or edit
-            summary set a floor of 65. Two research phrases set 45 (or 55 with
-            a top-20 phrase); three set 55 (or 65 with a top-20 phrase). Two
-            high-frequency words set 40, three 50, four 60, five or more 70.
-            Two filler or buzzword phrases set 45; three set 55. Three lexicon
-            words or two lexicon phrases set 45.
+            The score is set against human writing. At sensitivity 50, about 1 in 5 human texts
+            scores 35 or more, 1 in 20 scores 55 or more, and 1 in 100 scores 75
+            or more. College essays and research abstracts are flagged more often
+            than that. Under 100 words there is rarely enough to judge.
+        </p>
+        <p>
+            Three signs are treated as nearly conclusive and set a minimum score
+            of 88: a knowledge-cutoff disclaimer, a chatbot refusal and an exposed
+            citation token. A link with <code>utm_source=chatgpt.com</code> sets
+            40, because it shows a chatbot supplied the link, not that it wrote
+            the text. Stacked canned-compliance formulas set 65.
         </p>
         <p>
             The score is <strong>not a probability</strong>. “80” does not mean

@@ -16,7 +16,7 @@ $manualRules = count($book['manual'] ?? []);
 $ruleRows = [];
 foreach ($book['rules'] as $rule) {
     $weight = (int) ($rule['weight'] ?? 0);
-    $sign = $weight < 0 ? 'human signal (negative weight)' : 'AI signal (positive weight)';
+    $sign = $weight < 0 ? 'human signal' : ($weight === 0 ? 'editing advice' : 'AI signal');
     $check = $rule['check'] ?? null;
     $detector = is_string($check) && $check !== ''
         ? 'function detect_' . e($check) . '()'
@@ -26,17 +26,24 @@ foreach ($book['rules'] as $rule) {
     $category = (string) ($rule['category'] ?? '');
     $id = (string) ($rule['id'] ?? '');
 
-    $floors = [];
-    if ($category === 'phrases') { $floors[] = 'phrase floors (40 / 45 / 55 / 65)'; }
-    if ($category === 'words') { $floors[] = 'word floors (40 / 50 / 60 / 70)'; }
-    if ($category === 'fillers') { $floors[] = 'filler/buzzword/transition floors'; }
-    if ($category === 'lexicon') { $floors[] = 'lexicon word/phrase/specificity floors'; }
-    if ($category === 'summary' || $id === 'customer_service') { $floors[] = 'compliance formula stack (65)'; }
-    if ($id === 'slop_social') { $floors[] = 'social slop floor (60)'; }
-    if (in_array($id, ['knowledge_cutoff', 'refusal', 'chatbot_artifacts'], true)) { $floors[] = 'conclusive floor (88)'; }
-    if ($id === 'utm_ai') { $floors[] = 'vendor tracking floor (80)'; }
-    if ($weight < 0) { $floors[] = 'feeds human damping (bucket human_points)'; }
-    if ($floors === []) { $floors[] = 'adds weighted points only (no floor)'; }
+    $fixedFloors = fixed_signal_floors();
+    if (isset($fixedFloors[$id])) {
+        $use = 'sets a minimum score of ' . $fixedFloors[$id] . '; adds no points';
+    } elseif ($weight < 0) {
+        $use = 'takes away starting points';
+    } elseif ($weight === 0) {
+        $use = 'shown for editing only; adds nothing to the score';
+    } elseif (!empty($rule['density'])) {
+        $use = 'adds weight × strength; measured per 100 words, so not scaled for length';
+    } else {
+        $use = 'adds points for each match, scaled for length';
+    }
+    if ($category === 'summary' || $id === 'customer_service') {
+        $use .= '; six or more matches across two of these rules set a minimum of 65';
+    }
+    if ($id === 'slop_social') {
+        $use .= '; four or more matches set a minimum of 60';
+    }
 
     $ruleRows[] = [
         'id' => $id,
@@ -52,7 +59,7 @@ foreach ($book['rules'] as $rule) {
         'source' => (string) ($rule['source'] ?? ''),
         'patterns' => $patterns,
         'ai_patterns' => $aiPatterns,
-        'floors' => implode('; ', $floors),
+        'use' => $use,
     ];
 }
 
@@ -70,6 +77,7 @@ $exampleText = <<<'TXT'
 In today's rapidly evolving digital landscape, the Riverside Community Arts Centre has become a pivotal institution, serving as a vibrant hub that fosters creativity, collaboration, and community. It is important to note that its comprehensive restoration in 2019 — funded by a $2.4 million grant — not only preserved the building's heritage but also cemented its role as a cornerstone of civic life. Experts agree that the centre's multifaceted programmes, which range from residencies and exhibitions to youth workshops, play a crucial role in shaping a more inclusive society. The centre boasts three galleries, a workshop space, and a small theatre, and welcomed 48,000 visitors in 2023. This seamless blend of tradition and innovation underscores the centre's enduring importance. In conclusion, the Riverside Community Arts Centre stands as a testament to the transformative power of community-driven cultural investment, highlighting the vital role of the arts in a nuanced and rapidly changing world.
 TXT;
 
+$calibration = score_calibration();
 $workflows = [
     ['Article', 'article', 0],
     ['Article', 'article', 25],
@@ -86,19 +94,29 @@ $workflows = [
 $workflowRows = [];
 foreach ($workflows as $index => [$label, $mode, $workflowSensitivity]) {
     $result = analyse_text($exampleText, $mode, $workflowSensitivity);
-    $divisor = max(6.0, min(36.0, 32.0 - ($workflowSensitivity / 100.0) * 24.0));
+    $gain = sensitivity_gain($workflowSensitivity, $calibration[(float) $result['baseline'] > 0 ? 'anchors' : 'anchors_rules_only']);
     $topCategory = (string) ($result['top_category'] ?? '');
-    $topLabel = $topCategory !== '' ? (string) ($book['categories'][$topCategory]['label'] ?? $topCategory) : '—';
+    $topLabel = $topCategory !== '' ? $topCategory : '—';
     $workflowRows[] = [
         'n' => $index + 1,
         'label' => $label,
         'sensitivity' => $workflowSensitivity,
-        'divisor' => number_format($divisor, 1),
+        'gain' => number_format($gain, 2),
+        'evidence' => number_format((float) $result['evidence'], 1),
         'score' => (int) $result['score'],
         'fired' => (int) $result['fired'],
         'top' => $topLabel,
     ];
 }
+
+$partLabels = [
+    'first_person' => 'First person (I, my, me)',
+    'everyday_words' => 'Everyday words (got, said, thing, lot)',
+    'qualifiers' => 'Qualifiers (very, perhaps, just)',
+    'plain_verbs' => 'Plain verbs (is, was, had)',
+    'varied_rhythm' => 'Varied sentence lengths',
+    'concrete' => 'Figures and bracketed details',
+];
 
 render_head('Scoring internals', '');
 ?>
@@ -110,55 +128,55 @@ render_head('Scoring internals', '');
 </section>
 
 <div class="card">
-    <h2>1. Raw weighted points</h2>
-    <p>For each automatic rule that applies to the selected mode, the engine finds matches and gives them a <strong>strength</strong> (usually <code>1.0</code> for a plain regex hit; some detectors return a partial strength).</p>
-    <pre>weighted points = rule weight × match strength</pre>
-    <p>Positive weights add to <strong>AI points</strong>. Negative weights are the human-writing signals; their absolute value goes into a separate <strong>human points</strong> bucket instead.</p>
-    <p>AI-added patterns (custom/AI-improved rules) are run in addition to a rule’s native patterns and contribute at least <code>0.45</code> strength when they match.</p>
+    <h2>1. Points from the rules</h2>
+    <p>Each rule that finds something adds points. Repeated matches add less each time, and points are scaled so that short and long texts can be compared.</p>
+    <pre>points = weight × √(matches, up to 12) ÷ 2 × √(share) × length factor
+length factor = (<?= (int) $calibration['length_reference'] ?> ÷ words) ^ <?= e((string) $calibration['length_exponent']) ?>   (words counted as at least <?= (int) $calibration['length_min'] ?>)</pre>
+    <p><strong>Share</strong> is the part of a rule’s matches that no stronger rule has already counted, so a word on four lists is not counted four times.</p>
+    <p>Three rules measure a rate instead of counting matches: sentences that end with an “-ing” comment, flat sentence rhythm, and few concrete details. They add <code>weight × strength</code> with no length factor.</p>
 </div>
 
 <div class="card">
-    <h2>2. Human damping</h2>
-    <p>Human signals soften the raw AI total rather than subtracting point-for-point.</p>
-    <pre>damp = max(0.6, 1.0 − min(0.4, human_points ÷ 30))
-effective = AI_points × damp</pre>
-    <p>Damping never goes below <code>0.6</code>, so strong AI evidence cannot be washed out entirely by a few human signals.</p>
-</div>
-
-<div class="card">
-    <h2>3. Sensitivity and the score curve</h2>
-    <p>Detection sensitivity changes only the curve divisor, not which rules fire.</p>
-    <pre>divisor = 32 − (sensitivity ÷ 100) × 24   (clamped 6 … 36)
-score = round(100 × (1 − e^(−effective ÷ divisor)))</pre>
-    <p>The result is an exponential curve: a little evidence moves the score quickly, then each additional point of evidence has diminishing effect.</p>
+    <h2>2. Starting points and human signals</h2>
+    <p>Every text gets up to <strong><?= e((string) $calibration['baseline']) ?></strong> starting points, fading in between <?= (int) $calibration['baseline_from'] ?> and <?= (int) $calibration['baseline_full'] ?> words. Human-writing signals take them away, and count fully from <?= (int) $calibration['human_full'] ?> words.</p>
+    <pre>evidence = rule points + starting points − human signals   (never below 0)</pre>
     <table>
-        <thead><tr><th>Sensitivity</th><th>Divisor</th><th>Effect</th></tr></thead>
+        <thead><tr><th>Human signal</th><th>Most it can take away</th></tr></thead>
         <tbody>
-            <tr><td>0</td><td>32</td><td>Gentlest curve — needs the most evidence</td></tr>
-            <tr><td>25</td><td>26</td><td></td></tr>
-            <tr><td>50</td><td>20</td><td>Default</td></tr>
-            <tr><td>75</td><td>14</td><td></td></tr>
-            <tr><td>100</td><td>8</td><td>Strictest curve — small evidence scores high</td></tr>
+            <?php foreach ($calibration['human_parts'] as $part => $partShare): ?>
+            <tr><td><?= e($partLabels[$part] ?? $part) ?></td><td><?= e(number_format($partShare * $calibration['baseline'], 1)) ?></td></tr>
+            <?php endforeach; ?>
         </tbody>
     </table>
 </div>
 
 <div class="card">
-    <h2>4. Hard floors</h2>
-    <p>After the curve, several patterns impose a minimum score regardless of the curve result. The score is the <strong>higher</strong> of the curve value and any floor.</p>
+    <h2>3. From evidence to a score</h2>
+    <p>The score is set against human writing. The share column is the part of the human test texts with at least that much evidence, with each type of writing counted about equally. Scores between the rows follow a straight line.</p>
+    <table>
+        <thead><tr><th>Evidence</th><th>Score</th><th>Human texts scoring this high</th></tr></thead>
+        <tbody>
+            <?php foreach (array_slice($calibration['anchors'], 0, 4) as [$anchorEvidence, $anchorScore, $anchorShare]): ?>
+            <tr><td><?= e((string) $anchorEvidence) ?></td><td><?= (int) $anchorScore ?></td><td>about <?= e((string) $anchorShare) ?>%</td></tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+    <p>Detection sensitivity multiplies the evidence first. At 50 it changes nothing. At 100, about 1 in 5 human texts scores 55 or more; at 0, about 1 in 100 does. The shares above only hold at 50.</p>
+    <p>If the human-signals rule is switched off in Admin, there are no starting points and a second set of bands applies, set the same way. In testing that version was less accurate.</p>
+</div>
+
+<div class="card">
+    <h2>4. Minimum scores</h2>
+    <p>Direct traces of a chatbot add no points. They set a minimum, and the score is the higher of the two.</p>
     <ul class="tight-list">
-        <li><strong>88</strong> — refusal, knowledge-cutoff note, or exposed chatbot citation token.</li>
-        <li><strong>80</strong> — vendor tracking URL parameter (<code>utm_ai</code>).</li>
+        <li><strong>88</strong> — refusal, knowledge-cutoff note, or exposed chatbot citation token. A refusal or cutoff note found only inside quotation marks does not count.</li>
         <li><strong>65</strong> — six or more canned compliance formulas across two or more rules.</li>
-        <li><strong>60</strong> — four or more social slop hits.</li>
-        <li><strong>65 / 55 / 40</strong> — 3+, 2, or 1 top-tier 100-phrase hits (higher tier raises the floor).</li>
-        <li><strong>70 / 60 / 50 / 40</strong> — 5+, 4, 3, or 2 of the fifteen high-frequency words.</li>
-        <li><strong>55 / 45</strong> — 3+ or 2 filler or buzzword phrases.</li>
-        <li><strong>40</strong> — four or more formal-transition phrases.</li>
-        <li><strong>55 / 45</strong> — 5+/3+ lexicon words, or 3+/2+ lexicon phrases.</li>
-        <li><strong>40</strong> — two or more generic-detail/specificity markers.</li>
+        <li><strong>60</strong> — four or more social-media slop matches.</li>
+        <li><strong>55</strong> — VSRMark sequence or C2PA wrapper.</li>
+        <li><strong>40</strong> — chatbot tracking link (<code>utm_ai</code>) or hidden Unicode tag characters.</li>
+        <li><strong>15–20</strong> — other hidden characters.</li>
     </ul>
-    <p>Finally the score is clamped to <strong>0–97</strong>. It is never presented as a probability.</p>
+    <p>The score is kept between <strong>0 and 97</strong>. It is never presented as a probability.</p>
 </div>
 
 <div class="card">
@@ -177,7 +195,7 @@ score = round(100 × (1 − e^(−effective ÷ divisor)))</pre>
             <dt>Modes</dt><dd><?= e($rule['modes']) ?></dd>
             <dt>Sign</dt><dd><?= e($rule['sign']) ?></dd>
             <dt>Detector</dt><dd><code><?= $rule['detector'] ?></code></dd>
-            <dt>Score use</dt><dd><?= e($rule['floors']) ?></dd>
+            <dt>Score use</dt><dd><?= e($rule['use']) ?></dd>
             <dt>Summary</dt><dd><?= e($rule['summary']) ?></dd>
             <dt>Advice</dt><dd><?= e($rule['advice']) ?></dd>
             <dt>Source</dt><dd><?= e($rule['source']) ?></dd>
@@ -213,18 +231,18 @@ score = round(100 × (1 − e^(−effective ÷ divisor)))</pre>
     <p>Any edit, rewrite, or pasted change re-runs the whole rulebook on the new text with the same mode and sensitivity.</p>
     <h3>Admin rule settings</h3>
     <ul class="tight-list">
-        <li>Disabling a rule removes its points and its possible floors.</li>
-        <li>Changing a rule’s weight scales its contribution directly.</li>
+        <li>Disabling a rule removes its points and any minimum score it sets. Disabling the human-signals rule also removes the starting points.</li>
+        <li>Changing a rule’s weight scales its points directly, and moves the score away from the tested settings.</li>
         <li>Custom words/phrases and regex rules add new findings and points.</li>
         <li>AI rule improvements add patterns to existing rules.</li>
     </ul>
     <h3>Detection sensitivity</h3>
-    <p>Changes the curve divisor only. Higher = same evidence produces a higher score.</p>
+    <p>Multiplies the evidence only. Higher means the same evidence gives a higher score.</p>
     <h3>Humaniser, simplifier and reader-level rewrites</h3>
     <p>These produce new text, which is re-analysed. They change the score only to the extent the new text has different findings.</p>
     <ul class="tight-list">
         <li><strong>Simplifier</strong> is not score-gated: a changed rewrite is applied because its purpose is plainer style.</li>
-        <li><strong>Humaniser</strong> keeps a rewrite only if it improves the score, or keeps the same score with fewer rules fired.</li>
+        <li><strong>Humaniser</strong> keeps a rewrite only if it lowers the score, or keeps the same score with less evidence.</li>
         <li><strong>Reader-level</strong> keeps the best readability version and reports its own score.</li>
         <li><strong>AI fix</strong> only offers replacements that do not raise the score.</li>
     </ul>
@@ -246,7 +264,8 @@ score = round(100 × (1 − e^(−effective ÷ divisor)))</pre>
                 <th>#</th>
                 <th>Mode</th>
                 <th>Sensitivity</th>
-                <th>Divisor</th>
+                <th>Evidence</th>
+                <th>Multiplier</th>
                 <th>Score</th>
                 <th>Rules fired</th>
                 <th>Top category</th>
@@ -258,7 +277,8 @@ score = round(100 × (1 − e^(−effective ÷ divisor)))</pre>
                 <td><?= $row['n'] ?></td>
                 <td><?= e($row['label']) ?></td>
                 <td><?= $row['sensitivity'] ?></td>
-                <td><?= e($row['divisor']) ?></td>
+                <td><?= e($row['evidence']) ?></td>
+                <td>×<?= e($row['gain']) ?></td>
                 <td><strong><?= $row['score'] ?></strong></td>
                 <td><?= $row['fired'] ?></td>
                 <td><?= e($row['top']) ?></td>
@@ -266,13 +286,13 @@ score = round(100 × (1 − e^(−effective ÷ divisor)))</pre>
             <?php endforeach; ?>
         </tbody>
     </table>
-    <p>Article sensitivity 50 (row 3) is the default. Higher sensitivity lowers the divisor, so the same evidence produces a higher score. Comment and summary modes run different rule subsets, which changes both the score and the top category.</p>
+    <p>Article sensitivity 50 (row 3) is the default. Higher sensitivity multiplies the evidence, so the score rises. Comment and summary modes run different rule subsets, which changes both the score and the top category.</p>
 </div>
 
 <div class="card">
     <h2>8. Rulebook size and confidence</h2>
     <p>Current automatic rules: <strong><?= $autoRules ?></strong>. Manual context checks: <strong><?= $manualRules ?></strong>. Manual checks are listed but not scored.</p>
-    <p>Short samples get a lower confidence note: under 60 words is low confidence, under 220 is moderate. Density and rhythm claims need enough text.</p>
+    <p>Short samples get a lower confidence note: under <?= (int) $calibration['min_words'] ?> words is low confidence, under 200 is moderate. In Article mode, a text under <?= (int) $calibration['min_words'] ?> words that scores below 55 is labelled “Too short to judge”.</p>
 </div>
 </div>
 <?php render_foot(); ?>

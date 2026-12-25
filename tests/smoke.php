@@ -41,7 +41,8 @@ echo "Sample scores\n";
 $expectations = [
     'ai' => [70, 97],
     'phrases' => [70, 97],
-    'human' => [0, 10],
+    // 15 is the middle score for human texts, so allow anything below 35.
+    'human' => [0, 34],
     'markdown' => [70, 97],
     'comment' => [55, 97],
     'slop' => [55, 97],
@@ -76,7 +77,7 @@ foreach ($conclusive as $label => [$text, $ruleId]) {
 }
 
 $utm = analyse_text('See https://example.com/report?utm_source=chatgpt.com for details.', 'article');
-check('utm_source sets a high floor', $utm['score'] >= 80, 'score ' . $utm['score']);
+check('utm_source sets a minimum of 40', $utm['score'] >= 40, 'score ' . $utm['score']);
 
 echo "\nFormatting and citation checks\n";
 $isbn = analyse_text('ISBN 978-0-306-40615-7 is real; ISBN 978-0-306-40615-8 is not.', 'article');
@@ -106,6 +107,11 @@ foreach ($markdown['findings'] as $finding) {
 }
 check('Markdown formatting is caught', $hasMarkdown);
 
+// The word lists should lift the score of ordinary prose of a usable length.
+$plainText = sample_text('human') . ' ' . 'The committee met on 4 May and heard from two builders. They wanted another $90,000, which was more than anyone had expected, and the vote was put off until June.';
+$plainScore = analyse_text($plainText, 'article')['score'];
+$lift = static fn (string $extra): int => analyse_text($plainText . ' ' . $extra, 'article')['score'] - $plainScore;
+
 echo "\n100-phrase research list\n";
 $phraseText = 'The decision left an indelible mark. The report aims to provide a valuable insight. It was a pivotal moment.';
 $phraseResult = analyse_text($phraseText, 'article');
@@ -116,7 +122,7 @@ foreach ($phraseResult['findings'] as $finding) {
     }
 }
 check('top-20 phrases are detected', $phraseFinding !== null, 'no phrase_tier_1 finding');
-check('three research phrases set a strong floor', $phraseResult['score'] >= 65, 'score ' . $phraseResult['score']);
+check('three research phrases raise the score', $lift($phraseText) >= 10, 'rise ' . $lift($phraseText));
 check('multiplier is attached to a match', $phraseFinding !== null && ($phraseFinding['hits'][0]['label'] ?? '') !== '');
 
 echo "\nAI Slop list\n";
@@ -139,7 +145,7 @@ foreach ($wordResult['findings'] as $finding) {
 }
 check('word-frequency rule fires', $wordFinding !== null, 'no word_frequency finding');
 check('replacements are attached', $wordFinding !== null && ($wordFinding['hits'][0]['replacement'] ?? '') !== '');
-check('word cluster sets a strong floor', $wordResult['score'] >= 55, 'score ' . $wordResult['score']);
+check('word cluster raises the score', $lift($wordText) >= 5, 'rise ' . $lift($wordText));
 
 echo "\nFiller, transition and buzzword phrases\n";
 $fillerText = "It's worth noting that the results matter. In the realm of public health, this is particularly true. Furthermore, we must foster innovation and harness the power of data.";
@@ -148,7 +154,7 @@ $fillerIds = array_map(static fn (array $f): string => $f['id'], $fillerResult['
 check('filler phrases fire', in_array('filler_filler', $fillerIds, true), implode(',', $fillerIds));
 check('transition phrases fire', in_array('filler_transition', $fillerIds, true));
 check('buzzword phrases fire', in_array('filler_buzzword', $fillerIds, true));
-check('filler cluster scores high', $fillerResult['score'] >= 55, 'score ' . $fillerResult['score']);
+check('filler cluster raises the score', $lift($fillerText) >= 10, 'rise ' . $lift($fillerText));
 
 echo "\nCurated lexicon\n";
 $lexText = 'The kaleidoscope of voices seemed to intertwine and elucidate the moment, and the story began to reverberate. It was a stark reminder of what lay ahead, paving the way for a new understanding. Emily and Sarah spoke to a financial advisor.';
@@ -163,6 +169,30 @@ echo "\nHumaniser strength labels\n";
 check('minimal label', humanise_label(0) === 'minimal' && humanise_label(20) === 'minimal');
 check('balanced label', humanise_label(41) === 'balanced' && humanise_label(60) === 'balanced');
 check('maximum label', humanise_label(81) === 'maximum' && humanise_label(100) === 'maximum');
+
+echo "\nShort text and sections\n";
+$short = analyse_text('We went to the shop. It was shut, so we walked home again.', 'article');
+check('short plain text is labelled too short', $short['band']['label'] === 'Too short to judge', $short['band']['label']);
+check('a short text has no sections', analyse_sections($plainText, 'article') === []);
+$long = str_repeat($plainText . "\n\n", 6) . str_repeat(sample_text('ai') . "\n\n", 3);
+$sections = analyse_sections($long, 'article');
+$sectionScores = array_column($sections, 'score');
+check('an AI section stands out in a long text', count($sections) >= 3 && max($sectionScores) >= 55 && min($sectionScores) < 35, implode(', ', $sectionScores));
+check('sections keep every word', array_sum(array_column($sections, 'words')) === word_count($long));
+
+$byLevel = array_map(static fn (int $s): int => analyse_text($plainText . ' ' . $fillerText, 'article', $s)['score'], [0, 50, 100]);
+check('sensitivity raises the score step by step', $byLevel[0] < $byLevel[1] && $byLevel[1] < $byLevel[2], implode(', ', $byLevel));
+
+echo "\nAccuracy fixes\n";
+$wrapped = "We measured the height of 40 plants over\nsix weeks and compared the two soils we\nhad used. The clay soil held more water\nbut the plants in it grew more slowly at\nfirst. By week five the gap had closed and\nwe could not tell the two groups apart by\nheight alone. Leaf colour was the only\nthing that still differed between them, as\nthe photos in the appendix show clearly.";
+$wrappedIds = array_column(analyse_text($wrapped, 'article')['findings'], 'id');
+check('hard-wrapped text is not taken for a social post', !in_array('slop_social', $wrappedIds, true));
+$quoted = analyse_text('The bot told her, “As an AI language model, I cannot help with that request.” She laughed and rang the shop.', 'article');
+check('a quoted refusal does not set the minimum', $quoted['score'] < 88, 'score ' . $quoted['score']);
+$capped = analyse_text(str_repeat(sample_text('ai') . "\n\n", 2), 'article');
+$edited = analyse_text(str_replace('pivotal', 'main', str_repeat(sample_text('ai') . "\n\n", 2)), 'article');
+check('an improvement counts even at the 97 cap', $capped['score'] === 97 && result_is_better($edited, $capped) && !result_is_better($capped, $edited));
+check('zero-weight rules add nothing', array_sum(array_map(static fn (array $f): float => $f['weight'] === 0 ? abs((float) $f['points']) : 0.0, $wordResult['findings'])) === 0.0);
 
 echo "\nShort and empty input\n";
 check('empty text scores 0', analyse_text('', 'article')['score'] === 0);

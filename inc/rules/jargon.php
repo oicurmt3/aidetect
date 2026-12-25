@@ -13,7 +13,7 @@ return [
         'title' => 'Business and data-analysis jargon',
         'summary' => 'Corporate and data-speak stands in for a plain statement: “bandwidth”, “stakeholders”, “KPIs”, “actionable insights”, “data-driven decisions”, “deliverables”.',
         'advice' => 'Say what was done and what changed. Keep a technical term only when it is the precise term your reader needs.',
-        'weight' => 3,
+        'weight' => 1,
         'modes' => ['article', 'comment', 'summary'],
         'source' => 'Business jargon list · adapted from Slop Detector (MIT)',
         'examples' => ['actionable insights', 'data-driven decisions', 'stakeholders', 'bandwidth'],

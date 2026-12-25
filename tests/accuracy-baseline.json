@@ -1,0 +1,92 @@
+{
+    "50 words": {
+        "human_flagged": 0,
+        "human_texts": 250,
+        "ai_caught": 4,
+        "ai_texts": 250,
+        "separation": 0.604
+    },
+    "100 words": {
+        "human_flagged": 6,
+        "human_texts": 250,
+        "ai_caught": 55.2,
+        "ai_texts": 250,
+        "separation": 0.888
+    },
+    "200 words": {
+        "human_flagged": 4.8,
+        "human_texts": 250,
+        "ai_caught": 80.4,
+        "ai_texts": 250,
+        "separation": 0.961
+    },
+    "400 words": {
+        "human_flagged": 1.6,
+        "human_texts": 250,
+        "ai_caught": 89.2,
+        "ai_texts": 250,
+        "separation": 0.979
+    },
+    "500 words": {
+        "human_flagged": 1.9,
+        "human_texts": 743,
+        "ai_caught": 76.8,
+        "ai_texts": 2229,
+        "separation": 0.948
+    },
+    "1000 words": {
+        "human_flagged": 1.6,
+        "human_texts": 250
+    },
+    "2000 words": {
+        "human_flagged": 0.4,
+        "human_texts": 250,
+        "ai_caught": 95.2,
+        "ai_texts": 250,
+        "separation": 0.993
+    },
+    "college_essay": {
+        "human_flagged": 17.2,
+        "human_texts": 29,
+        "ai_caught": 68.6,
+        "ai_texts": 35,
+        "separation": 0.836
+    },
+    "cs_abstract": {
+        "human_flagged": 12,
+        "human_texts": 75,
+        "ai_caught": 60.5,
+        "ai_texts": 152,
+        "separation": 0.858
+    },
+    "deepseek_plain": {
+        "ai_caught": 70.6,
+        "ai_texts": 17
+    },
+    "formatted": {
+        "human_flagged": 10.5,
+        "human_texts": 19,
+        "ai_caught": 89.5,
+        "ai_texts": 19,
+        "separation": 0.972
+    },
+    "raid_abstract": {
+        "human_flagged": 11.8,
+        "human_texts": 51
+    },
+    "school_essay": {
+        "human_flagged": 5,
+        "human_texts": 40
+    },
+    "toefl": {
+        "human_flagged": 1.9,
+        "human_texts": 53
+    },
+    "webqa": {
+        "human_flagged": 5.2,
+        "human_texts": 154,
+        "ai_caught": 53.2,
+        "ai_texts": 154,
+        "separation": 0.876
+    }
+}

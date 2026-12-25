@@ -21,38 +21,13 @@ function deepseek_available(): bool
 }
 
 /**
- * One chat-completion call.
+ * Send one request to DeepSeek.
  *
- * @return array{ok:bool,text:string,error:string,usage:array}
+ * @return array{0:string,1:int,2:string,3:float} body, HTTP status, transport error, seconds
  */
-function deepseek_request(string $system, string $user, int $maxTokens = 2000, float $temperature = 0.2): array
+function deepseek_send(string $endpoint, string $key, string $json, int $timeout, string $caBundle): array
 {
-    $config = deepseek_config();
-    $key = trim((string) ($config['api_key'] ?? ''));
-    $endpoint = (string) ($config['endpoint'] ?? 'https://api.deepseek.com/chat/completions');
-    $model = (string) ($config['model'] ?? 'deepseek-chat');
-    $timeout = max(10, (int) ($config['timeout'] ?? 60));
-    $caBundle = (string) ($config['ca_bundle'] ?? '');
-
-    if ($key === '' || $key === 'YOUR_DEEPSEEK_API_KEY') {
-        return ['ok' => false, 'text' => '', 'error' => 'The DeepSeek key is not configured on this server.', 'usage' => []];
-    }
-
-    $payload = [
-        'model' => $model,
-        'messages' => [
-            ['role' => 'system', 'content' => $system],
-            ['role' => 'user', 'content' => $user],
-        ],
-        'temperature' => max(0.0, min(1.2, $temperature)),
-        'max_tokens' => max(256, min(8000, $maxTokens)),
-        'stream' => false,
-    ];
-    $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    if (!is_string($json)) {
-        return ['ok' => false, 'text' => '', 'error' => 'The DeepSeek request could not be encoded.', 'usage' => []];
-    }
-
+    $started = microtime(true);
     $body = '';
     $status = 0;
     $transportError = '';
@@ -101,9 +76,55 @@ function deepseek_request(string $system, string $user, int $maxTokens = 2000, f
         ]);
         $result = @file_get_contents($endpoint, false, $ctx);
         $body = is_string($result) ? $result : '';
+        if (preg_match('~^HTTP/\S+\s+(\d{3})~', (string) (($http_response_header ?? [])[0] ?? ''), $statusLine) === 1) {
+            $status = (int) $statusLine[1];
+        }
         if ($body === '') {
             $transportError = 'no response';
         }
+    }
+
+    return [$body, $status, $transportError, microtime(true) - $started];
+}
+
+/**
+ * One chat-completion call.
+ *
+ * @return array{ok:bool,text:string,error:string,usage:array}
+ */
+function deepseek_request(string $system, string $user, int $maxTokens = 2000, float $temperature = 0.2): array
+{
+    $config = deepseek_config();
+    $key = trim((string) ($config['api_key'] ?? ''));
+    $endpoint = (string) ($config['endpoint'] ?? 'https://api.deepseek.com/chat/completions');
+    $model = (string) ($config['model'] ?? 'deepseek-chat');
+    $timeout = max(10, (int) ($config['timeout'] ?? 60));
+    $caBundle = (string) ($config['ca_bundle'] ?? '');
+
+    if ($key === '' || $key === 'YOUR_DEEPSEEK_API_KEY') {
+        return ['ok' => false, 'text' => '', 'error' => 'The DeepSeek key is not configured on this server.', 'usage' => []];
+    }
+
+    $payload = [
+        'model' => $model,
+        'messages' => [
+            ['role' => 'system', 'content' => $system],
+            ['role' => 'user', 'content' => $user],
+        ],
+        'temperature' => max(0.0, min(1.2, $temperature)),
+        'max_tokens' => max(256, min(8000, $maxTokens)),
+        'stream' => false,
+    ];
+    $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (!is_string($json)) {
+        return ['ok' => false, 'text' => '', 'error' => 'The DeepSeek request could not be encoded.', 'usage' => []];
+    }
+
+    [$body, $status, $transportError, $elapsed] = deepseek_send($endpoint, $key, $json, $timeout, $caBundle);
+    // One retry for a brief outage or rate limit, but not after a long wait.
+    if (($body === '' || $status === 429 || $status >= 500) && $elapsed < 15) {
+        usleep(1200000);
+        [$body, $status, $transportError] = deepseek_send($endpoint, $key, $json, $timeout, $caBundle);
     }
 
     if ($transportError !== '' && $body === '') {
@@ -133,6 +154,11 @@ function deepseek_request(string $system, string $user, int $maxTokens = 2000, f
             $error .= ' ' . mb_substr($apiMessage, 0, 180, 'UTF-8');
         }
         return ['ok' => false, 'text' => '', 'error' => $error, 'usage' => []];
+    }
+
+    // A reply that hit the token limit stops mid-text, so it must not be used.
+    if (($data['choices'][0]['finish_reason'] ?? '') === 'length') {
+        return ['ok' => false, 'text' => '', 'error' => 'The DeepSeek reply was cut off, so it was not used. Try a shorter text.', 'usage' => []];
     }
 
     $content = deepseek_clean_output($content);

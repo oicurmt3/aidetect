@@ -57,30 +57,32 @@ render_head('All the rules', 'rules');
     <div class="cols-2">
         <div>
             <p>
-                Each automatic rule has a weight from 1 to 10. One match only
-                counts partly; repeated or clustered matches count more. The
-                weighted evidence is turned into a 0–100 score with a curve, so
-                early signals move the number a lot and extra duplicates tail off.
+                Each rule has a weight from 0 to 10, set by how well it separated
+                AI from human writing on thousands of labelled texts. Repeated
+                matches add less each time, and points are scaled for length, so a
+                long text does not score high just for being long. Rules with
+                weight 0 are shown for editing only.
             </p>
         </div>
         <div>
             <p>
-                Human-writing signals — contractions, plain verbs, varied sentence
-                lengths, <em>is/are</em> sentences — subtract a little. A refusal,
-                a knowledge-cutoff line or an exposed chatbot citation token
-                raises the score to at least 88 on its own, because those are
-                almost conclusive.
+                Every text also gets starting points, and human-writing signals
+                take them away: figures and bracketed details, varied sentence
+                lengths, first person, plain verbs and everyday words. The total
+                becomes a 0–100 score. At sensitivity 50, about 1 in 5 human texts
+                scores 35 or more, 1 in 20 scores 55 or more, and 1 in 100
+                scores 75 or more.
             </p>
         </div>
     </div>
     <p class="callout-line">
-        Several stacked canned-compliance formulas in a comment or edit summary
-        set a floor of 65. A vendor tracking parameter such as
-        <code>utm_source=chatgpt.com</code> sets a floor of 80: it proves a
-        chatbot supplied the link, not that it wrote the prose. Two phrases from
-        the 100-phrase research list set a floor of 45 (55 with a top-20
-        phrase); three set 55 (65 with a top-20).
-    </p>    <p class="callout-line">
+        Direct traces set a minimum score instead of adding points. A refusal, a
+        knowledge-cutoff line or a leaked chatbot citation token sets 88. A
+        tracking link such as <code>utm_source=chatgpt.com</code> sets 40: it
+        shows a chatbot supplied the link, not that it wrote the text. Several
+        stacked canned-compliance formulas in a comment or edit summary set 65.
+    </p>
+    <p class="callout-line">
         The score is <strong>not a probability</strong> that AI wrote the text.
         It is a weighted count of visible signs, and it is easy to game in both
         directions.

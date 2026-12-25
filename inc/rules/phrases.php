@@ -14,13 +14,13 @@ $tiers = [
     1 => [
         'title' => 'Top 20 AI-frequency phrases (42×–182×)',
         'summary' => 'The phrases most disproportionately used by AI in a study of 3.3 million texts. One is a strong signal; two is a pattern.',
-        'weight' => 10,
+        'weight' => 7,
         'note' => 'Ranks 1–20. Any one of these lifts the score.',
     ],
     2 => [
         'title' => 'Next 30 AI-frequency phrases (28×–41×)',
         'summary' => 'Phrases 21–50 from the same study. Still far more common in AI text than in human writing, but a little less distinctive.',
-        'weight' => 8,
+        'weight' => 7,
         'note' => 'Ranks 21–50.',
     ],
     3 => [

@@ -17,7 +17,7 @@ return [
         'title' => 'High-frequency AI words (15 words)',
         'summary' => 'Individual words that appear dramatically more often in AI text: delve (48×), tapestry (35×), multifaceted (28×), nuanced (22×), comprehensive (17×), pivotal (16×), crucial (14×) and the rest.',
         'advice' => 'Swap the word for the replacement shown on each match. One is a style choice; a cluster is a pattern.',
-        'weight' => 7,
+        'weight' => 0,
         'modes' => ['article', 'comment', 'summary'],
         'source' => 'Word-frequency study · AI vs human',
         'examples' => array_map(static fn (array $row): string => (string) $row['word'], array_slice($words, 0, 5)),

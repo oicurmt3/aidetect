@@ -811,6 +811,17 @@ textarea:focus {
 .band-summary { margin: 0 0 .55rem; max-width: 55ch; }
 .score-detail { margin: 0 0 .25rem; font-size: .88rem; color: var(--muted); }
 .confidence-note { margin: 0 0 .8rem; font-size: .8rem; color: var(--faint); }
+.human-compare { margin: 0 0 .55rem; font-weight: 600; max-width: 55ch; }
+
+.sections-card { margin-bottom: 1rem; }
+.sections-alert { margin: 0 0 .9rem; }
+.section-scores { list-style: none; margin: 0; padding: 0; display: grid; gap: .85rem; }
+.section-scores li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .8rem; font-size: .88rem; }
+.section-opening { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.section-score { font-weight: 700; font-variant-numeric: tabular-nums; }
+.section-track { grid-column: 1 / -1; height: 7px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+.section-track span { display: block; height: 100%; border-radius: 99px; background: var(--ring); }
+.section-meta { grid-column: 1 / -1; font-size: .78rem; color: var(--faint); }
 
 
 .report-cols {

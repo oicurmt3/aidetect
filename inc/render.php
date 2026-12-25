@@ -57,12 +57,14 @@ function render_category_bars(array $result): string
                 . '</div>';
         }
     }
-    if ((float) $result['human_points'] > 0) {
+    if ((float) $result['baseline'] > 0) {
         $html .= '<p class="human-line"><span class="dot cat-teal" aria-hidden="true"></span>'
-            . 'Human-writing signals: <strong>' . e((string) round((float) $result['human_points'], 1)) . '</strong> '
-            . '(lowers the score)</p>';
+            . 'Rules <strong>' . e((string) round((float) $result['points'], 1)) . '</strong>'
+            . ' + starting points <strong>' . e((string) round((float) $result['baseline'], 1)) . '</strong>'
+            . ' − human-writing signals <strong>' . e((string) round((float) $result['human_points'], 1)) . '</strong>'
+            . ' = <strong>' . e((string) round((float) $result['evidence'], 1)) . '</strong></p>';
     }
-    $html .= '<p class="bars-note">Bar length is the weight of the rules that fired, not a probability.</p>';
+    $html .= '<p class="bars-note">These are points, not a probability. Every text gets starting points, and human-writing signals take them away.</p>';
     $html .= '</div>';
     return $html;
 }
@@ -131,6 +133,12 @@ function render_finding(array $finding, bool $open = false): string
 
     if ($finding['note'] !== '') {
         $html .= '<p class="finding-note">' . e($finding['note']) . '</p>';
+    }
+
+    if ($weight === 0) {
+        $html .= '<p class="finding-note">Shown for editing only. In testing this did not help tell AI from human writing, so it adds nothing to the score.</p>';
+    } elseif ((int) ($finding['floor'] ?? 0) > 0) {
+        $html .= '<p class="finding-note">A direct trace: it sets a minimum score of ' . (int) $finding['floor'] . '.</p>';
     }
 
     if ($finding['hits'] !== []) {
@@ -228,6 +236,39 @@ function render_checked(array $result, string $mode): string
     $html .= '<p class="checked-more">This tool cannot judge ' . $manualCount . ' context-only signs, such as a sudden change of style or a dead citation. '
         . '<a href="rules.php#context">Read the context checks</a>.</p>';
     $html .= '</div></details>';
+    return $html;
+}
+
+/** Scores for each section of a long text. */
+function render_sections(array $sections, int $overall): string
+{
+    if ($sections === []) {
+        return '';
+    }
+    $top = $sections[0];
+    foreach ($sections as $section) {
+        if ($section['score'] > $top['score']) {
+            $top = $section;
+        }
+    }
+
+    $html = '<section class="card sections-card" aria-labelledby="sections-title">'
+        . '<div class="section-head"><h3 id="sections-title">Score by section</h3>'
+        . '<p class="section-note">About 300 words each, scored on its own.</p></div>';
+    if ($top['score'] >= 55 && $overall < 55) {
+        $html .= '<p class="sections-alert"><strong>Section ' . (int) $top['index'] . ' stands out.</strong> It scores '
+            . (int) $top['score'] . ', while the whole text scores ' . $overall . '. Read that part closely.</p>';
+    }
+    $html .= '<ol class="section-scores">';
+    foreach ($sections as $section) {
+        $html .= '<li class="band-' . e($section['band']['key']) . '">'
+            . '<span class="section-opening">' . e($section['opening']) . '</span>'
+            . '<span class="section-score">' . (int) $section['score'] . '</span>'
+            . '<span class="section-track" aria-hidden="true"><span style="width:' . (int) $section['score'] . '%"></span></span>'
+            . '<span class="section-meta">' . number_format((int) $section['words']) . ' words · ' . e($section['band']['label']) . '</span>'
+            . '</li>';
+    }
+    $html .= '</ol><p class="bars-note">Short sections are less reliable than the whole text, and one human section can score high by chance.</p></section>';
     return $html;
 }
 

@@ -10,3 +10,8 @@ data/settings.json.tmp
 data/usage-limits.json
 data/usage-limit-salt.txt
 aidetect-settings-*.json
+
+# Accuracy test texts are copyrighted; rebuild with tools/accuracy/build.py
+tests/corpus/
+
+__pycache__/

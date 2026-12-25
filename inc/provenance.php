@@ -21,6 +21,7 @@ function provenance_hidden_pattern(): string
 function clean_provenance_text(string $text): string
 {
     $text = str_replace(["\r\n", "\r"], "\n", $text);
-    $cleaned = preg_replace(provenance_hidden_pattern(), '', $text);
+    // Joiners between two Latin letters have no typographic job.
+    $cleaned = preg_replace([provenance_hidden_pattern(), '~(?<=[A-Za-z])[\x{200C}\x{200D}](?=[A-Za-z])~u'], '', $text);
     return is_string($cleaned) ? $cleaned : $text;
 }

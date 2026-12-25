@@ -10,6 +10,11 @@ require __DIR__ . '/inc/upload.php';
 require __DIR__ . '/inc/limits.php';
 require __DIR__ . '/inc/provenance.php';
 
+// The page carries a per-visitor token, so no shared cache may store it.
+$csrf = csrf_token();
+header('Cache-Control: private, no-cache');
+header('X-LiteSpeed-Cache-Control: no-cache');
+
 $book = rulebook();
 $modes = [
     'article' => 'Article or draft',
@@ -108,15 +113,6 @@ $audienceError = '';
 $appliedAudience = '';
 $uploadedName = '';
 $uploadError = '';
-
-/** A rewrite is only shown if it beats the original on score, then fired rules. */
-function humanise_result_is_better(array $candidate, array $original): bool
-{
-    if ((int) $candidate['score'] !== (int) $original['score']) {
-        return (int) $candidate['score'] < (int) $original['score'];
-    }
-    return (int) $candidate['fired'] < (int) $original['fired'];
-}
 
 /** Approximate list of descriptive words still present in a text. */
 function likely_descriptive_words(string $text): array
@@ -379,7 +375,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
     $isAudience = $action === 'audience';
     $isAnalyse = !$isSimplify && !$isHumanise && !$isAudience && !$isRestore;
 
-    if ($isRestore && $restoreError !== '') {
+    if (!csrf_valid(post_string('csrf', 64))) {
+        http_response_code(403);
+        $error = 'This page has expired or cookies are blocked. Your text is still below — press the button again. If this keeps happening, allow cookies for this site.';
+    } elseif ($isRestore && $restoreError !== '') {
         $error = $restoreError;
     } elseif ($uploadError !== '') {
         $error = $uploadError;
@@ -395,7 +394,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
         $error = 'That is longer than this tool handles. Trim it to about ' . number_format((int) cfg('max_words', 12000)) . ' words and try again.';
     } else {
         $checkQuota = ['allowed' => true];
-        if (($isAnalyse && $historyEvent !== 'ai_fix') || $isRestore) {
+        if ($isAnalyse || $isRestore) {
             $checkQuota = usage_limit_consume('check');
         }
         if (!$checkQuota['allowed']) {
@@ -452,7 +451,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                 $aiQuota = usage_limit_consume('ai');
                 if (!$aiQuota['allowed']) {
                     usage_limit_apply_http($aiQuota);
-                    $simplifyError = usage_limit_message('ai');
+                    $simplifyError = usage_limit_message('ai', $aiQuota);
                 } else {
                 $rewrite = deepseek_simplify($text, [], $simplifyAdjectiveStrength, $simplifyVerbStrength, $simplifyTask);
                 if ($rewrite['ok']) {
@@ -498,7 +497,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                 $aiQuota = usage_limit_consume('ai');
                 if (!$aiQuota['allowed']) {
                     usage_limit_apply_http($aiQuota);
-                    $humaniseError = usage_limit_message('ai');
+                    $humaniseError = usage_limit_message('ai', $aiQuota);
                 } else {
                 $rewrite = deepseek_humanise($text, $strength, $result['findings']);
                 if ($rewrite['ok']) {
@@ -514,14 +513,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                         // If the first rewrite is no better, give the model the
                         // remaining findings and try once more. A worse rewrite
                         // is never shown as the humanised version.
-                        if (!humanise_result_is_better($candidateResult, $result)) {
+                        if (!result_is_better($candidateResult, $result)) {
                             $retry = deepseek_humanise($text, $strength, $candidateResult['findings']);
                             if ($retry['ok']) {
                                 $retryText = trim($retry['text']);
                                 if ($retryText !== '' && $retryText !== trim($text) && $retryText !== $candidateText) {
                                     $retryResult = analyse_text($retryText, $mode, $sensitivityValue);
-                                    if (humanise_result_is_better($retryResult, $result)
-                                        && humanise_result_is_better($retryResult, $bestResult)) {
+                                    if (result_is_better($retryResult, $result)
+                                        && result_is_better($retryResult, $bestResult)) {
                                         $bestText = $retryText;
                                         $bestResult = $retryResult;
                                         $bestRewrite = $retry;
@@ -530,7 +529,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                             }
                         }
 
-                        if (humanise_result_is_better($bestResult, $result)) {
+                        if (result_is_better($bestResult, $result)) {
                             $bestRewrite['text'] = $bestText;
                             $humanised = $bestRewrite;
                             $humanisedResult = $bestResult;
@@ -555,7 +554,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                 $aiQuota = usage_limit_consume('ai');
                 if (!$aiQuota['allowed']) {
                     usage_limit_apply_http($aiQuota);
-                    $audienceError = usage_limit_message('ai');
+                    $audienceError = usage_limit_message('ai', $aiQuota);
                 } else {
                 $rewrite = deepseek_audience($text, $audience);
                 if ($rewrite['ok']) {
@@ -677,6 +676,7 @@ render_head('Detector', 'detector');
     <h2 id="check-heading" class="sr-only">Check some text</h2>
     <form method="post" action="./#results" id="check-form" enctype="multipart/form-data">
         <?= history_input($history) ?>
+        <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="history_event" value="">
         <fieldset class="mode-field" aria-describedby="mode-help">
             <legend>What kind of text is this?</legend>
@@ -791,7 +791,7 @@ render_head('Detector', 'detector');
                 data-strength-plain
                 aria-describedby="sensitivity-help"
             >
-            <p id="sensitivity-help" class="tuning-help">Higher values make the same evidence produce a higher score. 50 is the default curve.</p>
+            <p id="sensitivity-help" class="tuning-help">At 50, about 1 in 20 human texts scores 55 or more. At 100 it is about 1 in 5; at 0, about 1 in 100.</p>
         </div>
 
         <div class="form-actions">
@@ -962,6 +962,9 @@ render_head('Detector', 'detector');
             <p class="eyebrow">AI-signal score</p>
             <h2 class="band-title"><?= e($result['band']['label']) ?></h2>
             <p class="band-summary"><?= e($result['band']['summary']) ?></p>
+            <?php if (human_percent_text($result['human_percent']) !== ''): ?>
+                <p class="human-compare"><?= e(human_percent_text($result['human_percent'])) ?></p>
+            <?php endif; ?>
             <p class="score-detail">
                 <?= (int) $result['fired'] ?> rule<?= $result['fired'] === 1 ? '' : 's' ?> fired
                 <?php if ($result['top_category'] !== ''): ?>
@@ -983,6 +986,7 @@ render_head('Detector', 'detector');
             <?php endif; ?>
             <form method="post" action="./#history" class="version-form">
                 <?= history_input($history) ?>
+                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="restore">
                 <input type="hidden" name="mode" value="<?= e($mode) ?>">
                 <ol class="version-list">
@@ -1196,6 +1200,8 @@ render_head('Detector', 'detector');
         <script src="<?= e(asset('vendor/chart.umd.min.js')) ?>" defer></script>
     <?php endif; ?>
 
+    <?= render_sections($mode === 'article' ? analyse_sections($text, $mode, $sensitivityValue) : [], (int) $result['score']) ?>
+
     <div class="report-cols">
         <section class="card" aria-labelledby="cats-title">
             <h3 id="cats-title">Where the signals are</h3>
@@ -1204,14 +1210,15 @@ render_head('Detector', 'detector');
         <section class="card" aria-labelledby="meaning-title">
             <h3 id="meaning-title">What this means</h3>
             <p>
-                The score adds up the guide’s signs, weighted by how reliable each
-                one is on its own. Human-writing signals pull it down. It is
-                <em>not</em> a probability that AI wrote the text.
+                The score adds up the signs found, weighted by how well each one
+                separated AI from human writing in testing. Human-writing signals
+                pull it down. It is <em>not</em> a probability that AI wrote the text.
             </p>
             <p>
-                False positives are common in formal, technical and non-native
-                English. False negatives are common too: a careful edit can remove
-                every sign on this page.
+                At sensitivity 50 with the standard rules, about 1 in 20 human texts
+                scores 55 or more. For college essays and research abstracts it is
+                closer to 1 in 7. AI text is missed too,
+                most often in short, spoken-style or carefully edited writing.
             </p>
             <p class="small muted">
                 Treat a high score as a prompt to read closely and check sources —

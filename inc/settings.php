@@ -317,8 +317,8 @@ function rule_effective_patterns(array $rule): array
     } elseif ($check === 'phrase_list' && function_exists('ai_phrases')) {
         $tier = (int) ($rule['tier'] ?? 0);
         foreach (ai_phrases() as $item) {
-            if ((int) ($item['tier'] ?? 0) === $tier && function_exists('phrase_pattern')) {
-                $patterns[] = phrase_pattern((string) ($item['phrase'] ?? ''));
+            if ((int) ($item['tier'] ?? 0) === $tier && function_exists('phrase_pattern_flexible')) {
+                $patterns[] = phrase_pattern_flexible((string) ($item['phrase'] ?? ''));
             }
         }
     } elseif ($check === 'lexicon_words' && function_exists('ai_lexicon')) {

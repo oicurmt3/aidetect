@@ -92,6 +92,23 @@ function usage_client_id(): string
     return $id;
 }
 
+/**
+ * CSRF token for the public forms.
+ *
+ * Derived from the signed browser cookie, so it needs no session. A request
+ * sent from another site arrives without the SameSite cookie and fails.
+ * Call this before any output: it may set the cookie.
+ */
+function csrf_token(): string
+{
+    return hash_hmac('sha256', 'csrf|' . usage_client_id(), usage_limit_salt());
+}
+
+function csrf_valid(string $token): bool
+{
+    return $token !== '' && hash_equals(csrf_token(), $token);
+}
+
 /** Hashed identity keys. Both are incremented for every AI action. */
 function usage_limit_keys(): array
 {
@@ -124,16 +141,26 @@ function usage_limit_consume(string $kind = 'ai'): array
         return ['allowed' => true, 'limit' => 0, 'remaining' => 0, 'retry_after' => 0, 'kind' => $kind];
     }
 
+    // If the counter cannot be read, ordinary checks still work but paid AI
+    // calls stop: an unmetered AI action would have no spending limit.
+    $unmetered = [
+        'allowed' => $kind === 'check',
+        'limit' => $limit,
+        'remaining' => 0,
+        'retry_after' => 60,
+        'kind' => $kind,
+        'unavailable' => true,
+    ];
     $keys = usage_limit_keys();
     $file = usage_limit_path();
     $handle = @fopen($file, 'c+');
     if ($handle === false) {
-        // Do not take the whole app down if the data folder is read-only.
-        return ['allowed' => true, 'limit' => $limit, 'remaining' => 0, 'retry_after' => 0, 'kind' => $kind];
+        error_log('aidetect: usage counter is not writable; AI actions are paused.');
+        return $unmetered;
     }
     if (!flock($handle, LOCK_EX)) {
         fclose($handle);
-        return ['allowed' => true, 'limit' => $limit, 'remaining' => 0, 'retry_after' => 0, 'kind' => $kind];
+        return $unmetered;
     }
 
     $raw = stream_get_contents($handle);
@@ -179,8 +206,11 @@ function usage_limit_consume(string $kind = 'ai'): array
     ];
 }
 
-function usage_limit_message(string $kind = 'ai'): string
+function usage_limit_message(string $kind = 'ai', array $quota = []): string
 {
+    if (!empty($quota['unavailable'])) {
+        return 'AI actions are paused because this server cannot record usage. Checking and editing still work.';
+    }
     $kind = $kind === 'check' ? 'check' : 'ai';
     $limit = $kind === 'check' ? setting_daily_check_limit() : setting_daily_ai_limit();
     if ($limit === 0) {
@@ -194,7 +224,7 @@ function usage_limit_message(string $kind = 'ai'): string
     return 'Daily free limit reached (' . $limit . ' ' . $label . ' per visitor). '
         . ($kind === 'check'
             ? 'AI actions are counted separately.'
-            : 'Checking and editing are still free.')
+            : 'Checks are counted separately.')
         . ' Try again after midnight Perth.';
 }
 

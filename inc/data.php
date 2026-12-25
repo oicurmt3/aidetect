@@ -116,3 +116,55 @@ function phrase_pattern(string $phrase): string
     }
     return '~\b' . implode('\s+', $parts) . '\b~iu';
 }
+
+/**
+ * Pattern for a research-list phrase, allowing normal word endings.
+ *
+ * The list stores dictionary forms ("play a pivotal role"), so an exact match
+ * would miss "plays a pivotal role" and "provided valuable insights". Every
+ * content word accepts common endings, and articles are optional.
+ */
+function phrase_pattern_flexible(string $phrase): string
+{
+    static $cache = [];
+    if (isset($cache[$phrase])) {
+        return $cache[$phrase];
+    }
+    $irregular = [
+        'left' => '(?:leaves?|leaving|left)', 'leave' => '(?:leaves?|leaving|left)',
+        'hold' => '(?:holds?|holding|held)', 'understand' => '(?:understands?|understanding|understood)',
+        'stand' => '(?:stands?|standing|stood)', 'laid' => '(?:lays?|laying|laid)',
+        'shed' => '(?:sheds?|shedding)', 'make' => '(?:makes?|making|made)',
+        'undergone' => '(?:undergo|undergoes|undergoing|underwent|undergone)',
+        'complex' => 'complex(?:ity|ities)?',
+        'begins' => '(?:begins?|beginning|began)',
+    ];
+    $fixed = array_fill_keys(['and', 'at', 'but', 'for', 'from', 'in', 'into', 'of', 'on', 'to', 'with', 'today', 'will', 'wonder', 'help'], true);
+    $articles = array_fill_keys(['a', 'an', 'the'], true);
+    $article = '(?:(?:an?|the|this|that|its|their|his|her|our|my|your)\s+)?';
+
+    $words = preg_split('~\s+~u', str_replace(['’', '‘'], "'", trim($phrase)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $pattern = '';
+    $last = count($words) - 1;
+    foreach ($words as $index => $word) {
+        $lower = mb_strtolower($word, 'UTF-8');
+        if (isset($articles[$lower]) && $index !== $last) {
+            $pattern .= $article;
+            continue;
+        }
+        if (isset($irregular[$lower])) {
+            $part = $irregular[$lower];
+        } elseif (isset($fixed[$lower]) || strlen($lower) < 4 || preg_match('~[^a-z]~', $lower) === 1) {
+            $part = str_replace(["'", '\-'], ["['’]", '[- ]?'], preg_quote($lower, '~'));
+        } elseif (preg_match('~[^aeiou]y$~', $lower) === 1) {
+            $part = substr($lower, 0, -1) . '(?:y|ies|ied|ying)';
+        } elseif (str_ends_with($lower, 'e')) {
+            $part = substr($lower, 0, -1) . '(?:e|es|ed|ing)';
+        } else {
+            $part = $lower . '(?:s|es|ed|ing)?';
+        }
+        $pattern .= $part . ($index === $last ? '' : '\s+');
+    }
+
+    return $cache[$phrase] = $pattern === '' ? '~(?!)~u' : '~\b' . $pattern . '\b~iu';
+}

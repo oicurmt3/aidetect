@@ -14,14 +14,18 @@ return [
         'id' => 'zero_width_steg',
         'category' => 'provenance',
         'title' => 'Zero-width or invisible characters embedded in the text',
-        'summary' => 'The text contains zero-width, soft-hyphen, bidi-control, or other invisible characters. These can carry hidden provenance data or alter how the visible text copies, pastes, or sorts.',
-        'advice' => 'Strip the invisible characters and re-check the visible wording. Normal prose should not contain them. Be aware that some emoji or script sequences legitimately use U+200D, so review before assuming a watermark.',
+        'summary' => 'The text contains zero-width, bidi-control, or other invisible characters. These can carry hidden provenance data or alter how the visible text copies, pastes, or sorts.',
+        'advice' => 'Strip the invisible characters and re-check the visible wording. Normal prose should not contain them. Joiners used by emoji and joined scripts are ignored.',
         'weight' => 10,
         'modes' => ['article', 'comment', 'summary'],
         'source' => 'remove-ai-watermarks › text identify › zero-width steganography',
         'examples' => ['U+200B zero-width space', 'U+FEFF byte-order mark', 'U+202E right-to-left override'],
         'patterns' => [
-            '~[\x{200B}-\x{200D}\x{FEFF}\x{2060}\x{202A}-\x{202E}\x{2028}\x{2029}\x{00AD}\x{034F}]~u',
+            // Not flagged, because each has an ordinary cause: a byte-order mark
+            // at the very start (saved files), soft hyphens (web and PDF
+            // copies), and joiners inside emoji or joined scripts.
+            '~[\x{200B}\x{2060}\x{202A}-\x{202E}\x{2028}\x{2029}\x{034F}]|(?<!\A)\x{FEFF}~u',
+            '~(?<=[A-Za-z])[\x{200C}\x{200D}](?=[A-Za-z])~u',
         ],
     ],
     [

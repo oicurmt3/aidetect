@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/inc/bootstrap.php';
+require __DIR__ . '/inc/settings.php';
 require __DIR__ . '/inc/detector.php';
 require __DIR__ . '/inc/deepseek.php';
 require __DIR__ . '/inc/limits.php';
@@ -78,23 +79,24 @@ function fix_evaluate_options(array $options, string $text, int $start, int $end
         $fired = (int) $candidateResult['fired'];
         $scores[$candidate] = ['score' => $score, 'fired' => $fired];
 
-        if ($score > (int) $originalResult['score']) {
+        if (!result_is_better($candidateResult, $originalResult)) {
             continue;
         }
-        if ($score === (int) $originalResult['score'] && $fired >= (int) $originalResult['fired']) {
-            continue;
-        }
-        $accepted[] = ['text' => $candidate, 'score' => $score, 'fired' => $fired];
+        $accepted[] = ['text' => $candidate, 'score' => $score, 'evidence' => (float) $candidateResult['evidence'], 'fired' => $fired];
     }
 
     usort($accepted, static function (array $a, array $b): int {
-        return ($a['score'] <=> $b['score']) ?: ($a['fired'] <=> $b['fired']);
+        return ($a['score'] <=> $b['score']) ?: ($a['evidence'] <=> $b['evidence']) ?: ($a['fired'] <=> $b['fired']);
     });
     return ['accepted' => $accepted, 'scores' => $scores];
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     fix_error('POST required.', 405);
+}
+
+if (!csrf_valid(post_string('csrf', 64))) {
+    fix_error('This page has expired. Reload it and try again.', 403);
 }
 
 $text = post_string('text');
@@ -110,7 +112,7 @@ if (!in_array($mode, ['article', 'comment', 'summary'], true)) {
 }
 $sensitivity = isset($_POST['sensitivity'])
     ? max(0, min(100, (int) post_string('sensitivity')))
-    : 50;
+    : setting_sensitivity();
 
 if ($text === '' || chars($text) > 6000) {
     fix_error('The text is empty or longer than 6,000 characters.', 422);
@@ -186,7 +188,7 @@ PROMPT;
 
 $quota = usage_limit_consume('ai');
 if (!$quota['allowed']) {
-    fix_error(usage_limit_message('ai'), 429, ['Retry-After: ' . (int) $quota['retry_after']]);
+    fix_error(usage_limit_message('ai', $quota), 429, ['Retry-After: ' . (int) $quota['retry_after']]);
 }
 
 $reply = deepseek_request($system, $commonContext, 900, 0.7);
@@ -214,7 +216,7 @@ if ($evaluation['accepted'] === []) {
     if ($retry['ok']) {
         $retryOptions = fix_parse_options(trim($retry['text']), $original);
         if ($retryOptions !== []) {
-            $retryEvaluation = fix_evaluate_options($retryOptions, $text, $start, $end, $mode, $originalResult, $original);
+            $retryEvaluation = fix_evaluate_options($retryOptions, $text, $start, $end, $mode, $originalResult, $original, $sensitivity);
             if ($retryEvaluation['accepted'] !== []) {
                 $evaluation = $retryEvaluation;
                 $reason = 'Retried with detector feedback.';
@@ -224,7 +226,7 @@ if ($evaluation['accepted'] === []) {
 }
 
 if ($evaluation['accepted'] === []) {
-    fix_error('No suggested replacement lowered the detector score. Try a shorter phrase, or edit it manually.', 422);
+    fix_error('No suggested replacement reduced the AI signals. Try a shorter phrase, or edit it manually.', 422);
 }
 
 $best = $evaluation['accepted'][0];
@@ -237,7 +239,7 @@ echo json_encode([
     'ok' => true,
     'suggestion' => $best['text'],
     'alternatives' => array_slice($alternatives, 0, 3),
-    'reason' => $reason !== '' ? $reason : (string) ($reply['text'] !== '' ? 'Plain replacement that lowered the detector score.' : ''),
+    'reason' => $reason !== '' ? $reason : (string) ($reply['text'] !== '' ? 'Plain replacement with fewer AI signals.' : ''),
     'score_before' => (int) $originalResult['score'],
     'score_after' => (int) $best['score'],
 ], JSON_UNESCAPED_UNICODE);

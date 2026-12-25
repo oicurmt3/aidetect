@@ -13,14 +13,14 @@ $rules = [];
 $config = [
     'filler' => [
         'title' => 'Filler and hedging phrases (12)',
-        'weight' => 5,
+        'weight' => 4,
         'summary' => 'Throat-clearing such as “it’s worth noting that”, “in the realm of” and “it goes without saying”.',
         'advice' => 'Delete the phrase and state the fact. If the sentence still works, the phrase was filler.',
         'source' => 'Frequency list · Category 2: filler and hedging',
     ],
     'transition' => [
         'title' => 'Formal transition phrases (10)',
-        'weight' => 3,
+        'weight' => 0,
         'summary' => 'Furthermore, Moreover, Additionally, Consequently, Nevertheless — the academic connectives that AI overuses at sentence starts.',
         'advice' => 'Use “also”, “so” or “but”, or start a new sentence. Transitions in isolation are a weak signal; a cluster is stronger.',
         'source' => 'Frequency list · Category 3: transition and connector phrases',

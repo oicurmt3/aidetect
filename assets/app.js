@@ -234,7 +234,9 @@
                 var applyButton = dialog.querySelector('[data-segment-apply]');
                 if (applyButton) { applyButton.disabled = true; }
                 var sensitivityInput = document.getElementById('sensitivity');
+                var csrfInput = document.querySelector('#check-form [name="csrf"]');
                 var body = new URLSearchParams({
+                    csrf: csrfInput ? csrfInput.value : '',
                     text: mainText.value,
                     start: active.getAttribute('data-start') || '0',
                     end: active.getAttribute('data-end') || '0',

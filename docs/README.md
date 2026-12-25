@@ -29,9 +29,10 @@ you need the full picture.
 - **Source:** <https://github.com/oicurmt3/aidetect>
 - **Stack:** plain PHP 8.3/8.4, semantic HTML, CSS and vanilla JavaScript.
 - **No build step, no framework, no database.**
-- **Rulebook:** 77 automatic rules, 14 manual context checks, version `2.0.0`.
-- **Modes:** article (71 rules), comment or reply (68), edit summary (41).
-- **AI:** DeepSeek `deepseek-chat` for simplify, humanise, reader-level rewrite
+- **Rulebook:** 80 automatic rules, 14 manual context checks, version `2.0.0`.
+- **Modes:** article (74 rules), comment or reply (70), edit summary (41).
+- **Score:** rules, plus word patterns for articles of 50 words or more.
+- **AI:** DeepSeek `deepseek-flash` for simplify, humanise, reader-level rewrite
   and AI fix.
 - **Sharing:** buttons for 16 external AI services; 10 support URL prefill and
   6 (Gemini, Copilot, Qwen, Liquid AI, LongCat, Arcee) use the clipboard

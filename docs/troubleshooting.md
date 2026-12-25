@@ -116,13 +116,21 @@ score does not fall.
 ## Humanise says the rewrite was not better
 
 That is intentional. A humanised version is only shown if it beats the original
-score, or has the same score with fewer fired rules. Otherwise the original is
-kept.
+score. If the scores tie, the lower evidence wins, then the fewer fired rules.
+Otherwise the original is kept.
+
+Light strength also refuses when no single sentence stands out as AI-written.
+Try medium instead.
+
+Other messages:
+
+- every rewrite lost a name, number or quotation;
+- the humaniser returned no change.
 
 Try:
 
 - a higher humaniser strength;
-- a longer sample (short text has less room to improve);
+- a longer sample (under 50 words the word-pattern check cannot run);
 - fixing the clearest highlights first with manual edit/AI fix.
 
 A rewrite can also drop facts; check it before applying.

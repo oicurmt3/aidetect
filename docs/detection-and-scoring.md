@@ -7,14 +7,14 @@ The authoritative list is always `/rules.php` and `inc/rules/`.
 
 | Item | Count |
 | --- | --- |
-| Automatic rules | **77** |
+| Automatic rules | **80** |
 | Manual/context checks | **14** |
 | Rulebook version | **2.0.0** |
-| Article-mode automatic rules | **71** |
-| Talk-comment-mode automatic rules | **68** |
+| Article-mode automatic rules | **74** |
+| Talk-comment-mode automatic rules | **70** |
 | Edit-summary-mode automatic rules | **41** |
 
-The 77 automatic rules are made up of:
+The 80 automatic rules are made up of:
 
 - all **100 phrases** from the supplied frequency study, split into weighted
   tiers (including the top-20 high-multiplier phrases);
@@ -95,77 +95,47 @@ separately and **reduce** the final score; they do not add a separate verdict.
 
 ## Score formula
 
-The score is a curve over weighted points, not a probability:
+The live calculation is on `scoring.php`. In outline:
+
+1. Each matching rule adds `weight × √matches × √share × length factor`.
+   Share is the part of the matches no stronger rule already counted.
+2. Rate rules (an “-ing” tail, flat rhythm, few concrete details) add
+   `weight × strength` with no length factor.
+3. Every text gets starting points, fading in between 30 and 100 words.
+   Human-writing signals take those points away.
+4. Evidence is rule points + starting points − human signals, never below 0.
+5. Evidence is mapped to a score against labelled human texts. Sensitivity
+   scales the evidence first. At 50 it changes nothing.
+
+For an article of 50 words or more, a second check scores common words,
+punctuation marks and word pairs against about 83,000 human and AI texts.
+The blend is:
 
 ```text
-humanDamp = max(0.6, 1 - min(0.4, humanPoints / 30))
-effective = max(0, points * humanDamp)
-
-sensitivity = admin value 0..100 (default 50)
-divisor = 32 - (sensitivity / 100) * 24
-divisor = clamp(divisor, 6, 36)
-
-raw = 100 * (1 - exp(-effective / divisor))
-score = round(raw), then apply floors, then clamp to 0..97
+blend = rule evidence × 0.29315 + word value × 3.13566 + 22.561
 ```
 
-So higher sensitivity lowers the divisor and raises the score for the same
-evidence. It does not add new rules.
+The blend has its own stricter bands. Comments, summaries, shorter texts, and
+articles with the word-pattern switch off, are scored from the rules alone.
+The score is not a probability. It is kept between 0 and 97.
 
-## Conclusive floors
+## Minimum scores
 
-Some findings are near-conclusive and set a minimum score:
+Direct traces of a chatbot add no points. They set a minimum, and the score
+is the higher of the two.
 
-| Signal | Floor |
+| Signal | Minimum |
 | --- | --- |
-| Refusal, knowledge-cutoff disclaimer, exposed chatbot citation token | **88** |
-| Vendor tracking URL such as `utm_source=chatgpt.com` | **80** |
-| Several stacked canned-compliance formulas in a comment/summary | **65** |
-| Four or more LinkedIn/social-media slop hooks | **60** |
+| Refusal, knowledge-cutoff note, exposed chatbot citation token | **88** |
+| Six or more canned compliance formulas across two or more rules | **65** |
+| Four or more social-media slop matches | **60** |
+| VSRMark sequence or C2PA wrapper | **55** |
+| Chatbot tracking link or hidden Unicode tag characters | **40** |
+| Other hidden characters | **15–20** |
 
-Vendor tracking proves chatbot involvement in finding a link, not that the
-prose was generated. The score reflects that distinction.
-
-## Cluster floors
-
-Several ordinary rules become more meaningful together.
-
-### 100-phrase list
-
-| Phrases found | Floor |
-| --- | --- |
-| 1 top-20 phrase | 40 |
-| 2 phrases, no top-20 | 45 |
-| 2 phrases, at least one top-20 | 55 |
-| 3+ phrases, no top-20 | 55 |
-| 3+ phrases, at least one top-20 | 65 |
-
-### 15 high-frequency words
-
-| Distinct words | Floor |
-| --- | --- |
-| 2 | 40 |
-| 3 | 50 |
-| 4 | 60 |
-| 5+ | 70 |
-
-### Filler, transitions and buzzwords
-
-| Signal | Floor |
-| --- | --- |
-| 2 filler or 2 buzzword phrases | 45 |
-| 3+ filler or 3+ buzzword phrases | 55 |
-| 4+ formal transitions | 40 |
-
-### Lexicon
-
-| Signal | Floor |
-| --- | --- |
-| 3+ lexicon words | 45 |
-| 5+ lexicon words | 55 |
-| 2 lexicon phrases | 45 |
-| 3+ lexicon phrases | 55 |
-| 2+ specificity/generic-detail hits | 40 |
+A refusal or cutoff note found only inside quotation marks does not count.
+Ordinary phrase, word, filler and lexicon clusters no longer set their own
+floors. Their matches still add points.
 
 ## Bands
 

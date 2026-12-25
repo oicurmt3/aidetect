@@ -8,7 +8,20 @@ separately; the current rulebook is **2.0.0**.
 
 ## Unreleased
 
+### Added
+
+- A word-pattern check for articles of 50 words or more, blended with the
+  rule evidence. Admin can switch it off. The result shows both scores.
+- A generic closing-line rule.
+
 ### Changed
+
+- Humanise at medium and full strength now writes several versions of each
+  sentence and picks the mix against the word patterns. Each changed sentence
+  is compared with the original.
+- A signed-in admin is not limited on AI actions.
+- The scoring formula is fitted on labelled texts. Old cluster floors no
+  longer apply.
 
 - Added share buttons for Liquid AI, LongCat and Arcee. All three open with the
   prompt copied to the clipboard because they do not reliably prefill by URL.

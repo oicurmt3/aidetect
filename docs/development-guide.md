@@ -43,7 +43,7 @@ to stop it.
     'deepseek' => [
         'api_key' => '...', // server-side only
         'endpoint' => 'https://api.deepseek.com/chat/completions',
-        'model' => 'deepseek-chat',
+        'model' => 'deepseek-flash',
         'timeout' => 60,
         'max_chars' => 6000,
         'ca_bundle' => __DIR__ . '/cacert.pem',
@@ -83,6 +83,8 @@ inc/
   config.php            base config
   config.local.php      optional secrets (git-ignored)
   detector.php          analyser, scoring, structural checks, sentence series
+  word_patterns.php     second score from common words and word pairs
+  humanise.php          humaniser: locks, sentence versions, checks and repairs
   rules.php             loads rule groups, manual checks, ineffective indicators
   rules/                one PHP file per rule category
   data.php              loads phrase/word/filler/lexicon/slop data
@@ -127,10 +129,12 @@ screenshots/            handover previews
    `samples.php`, `deepseek.php` and `upload.php`.
 2. POST fields are read with `post_string()`.
 3. An upload, if present, replaces the text after validation.
-4. `analyse_text($text, $mode)` loads the rulebook and runs rules.
+4. `analyse_text($text, $mode, $sensitivity)` loads the rulebook, runs the
+   rules and, for a long enough article, the word-pattern check.
 5. The result page uses `render_marked_text()` and finding helpers.
-6. If simplify or humanise was requested, the rewrite is analysed and replaces
-   the main text before rendering.
+6. If simplify or humanise was requested, `humanise_text()` or the simplifier
+   produces the rewrite, it is analysed, and it replaces the main text before
+   rendering when it is better.
 7. Version history is decoded from the hidden `history` field and written back
    after each successful rewrite. `action=restore` truncates the list and
    re-analyses the selected version. The history is never stored server-side.
@@ -249,10 +253,12 @@ bundle, a server-side key and a timeout. Prompts must:
 - return only the requested text/JSON;
 - keep the output within limits.
 
-The **simplifier** uses the two admin strictness values and may retry with
-leftover descriptive words. The **humaniser** receives findings and retries if
-it does not beat the original. **AI fix** is score-aware and rejects candidates
-that do not improve the detector result. **Reader-level rewrite** uses
+The **simplifier** uses the two public strictness values and may retry with
+leftover descriptive words. The **humaniser** is in `inc/humanise.php`. It
+locks quotations, links and citations, writes sentence versions, picks the
+mix against the word patterns, and checks each changed sentence. Light
+strength and short texts still use the older draft path. **AI fix** is
+score-aware and rejects candidates that do not improve the detector result. **Reader-level rewrite** uses
 `deepseek_audience()` and the six levels in `audience_levels()` (5, 10, 15, 20,
 Pro, Uni); it is not score-gated because the goal is readability.
 `audience_readability_profile()` makes a rough Flesch-grade estimate and

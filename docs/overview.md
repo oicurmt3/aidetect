@@ -44,7 +44,7 @@ reviewed by a person.
   is copied to paste. Qwen uses the international `chat.qwen.ai`.
   **Share** opens the device share sheet where supported, otherwise it copies
   the combined prompt to the clipboard.
-- 77 automatic rules across content, language, phrases, words, fillers,
+- 80 automatic rules across content, language, phrases, words, fillers,
   lexicon, slop patterns, style, meta/comment language, markup and citations,
   edit-summary formulas, historical tells and human-writing signals.
 - 14 manual context checks on the rulebook page.
@@ -85,7 +85,7 @@ reviewed by a person.
 | CSS | One stylesheet, light/dark via `prefers-color-scheme` |
 | JavaScript | One vanilla script, progressive enhancement |
 | Charts | Chart.js 4.4.9, self-hosted |
-| AI | DeepSeek `deepseek-chat`, server-side only |
+| AI | DeepSeek `deepseek-flash`, server-side only |
 | Storage | `data/settings.json` for admin state only |
 
 Required PHP extensions: `mbstring` and `curl` (plus the standard `pcre`).
@@ -140,10 +140,11 @@ Request handling and rendering are separate:
 3. `analyse_text()` loads the rulebook with admin overrides, runs every rule
    valid for the mode and collects hits.
 4. Hits become findings with weights, counts, advice and categories.
-5. Weighted points are damped by human-writing signals, mapped through a curve
-   and adjusted by conclusive/stacking floors.
-6. The result page renders the score band, findings, categories, sentence
-   chart and highlighted text.
+5. Rule points, starting points and human-writing signals become evidence. For
+   an article of 50 words or more, that evidence is blended with a word-pattern
+   check. Minimum scores then apply, and the result is clamped to 0–97.
+6. The result page renders the score band, the two check scores when used,
+   findings, categories, sentence chart and highlighted text.
 7. The text is held in memory for the request and is not stored.
 
 ## Data flow: AI actions
@@ -151,9 +152,10 @@ Request handling and rendering are separate:
 - **Simplify** sends the text to `deepseek_simplify()` with the two admin
   strictness values, receives a plain-text rewrite, optionally retries when
   descriptive words remain, analyses the result and loads it into the checker.
-- **Humanise** sends the text and current findings to `deepseek_humanise()`,
-  retries once if the rewrite is not better, and only shows a rewrite that
-  beats the original score/fired-rule count.
+- **Humanise** runs `humanise_text()`. Light strength edits flagged sentences.
+  Medium and full write several versions of each sentence, pick the mix with
+  the lowest word-pattern value, and check each changed sentence. A rewrite is
+  shown only if it beats the original.
 - **Reader-level rewrite** sends the text and the selected target to
   `deepseek_audience()`; the result is analysed and loaded into the checker with
   a score comparison. The target is a six-stop slider: 5, 10, 15, 20, Pro, Uni.

@@ -40,8 +40,12 @@ saved default is used if the stored value is missing.
 
 Limits are counted separately. They use a signed browser cookie plus the
 request IP, so clearing cookies alone does not reset the allowance. Set either
-field to **0** for unlimited. Counters reset at midnight in the configured
-timezone (Australia/Perth) and live in `data/usage-limits.json`.
+field to **0** for unlimited. While you are signed in, your own AI actions are
+not limited or counted. Checks still are. Counters reset at midnight in the
+configured timezone (Australia/Perth) and live in `data/usage-limits.json`.
+
+**Word patterns** switches the second article check on or off. It is on by
+default. Off means the rules alone set the score.
 
 The settings page also displays counts of base rules, overrides, custom rules
 and AI improvements.
@@ -129,6 +133,7 @@ contains only:
   "simplify_verbs": 50,
   "daily_ai_limit": 10,
   "daily_check_limit": 100,
+  "word_patterns": true,
   "share_prompt": "Rewrite the text below …",
   "rules": {},
   "custom_rules": [],

@@ -29,7 +29,7 @@ HTML.
 | `mode` | no | `article` (default), `comment`, `summary` |
 | `upload` | no | `.txt`, `.md` or `.markdown`, ≤ 512 KB |
 | `action` | no | `simplify`, `humanise`, `audience`, `restore`, or omitted/`analyse` |
-| `strength` | for humanise | 0–100, step 5 |
+| `strength` | for humanise | 0–100, step 5. 0–33 light, 34–66 medium, 67–100 full |
 | `audience` | for audience | Slider index 0–5: 5, 10, 15, 20, Pro, Uni |
 | `history` | for rewrites/restores | Hidden JSON array of versions; page-carried |
 | `history_event` | for AI fix | `ai_fix` appends the edited version to history |

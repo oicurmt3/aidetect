@@ -41,9 +41,11 @@ Text is sent to DeepSeek only when the user presses:
 - **AI fix**
 
 The request goes to `https://api.deepseek.com/chat/completions` with the
-server-side key. The app does not store the text. DeepSeek’s own retention and
-privacy terms apply to that request; do not send text you are not allowed to
-share with that provider.
+server-side key. Humanise makes several calls for one click: sentence
+versions, meaning checks, and sometimes a second round of versions. The app
+does not store the text. The word-pattern check runs on this server and sends
+nothing to DeepSeek. DeepSeek’s own retention and privacy terms apply to each
+request; do not send text you are not allowed to share with that provider.
 
 The admin AI rule coach and builder also send rule descriptions/examples (not
 submitted user text) to DeepSeek.

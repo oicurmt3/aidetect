@@ -74,7 +74,7 @@ No database, no composer install, no build step. PHP 8.3+ with `mbstring`,
 ## Rewrite and humanise
 
 The rewrite and humanise buttons POST the text to this server, which calls
-`https://api.deepseek.com/chat/completions` with `deepseek-chat`. The key is
+`https://api.deepseek.com/chat/completions` with `deepseek-flash`. The key is
 read from, in order:
 
 1. `DEEPSEEK_API_KEY` in the environment.
@@ -87,18 +87,16 @@ The key is never printed or sent to the browser.
 verbs with plain ones. Two admin sliders control how aggressive the AI is at
 removing adjectives/adverbs and at simplifying verbs (0–100, default 50 each).
 These guide the model rather than acting as a hard filter.
-**Humanise** takes a 0–100 strength:
-
-- 0–20 minimal: fix the clearest AI words and filler.
-- 21–40 light: also remove transitions and triads.
-- 41–60 balanced: rewrite formulaic openings and conclusions.
-- 61–80 strong: restructure most sentences and simplify vocabulary.
-- 81–100 maximum: rewrite substantially in plain prose.
-
-The humaniser receives the current findings, so it can target the phrases the
-detector actually flagged. It retries once if the first rewrite does not
-improve the score. A rewrite is only shown if it beats the original; otherwise
-the page says no improvement was found instead of showing a worse version.
+**Humanise** takes a 0–100 strength in three levels: light (0–33), medium
+(34–66) and full (67–100). Light edits only the flagged sentences. Medium and
+full lock quotations, links and citations, ask for several versions of each
+sentence, reject any that lose a name or number, then pick the mix that scores
+lowest on word patterns. A separate call compares each changed sentence with
+the original; a sentence that fails gets a new version or goes back. Medium
+stops once the word patterns look about human. Full changes as many sentences
+as it can. Texts under 50 words, and comment or summary checks, still use
+whole drafts. A rewrite is only shown if it beats the original; otherwise the
+page keeps your text.
 The simplifier is not score-gated: it always applies its result when the text
 changed, because it only promises to remove decorative adjectives and adverbs.
 Its card shows the score and counts of adjectives/adverbs removed and verbs
@@ -207,7 +205,7 @@ and an **Another suggestion** button when more than one option is available.
 
 ## What it checks
 
-- **77 automatic rules** across content, language, style, meta/comments,
+- **80 automatic rules** across content, language, style, meta/comments,
   markup and citations, edit summaries, historical tells and human-writing
   signals — including all **100 phrases** from the frequency study of
   3.3 million texts, the **15 individual high-frequency words**, the
@@ -227,28 +225,21 @@ which input modes it runs in.
 
 ## How the score works
 
-Each rule has a weight from 1 to 10. One match earns part of the weight;
-repeated or clustered matches earn more. Weighted evidence is mapped to
-0–100 with a curve. Human-writing signals subtract a little.
+Each rule has a weight. Repeated matches add less each time, and points are
+scaled for length. Every text also gets starting points, which human-writing
+signals take away. The resulting evidence is mapped to 0–97 against labelled
+human writing, not by a fixed curve.
 
-- A refusal, a knowledge-cutoff disclaimer or an exposed chatbot citation
-  token sets the score to at least 88 — those are almost conclusive.
-- A URL containing `utm_source=chatgpt.com` (or similar vendor parameter)
-  sets it to at least 80. It proves chatbot involvement in finding the link,
-  not that the prose was generated.
-- Several stacked canned-compliance formulas in a comment or edit summary
-  set a floor of 65.
-- Two phrases from the 100-phrase research list set a floor of 45 (55 with
-  a top-20 phrase); three set 55 (65 with a top-20 phrase).
-- Two of the 15 high-frequency words set a floor of 40, three 50, four 60,
-  and five or more 70.
-- Two filler or buzzword phrases set a floor of 45; three set 55. Four
-  formal transitions set a floor of 40.
-- Three lexicon words or two lexicon phrases set a floor of 45; five words
-  or three phrases set 55.
-- Four or more LinkedIn/social-media slop hooks set a floor of 60.
-- The score is **not a probability**. A careful human can score high; a
-  cleaned-up AI draft can score zero.
+For articles of 50 words or more, a second check compares common words, word
+pairs and punctuation with about 83,000 human and AI texts. The two results
+are blended into one score, and both are shown. Comments, summaries and
+shorter texts are scored by the rules alone.
+
+Direct traces of a chatbot set a minimum score rather than adding points: a
+refusal, knowledge-cutoff note or exposed citation token sets 88; six or more
+canned compliance formulas set 65; four or more social-media slop matches set
+60. The score is **not a probability**. A careful human can score high; a
+cleaned-up AI draft can score zero. The full calculation is on `scoring.php`.
 
 ## Files
 
@@ -261,6 +252,8 @@ about.php              method, privacy, limitations
 inc/bootstrap.php      e(), config, header/footer
 inc/config.php         app name, limits, timezone
 inc/detector.php       the analyser, scoring and structural checks
+inc/word_patterns.php  the word-pattern half of the article score
+inc/humanise.php       the humaniser workflow
 inc/settings.php       JSON store for admin settings and custom rules
 inc/upload.php         validates and reads .txt/.md uploads in memory
 inc/deepseek.php       server-side DeepSeek rewrite/fix client

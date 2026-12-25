@@ -12,13 +12,13 @@ Go to <https://sandgroper.net/aidetect/> (or your local URL, normally
 
 | Mode | Use it for | Automatic rules |
 | --- | --- | --- |
-| **Article or draft** | Prose, drafts, user pages, documentation | 71 |
-| **Comment or reply** | Discussion/talk-page comments, replies | 68 |
+| **Article or draft** | Prose, drafts, user pages, documentation | 74 |
+| **Comment or reply** | Discussion/talk-page comments, replies | 70 |
 | **Edit summary** | Short descriptions of an edit | 41 |
 
 The mode changes which rules run. A comment check adds conversational and
 customer-service-tone checks; a summary check adds canned edit-summary
-formulas. Pick the closest match — the score formula itself does not change.
+formulas. Pick the closest match. Word patterns apply only in article mode.
 The card counts are the number of automatic rules for that mode and can change
 if an admin adds a custom rule.
 
@@ -127,6 +127,10 @@ Bands:
 | 35–54 | Mixed signals | Some AI-associated patterns, some human-looking material |
 | 15–34 | Few AI signals | A handful of weak markers |
 | 0–14 | Very few AI signals | Nothing fired strongly; this does not prove human authorship |
+
+In article mode, a text of 50 words or more also gets a **Rules** score and a
+**Word patterns** score. The main score is the blend of the two. A note
+appears when the two checks disagree.
 
 The score is **not a probability**. A careful human can trigger rules; a
 cleaned-up AI draft can score zero. The guide itself warns against using
@@ -259,18 +263,23 @@ stored on the server, and **Clear / new check** drops it.
 
 Choose a strength with the slider (0–100, step 5), then click **Humanise**.
 
-| Strength | Effect |
-| --- | --- |
-| 0–20 minimal | Fix the clearest AI words and filler |
-| 21–40 light | Also remove transitions and triads |
-| 41–60 balanced | Rewrite formulaic openings and conclusions |
-| 61–80 strong | Restructure most sentences and simplify vocabulary |
-| 81–100 maximum | Rewrite substantially in plain prose |
+| Strength | Level | Effect |
+| --- | --- | --- |
+| 0–33 | Light | Edits only the flagged sentences |
+| 34–66 | Medium | Changes as few sentences as it can |
+| 67–100 | Full | Changes as many sentences as it can |
 
-The humaniser receives the current findings. It retries once if the first
-rewrite does not improve the score. A rewrite is **only shown if it beats the
-original** score, then fired-rule count; otherwise the original is kept and an
-error explains why.
+Medium and full lock quotations, links and citations, write several versions
+of each sentence, and reject any that lose a name or number. The server then
+picks the mix that reads least like the word-pattern check, and a separate
+call compares each changed sentence with yours. A sentence that fails is
+given a new version or put back. Light strength, texts under 50 words, and
+comment or summary checks use a simpler edit. Allow about a minute.
+
+A rewrite is **only shown if it beats the original**. If the score ties, the
+lower evidence wins, then the fewer fired rules. Otherwise the original is
+kept and an error explains why. A lower score here does not mean another
+detector will agree. Compare names, numbers and citations yourself.
 
 ## 11. Upload and reset
 

@@ -13,6 +13,59 @@ $sensitivity = isset($_GET['sensitivity']) ? max(0, min(100, (int) $_GET['sensit
 $autoRules = count(array_filter($book['rules'], static fn (array $r): bool => empty($r['manual'])));
 $manualRules = count($book['manual'] ?? []);
 
+$ruleRows = [];
+foreach ($book['rules'] as $rule) {
+    $weight = (int) ($rule['weight'] ?? 0);
+    $sign = $weight < 0 ? 'human signal (negative weight)' : 'AI signal (positive weight)';
+    $check = $rule['check'] ?? null;
+    $detector = is_string($check) && $check !== ''
+        ? 'function detect_' . e($check) . '()'
+        : 'run_patterns() regex engine';
+    $patterns = is_array($rule['patterns'] ?? null) ? $rule['patterns'] : [];
+    $aiPatterns = is_array($rule['ai_patterns'] ?? null) ? $rule['ai_patterns'] : [];
+    $category = (string) ($rule['category'] ?? '');
+    $id = (string) ($rule['id'] ?? '');
+
+    $floors = [];
+    if ($category === 'phrases') { $floors[] = 'phrase floors (40 / 45 / 55 / 65)'; }
+    if ($category === 'words') { $floors[] = 'word floors (40 / 50 / 60 / 70)'; }
+    if ($category === 'fillers') { $floors[] = 'filler/buzzword/transition floors'; }
+    if ($category === 'lexicon') { $floors[] = 'lexicon word/phrase/specificity floors'; }
+    if ($category === 'summary' || $id === 'customer_service') { $floors[] = 'compliance formula stack (65)'; }
+    if ($id === 'slop_social') { $floors[] = 'social slop floor (60)'; }
+    if (in_array($id, ['knowledge_cutoff', 'refusal', 'chatbot_artifacts'], true)) { $floors[] = 'conclusive floor (88)'; }
+    if ($id === 'utm_ai') { $floors[] = 'vendor tracking floor (80)'; }
+    if ($weight < 0) { $floors[] = 'feeds human damping (bucket human_points)'; }
+    if ($floors === []) { $floors[] = 'adds weighted points only (no floor)'; }
+
+    $ruleRows[] = [
+        'id' => $id,
+        'title' => (string) ($rule['title'] ?? $id),
+        'category' => $category,
+        'category_label' => (string) ($book['categories'][$category]['label'] ?? $category),
+        'weight' => $weight,
+        'sign' => $sign,
+        'modes' => implode(', ', $rule['modes'] ?? ['article']),
+        'detector' => $detector,
+        'summary' => (string) ($rule['summary'] ?? ''),
+        'advice' => (string) ($rule['advice'] ?? ''),
+        'source' => (string) ($rule['source'] ?? ''),
+        'patterns' => $patterns,
+        'ai_patterns' => $aiPatterns,
+        'floors' => implode('; ', $floors),
+    ];
+}
+
+$manualRows = [];
+foreach ($book['manual'] ?? [] as $rule) {
+    $manualRows[] = [
+        'id' => (string) ($rule['id'] ?? ''),
+        'title' => (string) ($rule['title'] ?? ''),
+        'summary' => (string) ($rule['summary'] ?? ''),
+        'source' => (string) ($rule['source'] ?? ''),
+    ];
+}
+
 $exampleText = <<<'TXT'
 In today's rapidly evolving digital landscape, the Riverside Community Arts Centre has become a pivotal institution, serving as a vibrant hub that fosters creativity, collaboration, and community. It is important to note that its comprehensive restoration in 2019 — funded by a $2.4 million grant — not only preserved the building's heritage but also cemented its role as a cornerstone of civic life. Experts agree that the centre's multifaceted programmes, which range from residencies and exhibitions to youth workshops, play a crucial role in shaping a more inclusive society. The centre boasts three galleries, a workshop space, and a small theatre, and welcomed 48,000 visitors in 2023. This seamless blend of tradition and innovation underscores the centre's enduring importance. In conclusion, the Riverside Community Arts Centre stands as a testament to the transformative power of community-driven cultural investment, highlighting the vital role of the arts in a nuanced and rapidly changing world.
 TXT;
@@ -108,7 +161,53 @@ score = round(100 × (1 − e^(−effective ÷ divisor)))</pre>
 </div>
 
 <div class="card">
-    <h2>5. What changes the score</h2>
+    <h2>5. Complete rule register</h2>
+    <p>Every automatic rule, how it is matched, its signed weight, and exactly how it feeds the score. Pattern lists are folded for readability; open a rule to see the full regex set.</p>
+
+    <?php foreach ($ruleRows as $ruleIndex => $rule): ?>
+    <details class="rule-details">
+        <summary>
+            <strong><?= e($rule['title']) ?></strong>
+            <span class="muted">· <?= e($rule['id']) ?></span>
+            <span class="muted">· weight <?= $rule['weight'] ?></span>
+            <span class="muted">· <?= e($rule['category_label']) ?></span>
+        </summary>
+        <dl>
+            <dt>Modes</dt><dd><?= e($rule['modes']) ?></dd>
+            <dt>Sign</dt><dd><?= e($rule['sign']) ?></dd>
+            <dt>Detector</dt><dd><code><?= $rule['detector'] ?></code></dd>
+            <dt>Score use</dt><dd><?= e($rule['floors']) ?></dd>
+            <dt>Summary</dt><dd><?= e($rule['summary']) ?></dd>
+            <dt>Advice</dt><dd><?= e($rule['advice']) ?></dd>
+            <dt>Source</dt><dd><?= e($rule['source']) ?></dd>
+        </dl>
+        <details>
+            <summary><?= count($rule['patterns']) ?> native pattern(s)</summary>
+            <pre><?= e(implode("\n", $rule['patterns'])) ?></pre>
+        </details>
+        <?php if ($rule['ai_patterns'] !== []): ?>
+        <details>
+            <summary><?= count($rule['ai_patterns']) ?> AI-added pattern(s)</summary>
+            <pre><?= e(implode("\n", $rule['ai_patterns'])) ?></pre>
+        </details>
+        <?php endif; ?>
+    </details>
+    <?php endforeach; ?>
+
+    <h3>Manual / context checks (not scored)</h3>
+    <?php foreach ($manualRows as $manual): ?>
+    <details class="rule-details">
+        <summary><strong><?= e($manual['title']) ?></strong> <span class="muted">· <?= e($manual['id']) ?></span></summary>
+        <dl>
+            <dt>Summary</dt><dd><?= e($manual['summary']) ?></dd>
+            <dt>Source</dt><dd><?= e($manual['source']) ?></dd>
+        </dl>
+    </details>
+    <?php endforeach; ?>
+</div>
+
+<div class="card">
+    <h2>6. What changes the score</h2>
     <h3>Text changes</h3>
     <p>Any edit, rewrite, or pasted change re-runs the whole rulebook on the new text with the same mode and sensitivity.</p>
     <h3>Admin rule settings</h3>
@@ -138,7 +237,7 @@ score = round(100 × (1 − e^(−effective ÷ divisor)))</pre>
 </div>
 
 <div class="card">
-    <h2>6. Worked examples</h2>
+    <h2>7. Worked examples</h2>
     <p>Every row below checks the <strong>same example text</strong>. Only the mode and sensitivity change; rule weights and other settings stay at their defaults.</p>
     <table>
         <thead>
@@ -170,7 +269,7 @@ score = round(100 × (1 − e^(−effective ÷ divisor)))</pre>
 </div>
 
 <div class="card">
-    <h2>7. Rulebook size and confidence</h2>
+    <h2>8. Rulebook size and confidence</h2>
     <p>Current automatic rules: <strong><?= $autoRules ?></strong>. Manual context checks: <strong><?= $manualRules ?></strong>. Manual checks are listed but not scored.</p>
     <p>Short samples get a lower confidence note: under 60 words is low confidence, under 220 is moderate. Density and rhythm claims need enough text.</p>
 </div>

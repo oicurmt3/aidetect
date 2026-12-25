@@ -174,6 +174,8 @@ $source = "## Results\n\nMaria Lopez said, “We never expected this result.” 
 [$masked, $locks] = humanise_lock($source);
 check('quotations, citations and links are locked', count($locks) === 3 && !str_contains($masked, 'example.org') && !str_contains($masked, 'never expected'), $masked);
 check('unlocking restores the text', humanise_unlock($masked, $locks) === $source);
+[$twoQuotes, $twoLocks] = humanise_lock('"Hi," said Phil, who had been recognized, "and welcome to the show." He sang.');
+check('text between two quotations is not locked', array_values($twoLocks) === ['"and welcome to the show."'] && str_contains($twoQuotes, 'who had been recognized'), $twoQuotes);
 check('an unchanged text has no fact problems', humanise_fact_problems($masked, $masked, $locks) === []);
 check('a lost token is caught', humanise_fact_problems($masked, str_replace('⟦1⟧', '', $masked), $locks) !== []);
 check('a changed number is caught', humanise_fact_problems($masked, str_replace('3,000', '300', $masked), $locks) !== []);
@@ -185,6 +187,12 @@ check('a rewrite that drops a quotation is refused', humanise_locked($source, st
 check('a rewrite that keeps them is restored', humanise_locked($source, static fn (string $t): array => ['ok' => true, 'text' => $t, 'error' => '', 'usage' => []])['text'] === $source);
 check('retired model names map to the current one', deepseek_model('deepseek-chat') === 'deepseek-flash');
 
+$closing = static function (string $end): int {
+    $text = 'The trial ran for six weeks. Two groups took part. ' . $end;
+    return count(humanise_closers($text, humanise_sentences($text)));
+};
+check('a generic closing line is found', $closing('As the field continues to evolve, new methods promise to shed light on young minds.') === 1 && $closing('The arts play an important role in shaping a more inclusive society.') === 1);
+check('a specific closing line is left alone', $closing('The second group finished 12 days earlier.') === 0 && $closing('We still do not know why the clay soil held more water.') === 0);
 check('the meaning check runs with thinking on', (humanise_options()['check']['thinking'] ?? '') !== '');
 
 echo "\nEditing prompts\n";

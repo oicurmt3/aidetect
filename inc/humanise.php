@@ -61,7 +61,9 @@ function humanise_lock(string $text): array
         '~\bdoi:\s?\S+|\b[\w.+-]+@[\w-]+\.[\w.]+~iu',
         '~\[\d+(?:\s*[,–-]\s*\d+)*\]~u',
         '~\((?:[^()\n]{0,80}?\b(?:et al\.|[A-Z][\p{L}\'’-]+),?\s+\(?(?:1[6-9]|20)\d\d[a-z]?[^()\n]{0,60})\)~u',
-        '~“[^“”\n]{8,}”|"[^"\n]{8,}"~u',
+        // A straight quote opens after a space and closes after a word, so the
+        // text between two quotations is not taken for one.
+        '~“[^“”\n]{8,}”|(?<![^\s(\[—–-])"(?=\S)[^"\n]{8,}(?<=\S)"(?![\p{L}\p{N}])~u',
     ];
     $locks = [];
     foreach ($patterns as $pattern) {
@@ -171,6 +173,61 @@ function humanise_flags(array $sentences, array $result): array
     return $flags;
 }
 
+/**
+ * Closing sentences that say nothing specific: the usual AI wrap-up.
+ *
+ * Looks at the last sentence of each paragraph of three or more sentences. One
+ * with a number, name, citation or question in it is left alone.
+ *
+ * @return array<int,string> sentence index => the words that gave it away
+ */
+function humanise_closers(string $text, array $sentences): array
+{
+    $patterns = [
+        '~(?:^|, )as (?:the|this|these|our|we|research|technology|society)\b[^,.;]{0,70}\b(?:continues?|evolves?|grows?|advances?|unfolds?|progress(?:es)?|moves? forward|look ahead)\b~iu',
+        '~\b(?:promises?|continues?|remains?|serves?|stands?) (?:to|as|a|an)\b[^.]{0,60}\b(?:light|clarify|unravel|inspire|remind(?:er)?|shape|testament|beacon|symbol|evolve|reveal|deepen|essential|vital|crucial|important)\b~iu',
+        '~\bplay(?:s|ed|ing)? (?:a|an) (?:\w+ )?(?:role|part) in\b~iu',
+        '~\b(?:a|the) (?:\w+ ){0,2}(?:testament|reminder|invitation|call) (?:to|that|of|for)\b~iu',
+        '~\b(?:lasting|enduring|true|transformative|profound) (?:\w+ )?(?:value|power|impact|legacy|importance|significance|influence)\b~iu',
+        '~\b(?:a|an) (?:more|better|brighter)(?: \w+(?:,| and)?){0,4} (?:society|world|future|community|tomorrow|planet)\b~iu',
+        '~\b(?:pav(?:e|es|ing) the way|for (?:years|generations|decades) to come|the future of|the possibilities are)\b~iu',
+    ];
+    $out = [];
+    $run = 0;
+    $last = count($sentences) - 1;
+    foreach ($sentences as $index => $sentence) {
+        $run = $sentence['heading'] ? 0 : $run + 1;
+        $gap = $index < $last ? substr($text, $sentence['end'], $sentences[$index + 1]['start'] - $sentence['end']) : "\n\n";
+        if (preg_match('~\n\s*\n~', $gap) !== 1) {
+            continue;
+        }
+        $length = $run;
+        $run = 0;
+        $words = $sentence['text'];
+        if ($length < 3 || str_ends_with($words, '?') || preg_match('~[\d⟦"“]|(?<=[\p{Ll},;] )\p{Lu}\p{Ll}~u', $words) === 1) {
+            continue;
+        }
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $words, $m) === 1) {
+                $out[$index] = trim($m[0]);
+                break;
+            }
+        }
+    }
+    return $out;
+}
+
+/** Flagged sentences plus generic closing lines, each with what to do about it. */
+function humanise_targets(string $text, array $sentences, array $result): array
+{
+    $targets = humanise_flags($sentences, $result);
+    foreach (humanise_closers($text, $sentences) as $index => $words) {
+        $targets[$index] = array_merge(['Generic closing line (“' . $words . '”): replace it with one short, plain sentence that keeps its claim and how certain it is. Delete it only if it is pure praise or repeats an earlier sentence'], $targets[$index] ?? []);
+    }
+    ksort($targets);
+    return $targets;
+}
+
 /** How the text differs from typical human prose, in plain words. */
 function humanise_rhythm_note(string $text): string
 {
@@ -215,7 +272,7 @@ Wording:
 - Say "is", "was", "has" and "had" instead of "serves as", "stands as", "boasts" or "represents".
 - Leave real lists alone: when the items are separate things, people or methods, keep them together in one sentence, with any citation they share. Cut a third item only when it is padding, such as three near-synonyms.
 - Say "not just X but Y" plainly unless the contrast matters.
-- Look at the last two sentences. If they only praise the subject, repeat earlier points or look ahead in general terms ("plays an important role in shaping", "promises to shed light on", "as the field evolves"), delete them and end on the last specific point. Keep a closing line that makes a claim of its own.
+- Look at the last two sentences. If they only praise the subject, repeat earlier points or look ahead in general terms ("plays an important role in shaping", "promises to shed light on", "as the field evolves"), end on the last specific point. If they do make a claim, keep it in one short, plain sentence.
 - Avoid: delve, tapestry, testament, pivotal, crucial, vital, key role, underscore, highlight, foster, enhance, leverage, robust, seamless, comprehensive, nuanced, intricate, vibrant, landscape, realm, moreover, furthermore, additionally, ultimately.
 RULES;
 }
@@ -459,7 +516,7 @@ function humanise_text(string $text, int $strength, string $mode, int $sensitivi
     $analyse = static fn (string $t): array => analyse_text($t, $mode, $sensitivity);
     $before = $analyse($text);
     $sentences = humanise_sentences($masked);
-    $flags = humanise_flags($sentences, $analyse($masked));
+    $flags = humanise_targets($masked, $sentences, $analyse($masked));
     $track = static function (array $reply) use (&$report): array {
         $report['calls']++;
         $report['tokens'] += (int) ($reply['usage']['completion_tokens'] ?? 0);
@@ -499,6 +556,7 @@ function humanise_text(string $text, int $strength, string $mode, int $sensitivi
             'masked' => $draft,
             'facts' => humanise_fact_problems($masked, $draft, $locks),
             'meaning' => null,
+            'closers' => count(humanise_closers($draft, humanise_sentences($draft))),
             'result' => $analyse(humanise_unlock($draft, $locks)),
         ];
     };
@@ -515,10 +573,11 @@ function humanise_text(string $text, int $strength, string $mode, int $sensitivi
     $report['drafts'] = count($candidates);
     $report['rejected'] = count(array_filter($candidates, static fn (array $c): bool => $c['facts'] !== []));
 
-    // Fewest errors first, then least AI evidence.
+    // Fewest errors first. Then the score, where a generic closing line costs 10.
     $errors = static fn (array $c): int => count($c['facts']) * 2 + ($c['meaning'] === null ? 1 : count($c['meaning']));
-    $order = static function (array $a, array $b) use ($errors): int {
-        return ($errors($a) <=> $errors($b)) ?: ($a['result']['score'] <=> $b['result']['score']) ?: ($a['result']['evidence'] <=> $b['result']['evidence']);
+    $rank = static fn (array $c): int => (int) $c['result']['score'] + 10 * $c['closers'];
+    $order = static function (array $a, array $b) use ($errors, $rank): int {
+        return ($errors($a) <=> $errors($b)) ?: ($rank($a) <=> $rank($b)) ?: ($a['result']['evidence'] <=> $b['result']['evidence']);
     };
     $check = static function () use (&$candidates, $masked, $options, $timed, $track): void {
         $pending = array_filter($candidates, static fn (array $c): bool => $c['meaning'] === null);
@@ -538,7 +597,7 @@ function humanise_text(string $text, int $strength, string $mode, int $sensitivi
         foreach ($best['meaning'] ?? [] as $problem) {
             $problems[] = ucfirst($problem['type']) . ': ' . $problem['detail'] . ($problem['edited'] !== '' ? ' (in “' . mb_strimwidth($problem['edited'], 0, 120, '…', 'UTF-8') . '”)' : '');
         }
-        $targets = $best['result']['score'] >= 15 ? humanise_flags($parts, $analyse($best['masked'])) : [];
+        $targets = $best['result']['score'] >= 15 || $best['closers'] > 0 ? humanise_targets($best['masked'], $parts, $analyse($best['masked'])) : [];
         if ($problems === [] && $targets === []) {
             break;
         }

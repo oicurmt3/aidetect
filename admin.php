@@ -630,7 +630,7 @@ render_head('Admin', 'admin');
 
         <section class="panel">
             <h2>Daily free limits</h2>
-            <p>Limits are per visitor, using a signed browser cookie plus the request IP. Non-AI checks and AI actions are counted separately. Set a value to <strong>0</strong> for unlimited. While you are signed in here, your own AI actions are not limited or counted.</p>
+            <p>Limits are per visitor, using a signed browser cookie plus the request IP. Non-AI checks and AI actions are counted separately. Set a value to <strong>0</strong> for unlimited. While you are signed in here, your own checks and AI actions are not limited or counted.</p>
             <form method="post" class="admin-form">
                 <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="save_limits">

@@ -884,7 +884,7 @@ render_head('Detector', 'detector');
             Free daily limits:
             <?= $dailyCheckLimit === 0 ? 'unlimited checks' : number_format($dailyCheckLimit) . ' checks' ?>,
             <?= $dailyAiLimit === 0 ? 'unlimited AI actions' : number_format($dailyAiLimit) . ' AI actions' ?> per visitor.
-            <?php if ($isAdmin): ?><strong>You are signed in as admin, so your AI actions are unlimited.</strong><?php endif; ?>
+            <?php if ($isAdmin): ?><strong>You are signed in as admin, so your checks and AI actions are unlimited.</strong><?php endif; ?>
             AI actions include simplify, humanise, reader level and AI fix.
         </p>
     </form>

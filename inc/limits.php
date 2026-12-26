@@ -137,8 +137,8 @@ function usage_limit_consume(string $kind = 'ai'): array
     $kind = $kind === 'check' ? 'check' : 'ai';
     $limit = $kind === 'check' ? setting_daily_check_limit() : setting_daily_ai_limit();
     $limit = max(0, $limit);
-    // A signed-in admin pays for the key, so AI actions are not limited or counted.
-    if ($limit === 0 || ($kind === 'ai' && admin_signed_in())) {
+    // A signed-in admin is not limited or counted, for checks or AI actions.
+    if ($limit === 0 || admin_signed_in()) {
         return ['allowed' => true, 'limit' => 0, 'remaining' => 0, 'retry_after' => 0, 'kind' => $kind];
     }
 

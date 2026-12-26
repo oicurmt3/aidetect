@@ -263,6 +263,7 @@ check('switching word patterns off scores with the rules alone', $rulesOnly['wor
 $parts = render_score_parts(['rule_score' => 20, 'word_score' => 80]);
 check('a disagreement between the checks is explained', str_contains($parts, 'disagree') && !str_contains(render_score_parts(['rule_score' => 70, 'word_score' => 80]), 'disagree'));
 check('zero-weight rules add nothing', array_sum(array_map(static fn (array $f): float => $f['weight'] === 0 ? abs((float) $f['points']) : 0.0, $wordResult['findings'])) === 0.0);
+check('a signed-in admin skips both daily limits', str_contains((string) file_get_contents(__DIR__ . '/../inc/limits.php'), 'if ($limit === 0 || admin_signed_in())'));
 
 echo "\nShort and empty input\n";
 check('empty text scores 0', analyse_text('', 'article')['score'] === 0);

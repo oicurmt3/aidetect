@@ -77,6 +77,12 @@ function asset(string $path): string
 /** Start the admin session. Every page must use the same name and cookie settings. */
 function admin_session_start(): void
 {
+    // Some hosts start a session before the app runs. Leave that session open:
+    // the admin login may already be stored in it, and session_name() cannot
+    // switch while it is active.
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
+    }
     session_name('aidetect_admin');
     session_set_cookie_params([
         'lifetime' => 0,
@@ -101,12 +107,15 @@ function admin_signed_in(): bool
     if ($signedIn !== null) {
         return $signedIn;
     }
-    $id = $_COOKIE['aidetect_admin'] ?? '';
-    if (!is_string($id) || preg_match('~^[A-Za-z0-9,-]{22,256}$~', $id) !== 1) {
-        return $signedIn = false;
+    // The host may already have opened the session that holds the admin login.
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        $id = $_COOKIE['aidetect_admin'] ?? '';
+        if (!is_string($id) || preg_match('~^[A-Za-z0-9,-]{22,256}$~', $id) !== 1) {
+            return $signedIn = false;
+        }
+        session_cache_limiter(''); // Keep the page's own cache headers.
+        admin_session_start();
     }
-    session_cache_limiter(''); // Keep the page's own cache headers.
-    admin_session_start();
     $signedIn = !empty($_SESSION['admin']);
     session_write_close();
     return $signedIn;

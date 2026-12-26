@@ -200,6 +200,20 @@ $closingTargets = humanise_targets($closingText, humanise_sentences($closingText
 check('a generic closing line gets one instruction, not two', substr_count(strtolower(json_encode($closingTargets, JSON_UNESCAPED_UNICODE)), 'generic closing line') === 1);
 check('a specific closing line is left alone', $closing('The second group finished 12 days earlier.') === 0 && $closing('We still do not know why the clay soil held more water.') === 0);
 check('the meaning check runs with thinking on', (humanise_options()['check']['thinking'] ?? '') !== '');
+check('a strong adjective pass cuts decorative words', simplify_cut_adjectives('It is a pivotal and vibrant hub.', 100) === 'It is a hub.');
+check('a quotation is not cut', simplify_cut_adjectives('She said ⟦1⟧ about the pivotal role.', 100) === 'She said ⟦1⟧ about the role.');
+check('a low adjective pass leaves the words', simplify_cut_adjectives('It is a pivotal hub.', 20) === 'It is a pivotal hub.');
+check('a comma left by a cut adjective is removed', simplify_cut_adjectives('A vibrant, local festival.', 50) === 'A local festival.');
+check('a leading adverb leaves no comma', simplify_cut_adjectives('Ultimately, the hub stayed open.', 50) === 'The hub stayed open.');
+check('an intensifier goes with the adjective', simplify_cut_adjectives('It shaped a more inclusive society.', 50) === 'It shaped a society.');
+$cutSample = simplify_cut_adjectives(sample_text('ai'), 50);
+check(
+    'the default adjective pass removes the sample decorations',
+    !preg_match('~\b(pivotal|vibrant|significant|vital|cultural|emerging|accessible|inclusive|enduring|broader)\b~i', $cutSample)
+        && str_contains($cutSample, '1987')
+        && str_contains($cutSample, '48,000'),
+    $cutSample
+);
 
 echo "\nHumaniser sentence mix\n";
 $stiff = 'Furthermore, the initiative underscores the importance of fostering a comprehensive understanding of community engagement.';

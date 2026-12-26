@@ -330,9 +330,92 @@ function deepseek_simplify(string $text, array $remainingDescriptive = [], int $
     }
 
     $task = in_array($task, ['adjectives', 'verbs', 'both'], true) ? $task : 'both';
-    $system = simplify_prompt($task, max(0, min(100, $adjectiveStrength)), max(0, min(100, $verbStrength)), $remainingDescriptive);
+    $adjectiveStrength = max(0, min(100, $adjectiveStrength));
+    $system = simplify_prompt($task, $adjectiveStrength, max(0, min(100, $verbStrength)), $remainingDescriptive);
 
-    return deepseek_request($system, "<text>\n" . $text . "\n</text>", min(8000, max(1200, (int) ceil(chars($text) / 2))), 0.2);
+    $reply = deepseek_request($system, "<text>\n" . $text . "\n</text>", min(8000, max(1200, (int) ceil(chars($text) / 2))), 0.2);
+    // The model often leaves decorative adjectives in place. Cut the ones the
+    // strength asked to remove, and leave quotations and names alone.
+    if ($reply['ok'] && $task !== 'verbs') {
+        $reply['text'] = simplify_cut_adjectives($reply['text'], $adjectiveStrength);
+    }
+    return $reply;
+}
+
+/**
+ * Decorative adjectives and adverbs, strongest first.
+ *
+ * @return array<int,string>
+ */
+function simplify_cut_words(int $strength): array
+{
+    $strong = [
+        'pivotal', 'crucial', 'vital', 'robust', 'seamless', 'comprehensive', 'multifaceted',
+        'nuanced', 'vibrant', 'profound', 'indelible', 'transformative', 'unprecedented',
+        'unparalleled', 'holistic', 'innovative', 'groundbreaking', 'cutting-edge',
+    ];
+    $medium = [
+        'significant', 'valuable', 'essential', 'important', 'notable', 'remarkable',
+        'exceptional', 'outstanding', 'meaningful', 'impactful', 'dynamic', 'renowned',
+        'enduring', 'broader', 'emerging', 'inclusive', 'accessible', 'sophisticated',
+        'meticulous', 'insightful', 'tailored', 'dedicated', 'rich',
+    ];
+    $adverbs = [
+        'significantly', 'crucially', 'vitally', 'profoundly', 'ultimately', 'notably',
+        'remarkably', 'increasingly', 'effectively', 'successfully',
+    ];
+    if ($strength <= 20) {
+        return [];
+    }
+    if ($strength <= 40) {
+        return array_merge($strong, ['significantly', 'crucially']);
+    }
+    if ($strength <= 70) {
+        return array_merge($strong, $medium, $adverbs, ['cultural']);
+    }
+    return array_merge($strong, $medium, $adverbs, ['cultural', 'local', 'various', 'numerous', 'major', 'key']);
+}
+
+/** Remove leftover decorative adjectives, then tidy the gap they leave. */
+function simplify_cut_adjectives(string $text, int $strength): string
+{
+    $words = simplify_cut_words($strength);
+    if ($words === []) {
+        return $text;
+    }
+    usort($words, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+    $joined = implode('|', array_map(static fn (string $w): string => preg_quote($w, '~'), $words));
+    $pattern = '~\b(?:(?:more|most|very|quite|really|so|too|highly|particularly)\s+)?(?:' . $joined . ')\b~iu';
+    $parts = preg_split('~(⟦\d+⟧)~u', $text, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$text];
+    foreach ($parts as $i => $part) {
+        if (preg_match('~^⟦\d+⟧$~u', $part) === 1) {
+            continue;
+        }
+        $part = (string) preg_replace($pattern, '', $part);
+        $part = (string) preg_replace('~\b(and|or)\s+(?:and|or)\b~i', '$1', $part);
+        $part = (string) preg_replace('~\s+(?:and|or)\s+(?=[,.;:!?])~i', '', $part);
+        $part = (string) preg_replace('~\b(a|an|the)\s+(?:and|or)\s+~i', '$1 ', $part);
+        $part = (string) preg_replace('~\s+([,.;:!?])~', '$1', $part);
+        $part = (string) preg_replace('~\b(a|an|the)\s*,\s*~i', '$1 ', $part);
+        $part = (string) preg_replace('~,\s*,+~', ',', $part);
+        $part = (string) preg_replace('~(^|[.!?]\s+),\s*~', '$1', $part);
+        $part = (string) preg_replace_callback(
+            '~(^|[a-z]{2,}[.!?]\s+)([a-z])~',
+            static fn (array $m): string => $m[1] . strtoupper($m[2]),
+            $part
+        );
+        $part = (string) preg_replace('~[ \t]{2,}~', ' ', $part);
+        $part = (string) preg_replace_callback(
+            '~\b(a|an)\s+([A-Za-z])~i',
+            static function (array $m): string {
+                $article = ctype_upper($m[1][0]) ? 'A' : 'a';
+                return (preg_match('~[aeiou]~i', $m[2]) === 1 ? $article . 'n ' : $article . ' ') . $m[2];
+            },
+            $part
+        );
+        $parts[$i] = $part;
+    }
+    return trim((string) preg_replace("~[ \t]+\n~", "\n", implode('', $parts)));
 }
 
 /** Only the rules for the task that was asked for. */

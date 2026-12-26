@@ -458,6 +458,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sharedIncoming) {
                     $simplifyError = usage_limit_message('ai', $aiQuota);
                 } else {
                 $rewrite = humanise_locked($text, static fn (string $t): array => deepseek_simplify($t, [], $simplifyAdjectiveStrength, $simplifyVerbStrength, $simplifyTask));
+                if ($rewrite['ok'] && $simplifyTask !== 'verbs' && trim($rewrite['text']) === trim($text)) {
+                    $cut = simplify_cut_adjectives($text, $simplifyAdjectiveStrength);
+                    if (trim($cut) !== trim($text)) {
+                        $rewrite['text'] = $cut;
+                    }
+                }
                 if ($rewrite['ok']) {
                     if (trim($rewrite['text']) === trim($text)) {
                         $simplifyError = 'The simplifier returned no change. Try again, or use AI fix on the individual highlights.';
